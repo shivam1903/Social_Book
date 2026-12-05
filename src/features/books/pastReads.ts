@@ -74,7 +74,10 @@ export function useAddPastReads() {
       // New books get inserted; ones already shelved move forward (Want -> Reading -> Read),
       // and a Read book can move back to Reading for a re-read. Nothing moves back to Want.
       const fresh = bookIds.filter((id) => !have.has(id))
-      const upgrade = bookIds.filter((id) => have.has(id) && status !== 'want' && have.get(id) !== status)
+      // A book already on Read gets the dates you just chose (adding it again is how you fix them).
+      const upgrade = bookIds.filter(
+        (id) => have.has(id) && status !== 'want' && (have.get(id) !== status || status === 'read'),
+      )
       if (fresh.length) {
         const { error } = await supabase!
           .from('user_books')

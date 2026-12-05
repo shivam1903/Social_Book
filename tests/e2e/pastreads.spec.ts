@@ -70,3 +70,36 @@ test('read books from a shelf photo', async ({ page, baseURL }) => {
   expect(rows!.length).toBeGreaterThanOrEqual(8)
   expect(rows!.every((r) => r.read_precision === 'range' && r.source === 'photo')).toBe(true)
 })
+
+test('adding a book that is already on Read again sets its date', async ({ page, baseURL }) => {
+  const me = await signInNewUser(page, baseURL!)
+  await markOnboarded(me)
+  const { data: book } = await admin!
+    .from('books')
+    .select('id,title')
+    .eq('title', 'The Shadow of the Wind')
+    .is('dup_of', null)
+    .limit(1)
+    .single()
+  await admin!.from('user_books').insert({ user_id: me, book_id: book!.id, status: 'read' })
+
+  await page.goto('/add-past')
+  await page.getByRole('tab', { name: 'Search' }).click()
+  await page.getByRole('main').getByLabel('Search books').fill('Shadow of the Wind')
+  await page
+    .getByRole('listitem')
+    .filter({ hasText: book!.title })
+    .getByRole('button', { name: 'Pick' })
+    .first()
+    .click()
+  await page.getByRole('button', { name: 'Next' }).click()
+  const sheet = page.getByRole('dialog', { name: 'Add to your shelves' })
+  await sheet.getByRole('radio', { name: 'Dates' }).click()
+  await sheet.getByLabel('Finished').fill('2026-11-26')
+  await sheet.getByRole('button', { name: 'Add to Read' }).click()
+  await expect(page.getByText('Added 1 book.')).toBeVisible()
+
+  await page.goto('/shelves?tab=read')
+  await expect(page.getByRole('region', { name: '2026' })).toContainText(book!.title)
+  await expect(page.getByText('Read 26 Nov 2026')).toBeVisible()
+})
