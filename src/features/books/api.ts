@@ -5,7 +5,7 @@ import { supabase } from '@/lib/supabase'
 import type { Book, BookSource, ReadPrecision, ShelfItem, ShelfStatus, UserBook } from '@/types/app'
 
 export const BOOK_COLUMNS =
-  'id,ol_work_key,title,authors,description,subjects,cover_url,page_count,first_published,isbn13,details_fetched_at'
+  'id,ol_work_key,title,authors,description,subjects,cover_url,page_count,first_published,isbn13,details_fetched_at,popularity'
 
 /** Instant results from our own catalogue. */
 export function useLocalSearch(q: string) {
@@ -40,15 +40,37 @@ export function useRemoteSearch(q: string) {
   })
 }
 
+/** Title without subtitle, leading article or punctuation: "The Hobbit: …" -> "hobbit". */
+export function titleOnlyKey(title: string): string {
+  return title
+    .toLowerCase()
+    .split(/[:([]| \/ /)[0]
+    .replace(/^(the|a|an)\s+/, '')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim()
+}
+
+/**
+ * Local results first, then Open Library, one row per book. Books that share a title with a
+ * far more read book (film tie-ins, knock-off summaries, graphic adaptations) are left out.
+ */
 export function mergeResults(local: Book[] = [], remote: Book[] = []): Book[] {
   const seen = new Set<string>()
-  const out: Book[] = []
+  const all: Book[] = []
   for (const b of [...local, ...remote]) {
     if (seen.has(b.id)) continue
     seen.add(b.id)
-    out.push(b)
+    all.push(b)
   }
-  return out
+  const top = new Map<string, number>()
+  for (const b of all) {
+    const k = titleOnlyKey(b.title)
+    top.set(k, Math.max(top.get(k) ?? 0, b.popularity ?? 0))
+  }
+  return all.filter((b) => {
+    const best = top.get(titleOnlyKey(b.title)) ?? 0
+    return (b.popularity ?? 0) >= best || (b.popularity ?? 0) >= Math.max(5, best * 0.05)
+  })
 }
 
 export function useBook(id: string | undefined) {

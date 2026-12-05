@@ -14,6 +14,7 @@ import { join } from 'node:path'
 import { createInterface } from 'node:readline'
 import { Readable } from 'node:stream'
 import { createGunzip } from 'node:zlib'
+import { dedupeKey, isJunk } from '../supabase/functions/_shared/dedupe.ts'
 
 const args = process.argv.slice(2)
 const cmd = args[0]
@@ -106,7 +107,16 @@ async function load() {
       if (k && name) authorName.set(k, name)
     }
 
-  type W = { k: string; t: string; a: string[]; s: string[]; c: number | null; y: number | null; d: string | null; p: number }
+  type W = {
+    k: string
+    t: string
+    a: string[]
+    s: string[]
+    c: number | null
+    y: number | null
+    d: string | null
+    p: number
+  }
   let batch: W[] = []
   let seen = 0
   let inserted = 0
@@ -140,10 +150,32 @@ async function load() {
     }
   }
 
+  // Read every qualifying work first, so that when Open Library has several records of one
+  // book (same title and author) only the most-read one is loaded, and omnibus, adaptation
+  // and summary records are left out. The database trigger also points any record of a book
+  // we already have at the existing row (dup_of).
+  const all: W[] = []
   for await (const line of createInterface({ input: createReadStream(join(dir, 'works.jsonl')) })) {
     if (!line) continue
     const w = JSON.parse(line) as W
-    if (w.p < min) continue
+    if (w.p >= min) all.push(w)
+  }
+  all.sort((a, b) => b.p - a.p)
+  const keys = new Set<string>()
+  let dupes = 0
+  let junk = 0
+  for (const w of all) {
+    const names = w.a.map((k) => authorName.get(k)).filter((n): n is string => Boolean(n))
+    if (isJunk(w.t, names)) {
+      junk++
+      continue
+    }
+    const k = dedupeKey(w.t, names)
+    if (k && keys.has(k)) {
+      dupes++
+      continue
+    }
+    if (k) keys.add(k)
     seen++
     batch.push(w)
     if (batch.length === 500) {
@@ -153,6 +185,9 @@ async function load() {
   }
   await flush()
   console.log(`\r${seen} read, ${inserted} ${dry ? 'would be added' : 'added'}`)
+  console.log(
+    `skipped ${dupes} duplicate records of the same book and ${junk} omnibus/summary/no-author records`,
+  )
 }
 
 if (cmd === 'prepare') await prepare()

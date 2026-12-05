@@ -25,6 +25,8 @@ export type Book = {
   first_published: number | null
   isbn13: string | null
   details_fetched_at?: string | null
+  /** Open Library readers; used to rank and collapse look-alike records. */
+  popularity?: number
 }
 
 export type ShelfStatus = 'want' | 'reading' | 'read'

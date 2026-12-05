@@ -42,7 +42,17 @@ describe('listScore', () => {
 
 describe('interleave', () => {
   it('places one extra after every third item and appends the rest', () => {
-    expect(interleave<number | string>([1, 2, 3, 4, 5, 6], ['a', 'b', 'c'])).toEqual([1, 2, 3, 'a', 4, 5, 6, 'b', 'c'])
+    expect(interleave<number | string>([1, 2, 3, 4, 5, 6], ['a', 'b', 'c'])).toEqual([
+      1,
+      2,
+      3,
+      'a',
+      4,
+      5,
+      6,
+      'b',
+      'c',
+    ])
     expect(interleave([], ['a'])).toEqual(['a'])
   })
 })
