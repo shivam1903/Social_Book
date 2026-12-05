@@ -58,15 +58,20 @@ test('log reading in 3 taps, streak shows, quote photo posts', async ({ page, ba
     await expect(card).toContainText(book!.title)
     await expect(card).toContainText('12 pages')
 
-    // Quote photo: crop, compress under 500 KB, skip OCR, post.
+    // Quote photo: a wide strip of text keeps its shape by default; compress under 500 KB, post.
     await page.goto(`/quote/new?book=${book!.id}`)
     await page.getByLabel('Quote photo').setInputFiles({
       name: 'page.bmp',
       mimeType: 'image/bmp',
-      buffer: noisyBmp(),
+      buffer: noisyBmp(2400, 400),
     })
+    await expect(page.getByRole('button', { name: 'Whole photo' })).toHaveAttribute('aria-pressed', 'true')
     await page.getByRole('button', { name: 'Use this crop' }).click()
     const sizeText = await page.getByText(/^\d+ KB$/).textContent({ timeout: 30_000 })
+    const ratio = await page
+      .getByAltText('Cropped quote')
+      .evaluate((i: HTMLImageElement) => i.naturalWidth / i.naturalHeight)
+    expect(ratio).toBeGreaterThan(5.5)
     expect(Number(sizeText!.replace(' KB', ''))).toBeLessThan(500)
     await page.getByRole('button', { name: 'Share quote' }).click()
     await expect(page).toHaveURL(new RegExp(`${baseURL}/?$`))

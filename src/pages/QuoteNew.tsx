@@ -4,9 +4,19 @@ import Cropper, { type Area } from 'react-easy-crop'
 import { useNavigate, useSearchParams } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { cn } from '@/lib/utils'
 import { useBook } from '@/features/books/api'
 import { usePostQuote } from '@/features/quotes/api'
 import { compressForUpload, cropImage, ocrImage } from '@/features/quotes/image'
+
+const SHAPES = {
+  photo: { label: 'Whole photo', aspect: 0 },
+  wide: { label: 'Wide', aspect: 3 },
+  landscape: { label: '4:3', aspect: 4 / 3 },
+  square: { label: 'Square', aspect: 1 },
+  tall: { label: 'Tall', aspect: 3 / 4 },
+} as const
+type Shape = keyof typeof SHAPES
 
 export function QuoteNew() {
   const [params] = useSearchParams()
@@ -18,6 +28,10 @@ export function QuoteNew() {
   const [src, setSrc] = useState<string | null>(null)
   const [crop, setCrop] = useState({ x: 0, y: 0 })
   const [zoom, setZoom] = useState(1)
+  // The photo's own shape is the default, so a wide strip of text or a tall page fits whole.
+  const [natural, setNatural] = useState(4 / 3)
+  const [shape, setShape] = useState<Shape>('photo')
+  const aspect = shape === 'photo' ? natural : SHAPES[shape].aspect
   const [area, setArea] = useState<Area | null>(null)
   const [image, setImage] = useState<File | null>(null)
   const [preview, setPreview] = useState<string | null>(null)
@@ -34,6 +48,9 @@ export function QuoteNew() {
     if (!f) return
     setImage(null)
     setPreview(null)
+    setShape('photo')
+    setCrop({ x: 0, y: 0 })
+    setZoom(1)
     setSrc(URL.createObjectURL(f))
   }
 
@@ -95,11 +112,34 @@ export function QuoteNew() {
               image={src}
               crop={crop}
               zoom={zoom}
-              aspect={4 / 3}
+              aspect={aspect}
+              onMediaLoaded={(m) => m.naturalHeight && setNatural(m.naturalWidth / m.naturalHeight)}
               onCropChange={setCrop}
               onZoomChange={setZoom}
               onCropComplete={(_a, px) => setArea(px)}
             />
+          </div>
+          <div role="group" aria-label="Crop shape" className="flex flex-wrap gap-2">
+            {(Object.keys(SHAPES) as Shape[]).map((k) => (
+              <button
+                key={k}
+                type="button"
+                aria-pressed={shape === k}
+                onClick={() => {
+                  setShape(k)
+                  setZoom(1)
+                  setCrop({ x: 0, y: 0 })
+                }}
+                className={cn(
+                  'rounded-full border px-3 py-1.5 text-sm font-medium',
+                  shape === k
+                    ? 'border-brand-600 bg-brand-600 text-white'
+                    : 'border-stone-300 bg-white text-stone-700 hover:border-brand-500',
+                )}
+              >
+                {SHAPES[k].label}
+              </button>
+            ))}
           </div>
           <Button onClick={useCrop} disabled={busy}>
             {busy ? 'Preparing…' : 'Use this crop'}
@@ -109,7 +149,11 @@ export function QuoteNew() {
 
       {preview && (
         <div className="flex flex-col gap-2">
-          <img src={preview} alt="Cropped quote" className="rounded-2xl" />
+          <img
+            src={preview}
+            alt="Cropped quote"
+            className="max-h-[28rem] w-full rounded-2xl object-contain"
+          />
           <p className="text-xs text-stone-500">{Math.round((image?.size ?? 0) / 1024)} KB</p>
           <div className="flex gap-2">
             <Button variant="outline" size="sm" onClick={runOcr} disabled={ocrBusy}>

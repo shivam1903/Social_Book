@@ -29,7 +29,12 @@ function headline(p: FeedPost): string {
 function QuoteImage({ path }: { path: string }) {
   const { data: url } = useQuoteImage(path)
   return url ? (
-    <img src={url} alt="Quote photo" loading="lazy" className="mt-3 w-full rounded-xl" />
+    <img
+      src={url}
+      alt="Quote photo"
+      loading="lazy"
+      className="mt-3 max-h-[32rem] w-full rounded-xl bg-stone-100 object-contain"
+    />
   ) : (
     <div className="mt-3 aspect-[4/3] w-full animate-pulse rounded-xl bg-stone-200" />
   )
