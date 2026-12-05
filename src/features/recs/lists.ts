@@ -5,8 +5,10 @@ import { queryClient } from '@/lib/queryClient'
 import { supabase } from '@/lib/supabase'
 import type { Book } from '@/types/app'
 
-/** One list request: a preset genre, a preset mood, or the reader's own words. */
-export type ListQuery = { genre: string } | { mood: string } | { ask: string }
+/** One list request: any genres and moods (up to 3 each) plus the reader's own words. */
+export type ListQuery = { genres: string[]; moods: string[]; ask: string }
+
+export const MAX_PICKS = 3
 
 export type ListItem = {
   book_id: string
@@ -19,27 +21,30 @@ export type ListItem = {
 
 export type RecList = {
   key: string
-  kind: 'genre' | 'mood' | 'ask'
+  kind: 'genre' | 'mood' | 'ask' | 'mix'
   title: string
   prompt: string | null
+  request: ListQuery | null
   curated: boolean
   created_at: string
   items: ListItem[]
 }
 
 export function listQueryFrom(params: URLSearchParams): ListQuery | null {
-  const genre = params.get('genre')
-  const mood = params.get('mood')
-  const ask = params.get('ask')?.trim()
-  if (genre) return { genre }
-  if (mood) return { mood }
-  if (ask && ask.length >= 3) return { ask }
-  return null
+  const q = {
+    genres: params.getAll('genre').slice(0, MAX_PICKS),
+    moods: params.getAll('mood').slice(0, MAX_PICKS),
+    ask: params.get('ask')?.trim() ?? '',
+  }
+  return q.genres.length || q.moods.length || q.ask.length >= 3 ? q : null
 }
 
-export function listHref(q: ListQuery): string {
-  const [k, v] = Object.entries(q)[0]
-  return `/for-you/list?${new URLSearchParams({ [k]: v })}`
+export function listHref(q: Partial<ListQuery>): string {
+  const p = new URLSearchParams()
+  for (const g of q.genres ?? []) p.append('genre', g)
+  for (const m of q.moods ?? []) p.append('mood', m)
+  if (q.ask?.trim()) p.set('ask', q.ask.trim())
+  return `/for-you/list?${p}`
 }
 
 export function useRecList(q: ListQuery | null) {
@@ -52,7 +57,8 @@ export function useRecList(q: ListQuery | null) {
     meta: { quiet: true },
     queryFn: async () => {
       const list = await invoke<RecList>('rec-lists', q as Record<string, unknown>)
-      if (list.kind === 'ask') void queryClient.invalidateQueries({ queryKey: ['rec-asks'] })
+      if (list.kind === 'ask' || list.kind === 'mix')
+        void queryClient.invalidateQueries({ queryKey: ['rec-asks'] })
       return list
     },
   })
@@ -73,13 +79,19 @@ export function useRecentAsks() {
     queryFn: async () => {
       const { data, error } = await supabase!
         .from('rec_lists')
-        .select('key,title,prompt,created_at')
+        .select('key,title,prompt,request,created_at')
         .eq('user_id', session!.user.id)
-        .eq('kind', 'ask')
+        .in('kind', ['ask', 'mix'])
         .order('created_at', { ascending: false })
         .limit(6)
       if (error) throw error
-      return data as { key: string; title: string; prompt: string; created_at: string }[]
+      return data as {
+        key: string
+        title: string
+        prompt: string | null
+        request: ListQuery | null
+        created_at: string
+      }[]
     },
   })
 }

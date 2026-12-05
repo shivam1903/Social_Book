@@ -34,7 +34,8 @@ export function RecListPage() {
   }
 
   const heading =
-    data?.title ?? (q && 'genre' in q ? q.genre : q && 'mood' in q ? `${q.mood} reads` : 'Your list')
+    data?.title ??
+    (q ? [q.moods.join(', '), q.genres.join(', ')].filter(Boolean).join(' ') || q.ask : 'Your list')
   const items = (data?.items ?? []).filter((i) => !hidden.has(i.book_id))
 
   return (
@@ -49,7 +50,21 @@ export function RecListPage() {
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h1 className="text-2xl font-semibold leading-tight">{heading}</h1>
-          {data?.prompt && <p className="mt-1 text-sm text-stone-500">“{data.prompt}”</p>}
+          {q &&
+            (q.moods.length > 0 || q.genres.length > 0) &&
+            (q.moods.length + q.genres.length > 1 || q.ask) && (
+              <ul className="mt-2 flex flex-wrap gap-1.5" aria-label="Your picks">
+                {[...q.moods, ...q.genres].map((p) => (
+                  <li
+                    key={p}
+                    className="rounded-full bg-brand-50 px-2.5 py-0.5 text-xs font-medium text-brand-700"
+                  >
+                    {p}
+                  </li>
+                ))}
+              </ul>
+            )}
+          {q?.ask && <p className="mt-1 text-sm text-stone-500">“{q.ask}”</p>}
         </div>
         <button
           type="button"

@@ -89,40 +89,82 @@ export const MOOD_LISTS: Record<string, string> = {
   Reflective: 'A quiet, reflective and thoughtful book about life and meaning.',
 }
 
-export type ListRequest =
-  | { kind: 'genre'; key: string; title: string; sentence: string; patterns: string[] }
-  | { kind: 'mood'; key: string; title: string; sentence: string }
-  | { kind: 'ask'; key: string; title: string; sentence: string }
+/** What the reader picked: any number of genres and moods, plus their own words. */
+export type ListPicks = { genres: string[]; moods: string[]; ask: string }
 
-/** Turn the request body into a list definition, or null when it is not valid. */
+type Base = { key: string; title: string; sentence: string; picks: ListPicks }
+export type ListRequest =
+  | (Base & { kind: 'genre'; patterns: string[] })
+  | (Base & { kind: 'mood' })
+  | (Base & { kind: 'ask' })
+  | (Base & { kind: 'mix'; patterns: string[] | null })
+
+export const MAX_PICKS = 3
+
+const strings = (v: unknown): string[] =>
+  (Array.isArray(v) ? v : typeof v === 'string' ? [v] : []).filter((x): x is string => typeof x === 'string')
+
+const textKey = (t: string) =>
+  t
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
+
+const joinAnd = (xs: string[]) =>
+  xs.length <= 1 ? (xs[0] ?? '') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`
+
+/**
+ * Turn the request body into a list definition, or null when it is not valid.
+ * Accepts {genre}, {mood}, {ask} or any mix of {genres: [], moods: [], ask}.
+ */
 export function parseListRequest(body: Record<string, unknown>): ListRequest | null {
-  if (typeof body.genre === 'string' && GENRE_LISTS[body.genre]) {
-    const g = GENRE_LISTS[body.genre]
+  const order = (all: string[], picked: string[]) => all.filter((x) => picked.includes(x)).slice(0, MAX_PICKS)
+  const genres = order(Object.keys(GENRE_LISTS), [...strings(body.genres), ...strings(body.genre)])
+  const moods = order(Object.keys(MOOD_LISTS), [...strings(body.moods), ...strings(body.mood)])
+  const ask = typeof body.ask === 'string' ? body.ask.replace(/\s+/g, ' ').trim().slice(0, 300) : ''
+  if (ask && ask.length < 3 && !genres.length && !moods.length) return null
+  const text = ask.length >= 3 ? ask : ''
+  const picks = { genres, moods, ask: text }
+
+  if (genres.length === 1 && !moods.length && !text) {
+    const g = GENRE_LISTS[genres[0]]
     return {
       kind: 'genre',
-      key: `g:${body.genre}`,
-      title: body.genre,
+      key: `g:${genres[0]}`,
+      title: genres[0],
       sentence: g.sentence,
       patterns: g.patterns,
+      picks,
     }
   }
-  if (typeof body.mood === 'string' && MOOD_LISTS[body.mood])
+  if (moods.length === 1 && !genres.length && !text)
     return {
       kind: 'mood',
-      key: `m:${body.mood}`,
-      title: `${body.mood} reads`,
-      sentence: MOOD_LISTS[body.mood],
+      key: `m:${moods[0]}`,
+      title: `${moods[0]} reads`,
+      sentence: MOOD_LISTS[moods[0]],
+      picks,
     }
-  if (typeof body.ask === 'string') {
-    const text = body.ask.replace(/\s+/g, ' ').trim().slice(0, 300)
-    if (text.length < 3) return null
-    const key = `a:${text
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, ' ')
-      .trim()}`.slice(0, 200)
-    return { kind: 'ask', key, title: text, sentence: text }
+  if (text && !genres.length && !moods.length)
+    return { kind: 'ask', key: `a:${textKey(text)}`.slice(0, 200), title: text, sentence: text, picks }
+  if (!genres.length && !moods.length) return null
+
+  const sentence = [
+    `A ${[joinAnd(moods), joinAnd(genres)].filter(Boolean).join(' ').toLowerCase()} book.`,
+    ...moods.map((m) => MOOD_LISTS[m]),
+    ...genres.map((g) => GENRE_LISTS[g].sentence),
+    text,
+  ]
+    .filter(Boolean)
+    .join(' ')
+  return {
+    kind: 'mix',
+    key: `x:g=${genres.join(',')};m=${moods.join(',')};a=${textKey(text)}`.slice(0, 200),
+    title: [joinAnd(moods), joinAnd(genres)].filter(Boolean).join(' ') || 'Your list',
+    sentence,
+    patterns: genres.length ? genres.flatMap((g) => GENRE_LISTS[g].patterns) : null,
+    picks,
   }
-  return null
 }
 
 /**

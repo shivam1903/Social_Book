@@ -25,6 +25,28 @@ describe('parseListRequest', () => {
       sentence: 'Something LIGHT!',
     })
   })
+  it('combines several genres, moods and words into one mixed list', () => {
+    const r = parseListRequest({
+      genres: ['Mystery', 'Fantasy', 'Cookbooks'],
+      moods: ['Cozy'],
+      ask: 'small village',
+    })
+    expect(r).toMatchObject({
+      kind: 'mix',
+      title: 'Cozy Fantasy and Mystery',
+      picks: { genres: ['Fantasy', 'Mystery'], moods: ['Cozy'], ask: 'small village' },
+    })
+    expect(r!.kind === 'mix' && r!.patterns).toEqual(expect.arrayContaining(['%mystery%', '%fantasy%']))
+    expect(r!.sentence).toContain('small village')
+    // The same picks in another order are the same list.
+    expect(
+      parseListRequest({ genres: ['Fantasy', 'Mystery'], moods: ['Cozy'], ask: 'Small  village' })!.key,
+    ).toBe(r!.key)
+  })
+  it('caps picks at three of each', () => {
+    const r = parseListRequest({ moods: ['Cozy', 'Dark', 'Funny', 'Hopeful'] })
+    expect(r!.picks.moods).toHaveLength(3)
+  })
   it('rejects unknown presets and empty asks', () => {
     expect(parseListRequest({ genre: 'Cookbooks' })).toBeNull()
     expect(parseListRequest({ ask: 'hi' })).toBeNull()

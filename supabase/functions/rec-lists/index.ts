@@ -16,10 +16,11 @@ import { searchByTitleAuthor } from '../_shared/openlibrary.ts'
 import { cosine, dedupeEditions, fitPercent, normalize, titleKey, type Vec } from '../_shared/ranking.ts'
 
 const ASKS_PER_DAY = 15
-const KEEP_HOURS = { genre: 24, mood: 24, ask: 12 }
+const KEEP_HOURS = { genre: 24, mood: 24, ask: 12, mix: 12 }
 const LIST_SIZE = 15
+const PER_AUTHOR = 2
 const TO_GEMINI = 40
-const EXTRA_PICKS = 8
+const EXTRA_PICKS = 10
 
 type Item = { book_id: string; reason: string; fit: number | null; by: 'match' | 'gemini' }
 type Cand = {
@@ -69,7 +70,17 @@ function curatePrompt(req: ListRequest, genres: string[], moods: string[], loved
       ? `a list of the best ${req.title} books for them`
       : req.kind === 'mood'
         ? `a list for when they are in a ${req.title.replace(/ reads$/, '').toLowerCase()} mood (${req.sentence})`
-        : `a list for this request, in their own words: "${req.sentence}"`
+        : req.kind === 'mix'
+          ? `one list that fits all of these at once: ` +
+            [
+              req.picks.genres.length && `genre ${req.picks.genres.join(' or ')}`,
+              req.picks.moods.length && `mood ${req.picks.moods.join(' and ').toLowerCase()}`,
+              req.picks.ask && `their own words "${req.picks.ask}"`,
+            ]
+              .filter(Boolean)
+              .join('; ') +
+            `. Prefer books that match every part, not just one`
+          : `a list for this request, in their own words: "${req.sentence}"`
   return (
     `You are a well-read librarian making ${ask}.\n` +
     `The reader usually enjoys: ${genres.join(', ') || 'varied genres'}; moods: ${moods.join(', ') || 'any'}. ` +
@@ -85,6 +96,7 @@ function curatePrompt(req: ListRequest, genres: string[], moods: string[], loved
     `- title: a short, warm name for the list (max 5 words).\n` +
     `- picks: up to ${LIST_SIZE} candidates that truly fit the request, best first, using their exact id. ` +
     `Leave out books that do not fit, duplicates, study guides and summaries. ` +
+    `Keep it varied: at most ${PER_AUTHOR} books by any one author across picks and extra. ` +
     `Give each a reason of at most 14 words about why this book fits the request. Mention the reader's usual ` +
     `taste only when it really applies; do not repeat the same words in every reason, and do not invent plot facts.\n` +
     `- extra: up to ${EXTRA_PICKS} well-known books that are NOT in the candidates or the loved list but ` +
@@ -115,13 +127,13 @@ Deno.serve(async (req) => {
       cached && Date.now() - new Date(cached.created_at).getTime() < KEEP_HOURS[list.kind] * 3600_000
     if (cached && fresh && !body.refresh) return json(await withBooks(db, cached))
 
-    if (list.kind === 'ask') {
+    if (list.kind === 'ask' || list.kind === 'mix') {
       const since = new Date(Date.now() - 86_400_000).toISOString()
       const { count } = await db
         .from('rec_lists')
         .select('key', { count: 'exact', head: true })
         .eq('user_id', uid)
-        .eq('kind', 'ask')
+        .in('kind', ['ask', 'mix'])
         .gte('created_at', since)
       if ((count ?? 0) >= ASKS_PER_DAY)
         return json(
@@ -149,9 +161,9 @@ Deno.serve(async (req) => {
 
     // Stage 1: retrieval.
     const requestVec = await embed(list.sentence)
-    const w = list.kind === 'ask' ? 0.7 : 0.65
+    const w = list.kind === 'ask' || list.kind === 'mix' ? 0.7 : 0.65
     const query = taste ? normalize(requestVec.map((x, i) => w * x + (1 - w) * taste[i])) : requestVec
-    const patterns = list.kind === 'genre' ? list.patterns : null
+    const patterns = list.kind === 'genre' || list.kind === 'mix' ? list.patterns : null
     const { data: found, error: matchErr } = await db.rpc('match_books_where', {
       p_user: uid,
       p_vector: toPgVector(query),
@@ -217,11 +229,26 @@ Deno.serve(async (req) => {
         )
         const known = new Set(shortlist.map((c) => c.id))
         const seen = new Set<string>()
+        // At most PER_AUTHOR books by one author, whatever Gemini returns.
+        const perAuthor = new Map<string, number>()
+        const authorOk = (a: string | undefined) => {
+          const k = (a ?? '').toLowerCase().split(/\s+/).pop() ?? ''
+          if (!k) return true
+          const n = perAuthor.get(k) ?? 0
+          if (n >= PER_AUTHOR) return false
+          perAuthor.set(k, n + 1)
+          return true
+        }
+        const authorOf = new Map(shortlist.map((c) => [c.id, c.authors[0]]))
         const picks: Item[] = (out.picks ?? [])
-          .filter((p) => known.has(p.id) && !seen.has(p.id) && seen.add(p.id))
+          .filter((p) => known.has(p.id) && !seen.has(p.id) && authorOk(authorOf.get(p.id)) && seen.add(p.id))
           .slice(0, LIST_SIZE)
           .map((p) => ({ book_id: p.id, reason: p.reason.trim(), fit: fitOf(p.id), by: 'match' }))
-        const extras = await matchExtras(db, out.extra ?? [], new Set([...onShelf, ...seen]))
+        const extras = await matchExtras(
+          db,
+          (out.extra ?? []).filter((e) => authorOk(e.author)),
+          new Set([...onShelf, ...seen]),
+        )
         if (extras.length && taste) {
           const { data: vecs } = await db
             .from('books')
@@ -239,7 +266,8 @@ Deno.serve(async (req) => {
         }
         if (picks.length + extras.length >= 3) {
           items = interleave(picks, extras)
-          if (list.kind === 'ask' && out.title?.trim()) title = out.title.trim().slice(0, 60)
+          if ((list.kind === 'ask' || list.kind === 'mix') && out.title?.trim())
+            title = out.title.trim().slice(0, 60)
           curated = true
         }
       } catch (e) {
@@ -247,12 +275,7 @@ Deno.serve(async (req) => {
       }
     }
     if (!curated) {
-      const why =
-        list.kind === 'genre'
-          ? `A ${list.title.toLowerCase()} pick close to your taste.`
-          : list.kind === 'mood'
-            ? `Fits a ${list.title.replace(/ reads$/, '').toLowerCase()} mood and your taste.`
-            : 'Close to what you asked for and to your taste.'
+      const why = fallbackReason(list)
       items = ranked
         .slice(0, LIST_SIZE + 5)
         .map((c) => ({ book_id: c.id, reason: why, fit: fitOf(c.id), by: 'match' }))
@@ -263,7 +286,8 @@ Deno.serve(async (req) => {
       key: list.key,
       kind: list.kind,
       title,
-      prompt: list.kind === 'ask' ? list.sentence : null,
+      prompt: list.kind === 'ask' ? list.sentence : list.picks.ask || null,
+      request: list.picks,
       items,
       curated,
       created_at: new Date().toISOString(),
@@ -339,8 +363,17 @@ async function withBooks(db: any, row: any) {
     kind: row.kind,
     title: row.title,
     prompt: row.prompt,
+    request: row.request ?? null,
     curated: row.curated,
     created_at: row.created_at,
     items: items.filter((i) => byId.has(i.book_id)).map((i) => ({ ...i, book: byId.get(i.book_id) })),
   }
+}
+
+function fallbackReason(list: ListRequest): string {
+  if (list.kind === 'genre') return `A ${list.title.toLowerCase()} pick close to your taste.`
+  if (list.kind === 'mood')
+    return `Fits a ${list.title.replace(/ reads$/, '').toLowerCase()} mood and your taste.`
+  if (list.kind === 'mix') return `Close to ${list.title.toLowerCase()} and to your taste.`
+  return 'Close to what you asked for and to your taste.'
 }

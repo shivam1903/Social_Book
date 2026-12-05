@@ -26,7 +26,8 @@ test('For you lists: open a genre list, ask for a mood, add a book', async ({ pa
 
   await page.goto('/for-you')
   await page.getByRole('tab', { name: 'Lists' }).click()
-  await page.getByRole('region', { name: 'Your genres' }).getByRole('link', { name: 'Mystery' }).click()
+  await page.getByRole('region', { name: 'Your genres' }).getByRole('button', { name: 'Mystery' }).click()
+  await page.getByRole('button', { name: 'Make my list' }).click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mystery')
   const items = page.getByTestId('list-item')
   await expect(items.first()).toBeVisible({ timeout: 60_000 })
@@ -35,11 +36,14 @@ test('For you lists: open a genre list, ask for a mood, add a book', async ({ pa
   await items.first().getByRole('button', { name: 'Want to read' }).click()
   await expect(items.first().getByText('On your shelves')).toBeVisible()
 
-  // Back on the Lists tab, describe a mood in your own words.
+  // Back on the Lists tab (Mystery still picked), add a mood and your own words.
   await page.goBack()
-  await page.getByLabel('What are you in the mood for?').fill('a cosy mystery set in a small village')
+  await expect(page.getByRole('button', { name: 'Mystery', pressed: true }).first()).toBeVisible()
+  await page.getByRole('region', { name: 'Moods' }).getByRole('button', { name: 'Cozy' }).click()
+  await page.getByLabel('What are you in the mood for?').fill('set in a small village')
   await page.getByRole('button', { name: 'Make my list' }).click()
-  await expect(page.getByText('“a cosy mystery set in a small village”')).toBeVisible()
+  await expect(page.getByRole('list', { name: 'Your picks' })).toContainText('Cozy')
+  await expect(page.getByText('“set in a small village”')).toBeVisible()
   await expect(page.getByTestId('list-item').first()).toBeVisible({ timeout: 90_000 })
   await page.goBack()
   await expect(page.getByRole('region', { name: 'Your recent lists' })).toBeVisible()
