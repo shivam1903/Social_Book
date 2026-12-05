@@ -7,12 +7,14 @@ import { queryClient } from '@/lib/queryClient'
 import { BookPage } from '@/pages/BookPage'
 import { Feed } from '@/pages/Feed'
 import { Log } from '@/pages/Log'
+import { Notifications } from '@/pages/Notifications'
 import { Onboarding } from '@/pages/Onboarding'
 import { People } from '@/pages/People'
 import { Placeholder } from '@/pages/Placeholder'
 import { Profile } from '@/pages/Profile'
 import { QuoteNew } from '@/pages/QuoteNew'
 import { SearchPage } from '@/pages/SearchPage'
+import { SentRecs } from '@/pages/SentRecs'
 import { Shelves } from '@/pages/Shelves'
 import { SignIn } from '@/pages/SignIn'
 import { Taste } from '@/pages/Taste'
@@ -41,6 +43,8 @@ export function AppRoutes() {
           <Route path="book/:id" element={<BookPage />} />
           <Route path="profile" element={<Profile />} />
           <Route path="profile/taste" element={<Taste />} />
+          <Route path="profile/sent" element={<SentRecs />} />
+          <Route path="notifications" element={<Notifications />} />
           <Route path="*" element={<Placeholder title="Not found" note="That page does not exist." />} />
         </Route>
       </Route>

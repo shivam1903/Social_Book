@@ -40,6 +40,9 @@ export function Profile() {
           Edit taste
         </Link>
       </div>
+      <Link to="/profile/sent" className="rounded-2xl bg-white p-4 font-medium shadow-sm">
+        Sent recommendations →
+      </Link>
       <Button variant="outline" onClick={signOut}>
         Sign out
       </Button>

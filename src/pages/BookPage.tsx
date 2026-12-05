@@ -1,10 +1,13 @@
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, Send } from 'lucide-react'
+import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { useBook, useRemoveFromShelf, useSetShelf, useShelfEntry } from '@/features/books/api'
 import { BookCover } from '@/features/books/BookCover'
 import { ShelfButtons } from '@/features/books/ShelfButtons'
 import { StarRating } from '@/features/books/StarRating'
+import { RecommendSheet } from '@/features/friends/RecommendSheet'
+import { useReceivedRecs } from '@/features/friends/recs'
 
 export function BookPage() {
   const { id } = useParams()
@@ -13,6 +16,9 @@ export function BookPage() {
   const { data: entry } = useShelfEntry(id)
   const setShelf = useSetShelf()
   const remove = useRemoveFromShelf()
+  const { data: received = [] } = useReceivedRecs()
+  const [recOpen, setRecOpen] = useState(false)
+  const [sent, setSent] = useState<number | null>(null)
 
   if (isPending) return <p className="text-stone-500">Loading…</p>
   if (error || !book) return <p>Book not found.</p>
@@ -39,6 +45,15 @@ export function BookPage() {
         </div>
       </div>
 
+      {received
+        .filter((r) => r.book_id === book.id)
+        .map((r) => (
+          <p key={r.id} className="rounded-xl bg-brand-50 p-3 text-sm">
+            <span className="font-semibold">From {r.from?.display_name ?? r.from?.username}</span>
+            {r.note && <span className="italic text-stone-700"> “{r.note}”</span>}
+          </p>
+        ))}
+
       <ShelfButtons
         value={entry?.status ?? null}
         onChange={(status) => setShelf.mutate({ bookId: book.id, status })}
@@ -53,6 +68,25 @@ export function BookPage() {
             Remove
           </Button>
         </div>
+      )}
+
+      <Button variant="outline" onClick={() => setRecOpen(true)}>
+        <Send className="size-4" aria-hidden /> Recommend to a friend
+      </Button>
+      {sent !== null && (
+        <p role="status" className="text-center text-sm text-green-800">
+          Sent to {sent} {sent === 1 ? 'friend' : 'friends'}.
+        </p>
+      )}
+      {recOpen && (
+        <RecommendSheet
+          bookId={book.id}
+          title={book.title}
+          onClose={(n) => {
+            setRecOpen(false)
+            if (n) setSent(n)
+          }}
+        />
       )}
 
       {book.description ? (

@@ -5,6 +5,7 @@ import { countByStatus, useSetShelf, useShelf } from '@/features/books/api'
 import { BookCover } from '@/features/books/BookCover'
 import { SHELF_LABELS } from '@/features/books/ShelfButtons'
 import { StarRating } from '@/features/books/StarRating'
+import { useReceivedRecs } from '@/features/friends/recs'
 import { cn } from '@/lib/utils'
 import type { ShelfStatus } from '@/types/app'
 
@@ -12,6 +13,8 @@ export function Shelves() {
   const [tab, setTab] = useState<ShelfStatus>('reading')
   const { data = [], isPending } = useShelf()
   const setShelf = useSetShelf()
+  const { data: recs = [] } = useReceivedRecs()
+  const recByBook = new Map(recs.map((r) => [r.book_id, r]))
   const counts = countByStatus(data)
   const items = data.filter((i) => i.status === tab)
 
@@ -57,6 +60,18 @@ export function Shelves() {
                   {i.book.title}
                 </Link>
                 <p className="truncate text-sm text-stone-500">{i.book.authors.join(', ')}</p>
+                {recByBook.get(i.book_id) && (
+                  <p className="mt-1 text-xs">
+                    <span className="rounded-full bg-brand-50 px-2 py-0.5 font-medium text-brand-700">
+                      from{' '}
+                      {recByBook.get(i.book_id)!.from?.display_name ??
+                        recByBook.get(i.book_id)!.from?.username}
+                    </span>
+                    {recByBook.get(i.book_id)!.note && (
+                      <span className="ml-1 italic text-stone-600">“{recByBook.get(i.book_id)!.note}”</span>
+                    )}
+                  </p>
+                )}
                 <div className="mt-1">
                   <StarRating
                     size="sm"

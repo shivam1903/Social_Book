@@ -1,5 +1,6 @@
-import { BookOpen, Home, PenLine, Search, Sparkles, User } from 'lucide-react'
+import { Bell, BookOpen, Home, PenLine, Search, Sparkles, User } from 'lucide-react'
 import { Link, NavLink, Outlet } from 'react-router'
+import { useUnreadRecCount } from '@/features/friends/recs'
 import { isSupabaseConfigured } from '@/lib/supabase'
 import { cn } from '@/lib/utils'
 
@@ -12,6 +13,7 @@ const tabs = [
 ]
 
 export function AppShell() {
+  const unread = useUnreadRecCount()
   return (
     <div className="mx-auto flex h-full max-w-lg flex-col">
       {!isSupabaseConfigured && (
@@ -23,9 +25,23 @@ export function AppShell() {
         <Link to="/" className="font-bold text-brand-600">
           Social Book
         </Link>
-        <Link to="/search" aria-label="Search books" className="rounded-full p-2 hover:bg-stone-100">
-          <Search className="size-5" aria-hidden />
-        </Link>
+        <div className="flex items-center">
+          <Link
+            to="/notifications"
+            aria-label={unread ? `Notifications, ${unread} new` : 'Notifications'}
+            className="relative rounded-full p-2 hover:bg-stone-100"
+          >
+            <Bell className="size-5" aria-hidden />
+            {unread > 0 && (
+              <span className="absolute right-0.5 top-0.5 flex size-4 items-center justify-center rounded-full bg-brand-600 text-[10px] font-bold text-white">
+                {unread}
+              </span>
+            )}
+          </Link>
+          <Link to="/search" aria-label="Search books" className="rounded-full p-2 hover:bg-stone-100">
+            <Search className="size-5" aria-hidden />
+          </Link>
+        </div>
       </header>
       <main className="flex-1 overflow-y-auto px-4 pb-24 pt-2">
         <Outlet />

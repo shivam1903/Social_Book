@@ -98,3 +98,19 @@ export type Comment = {
   created_at: string
   author?: Pick<PublicProfile, 'username' | 'display_name'>
 }
+
+export type RecStatus = 'added' | 'reading' | 'read' | 'dismissed'
+
+export type FriendRec = {
+  id: string
+  from_user: string
+  to_user: string
+  book_id: string
+  note: string | null
+  status: RecStatus
+  seen_at: string | null
+  created_at: string
+  book?: Pick<Book, 'id' | 'title' | 'authors' | 'cover_url'>
+  from?: Pick<PublicProfile, 'id' | 'username' | 'display_name'>
+  to?: Pick<PublicProfile, 'id' | 'username' | 'display_name'>
+}
