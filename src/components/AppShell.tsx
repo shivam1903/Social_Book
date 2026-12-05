@@ -1,0 +1,51 @@
+import { BookOpen, Home, PenLine, Sparkles, User } from 'lucide-react'
+import { NavLink, Outlet } from 'react-router'
+import { isSupabaseConfigured } from '@/lib/supabase'
+import { cn } from '@/lib/utils'
+
+const tabs = [
+  { to: '/', label: 'Feed', icon: Home },
+  { to: '/for-you', label: 'For you', icon: Sparkles },
+  { to: '/log', label: 'Log', icon: PenLine },
+  { to: '/shelves', label: 'Shelves', icon: BookOpen },
+  { to: '/profile', label: 'Profile', icon: User },
+]
+
+export function AppShell() {
+  return (
+    <div className="mx-auto flex h-full max-w-lg flex-col">
+      {!isSupabaseConfigured && (
+        <p className="bg-amber-100 px-4 py-2 text-center text-xs text-amber-900">
+          Supabase is not connected yet. Add your keys to .env.local.
+        </p>
+      )}
+      <main className="flex-1 overflow-y-auto px-4 pb-24 pt-4">
+        <Outlet />
+      </main>
+      <nav
+        aria-label="Main"
+        className="fixed inset-x-0 bottom-0 border-t border-stone-200 bg-white/95 backdrop-blur"
+      >
+        <ul className="mx-auto flex max-w-lg justify-around pb-[env(safe-area-inset-bottom)]">
+          {tabs.map(({ to, label, icon: Icon }) => (
+            <li key={to}>
+              <NavLink
+                to={to}
+                end={to === '/'}
+                className={({ isActive }) =>
+                  cn(
+                    'flex flex-col items-center gap-0.5 px-3 py-2 text-xs',
+                    isActive ? 'text-brand-600' : 'text-stone-500',
+                  )
+                }
+              >
+                <Icon className="size-6" aria-hidden />
+                {label}
+              </NavLink>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    </div>
+  )
+}

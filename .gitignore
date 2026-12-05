@@ -46,3 +46,11 @@ next-env.d.ts
 .eslintcache
 .turbo
 .swc
+
+# vite / tests
+/dist
+/dev-dist
+/test-results
+/playwright-report
+supabase/.temp
+supabase/.branches
