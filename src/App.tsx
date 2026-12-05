@@ -4,9 +4,12 @@ import { AppShell } from '@/components/AppShell'
 import { AuthProvider } from '@/features/auth/AuthProvider'
 import { RedirectIfSignedIn, RequireAuth } from '@/features/auth/guards'
 import { queryClient } from '@/lib/queryClient'
+import { BookPage } from '@/pages/BookPage'
 import { Onboarding } from '@/pages/Onboarding'
 import { Placeholder } from '@/pages/Placeholder'
 import { Profile } from '@/pages/Profile'
+import { SearchPage } from '@/pages/SearchPage'
+import { Shelves } from '@/pages/Shelves'
 import { SignIn } from '@/pages/SignIn'
 import { Taste } from '@/pages/Taste'
 
@@ -31,10 +34,9 @@ export function AppRoutes() {
             path="log"
             element={<Placeholder title="Log reading" note="Log today's pages or minutes." />}
           />
-          <Route
-            path="shelves"
-            element={<Placeholder title="Shelves" note="Want to read, Reading and Read." />}
-          />
+          <Route path="shelves" element={<Shelves />} />
+          <Route path="search" element={<SearchPage />} />
+          <Route path="book/:id" element={<BookPage />} />
           <Route path="profile" element={<Profile />} />
           <Route path="profile/taste" element={<Taste />} />
           <Route path="*" element={<Placeholder title="Not found" note="That page does not exist." />} />

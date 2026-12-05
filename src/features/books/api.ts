@@ -1,0 +1,162 @@
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useAuth } from '@/features/auth/AuthProvider'
+import { supabase } from '@/lib/supabase'
+import type { Book, BookSource, ShelfItem, ShelfStatus, UserBook } from '@/types/app'
+
+export const BOOK_COLUMNS =
+  'id,ol_work_key,title,authors,description,subjects,cover_url,page_count,first_published,isbn13,details_fetched_at'
+
+/** Instant results from our own catalogue. */
+export function useLocalSearch(q: string) {
+  return useQuery({
+    queryKey: ['search', 'local', q],
+    enabled: q.length >= 2,
+    placeholderData: keepPreviousData,
+    queryFn: async () => {
+      const { data, error } = await supabase!
+        .rpc('search_books', { p_query: q, p_limit: 12 })
+        .select(BOOK_COLUMNS)
+      if (error) throw error
+      return data as Book[]
+    },
+  })
+}
+
+/** Slower results from Open Library via the book-search function (cached into books). */
+export function useRemoteSearch(q: string) {
+  return useQuery({
+    queryKey: ['search', 'remote', q],
+    enabled: q.length >= 3,
+    staleTime: 10 * 60_000,
+    retry: 0,
+    queryFn: async () => {
+      const { data, error } = await supabase!.functions.invoke('book-search', { body: { q } })
+      if (error) throw error
+      return (data?.books ?? []) as Book[]
+    },
+  })
+}
+
+export function mergeResults(local: Book[] = [], remote: Book[] = []): Book[] {
+  const seen = new Set<string>()
+  const out: Book[] = []
+  for (const b of [...local, ...remote]) {
+    if (seen.has(b.id)) continue
+    seen.add(b.id)
+    out.push(b)
+  }
+  return out
+}
+
+export function useBook(id: string | undefined) {
+  const queryClient = useQueryClient()
+  return useQuery({
+    queryKey: ['book', id],
+    enabled: Boolean(id),
+    queryFn: async () => {
+      const { data, error } = await supabase!.from('books').select(BOOK_COLUMNS).eq('id', id!).single()
+      if (error) throw error
+      const book = data as Book
+      if (!book.details_fetched_at) {
+        // Fill description/cover in the background, then refresh.
+        supabase!.functions
+          .invoke('book-search', { body: { bookId: id } })
+          .then(({ data }) => data?.book && queryClient.setQueryData(['book', id], data.book))
+      }
+      return book
+    },
+  })
+}
+
+export function useShelf() {
+  const { session } = useAuth()
+  const userId = session?.user.id
+  return useQuery({
+    queryKey: ['shelf', userId],
+    enabled: Boolean(userId),
+    queryFn: async () => {
+      const { data, error } = await supabase!
+        .from('user_books')
+        .select(`*, book:books(${BOOK_COLUMNS})`)
+        .eq('user_id', userId!)
+        .order('updated_at', { ascending: false })
+      if (error) throw error
+      return data as unknown as ShelfItem[]
+    },
+  })
+}
+
+export function useShelfEntry(bookId: string | undefined) {
+  const shelf = useShelf()
+  return { ...shelf, data: shelf.data?.find((s) => s.book_id === bookId) ?? null }
+}
+
+export type ShelfPatch = {
+  bookId: string
+  status?: ShelfStatus
+  rating?: number | null
+  source?: BookSource
+  favourite?: boolean
+}
+
+export function useSetShelf() {
+  const { session } = useAuth()
+  const userId = session?.user.id
+  const queryClient = useQueryClient()
+  const key = ['shelf', userId]
+  return useMutation({
+    mutationFn: async ({ bookId, ...patch }: ShelfPatch) => {
+      const { data: existing } = await supabase!
+        .from('user_books')
+        .select('status')
+        .eq('user_id', userId!)
+        .eq('book_id', bookId)
+        .maybeSingle()
+      const row = existing ? patch : { status: 'want' as ShelfStatus, source: 'self' as BookSource, ...patch }
+      const q = existing
+        ? supabase!.from('user_books').update(row).eq('user_id', userId!).eq('book_id', bookId)
+        : supabase!
+            .from('user_books')
+            .upsert({ user_id: userId!, book_id: bookId, ...row }, { onConflict: 'user_id,book_id' })
+      const { error } = await q
+      if (error) throw error
+    },
+    // Optimistic: shelf and rating changes show instantly.
+    onMutate: async ({ bookId, ...patch }) => {
+      await queryClient.cancelQueries({ queryKey: key })
+      const prev = queryClient.getQueryData<ShelfItem[]>(key)
+      if (prev) {
+        const hit = prev.find((s) => s.book_id === bookId)
+        queryClient.setQueryData<ShelfItem[]>(
+          key,
+          hit ? prev.map((s) => (s.book_id === bookId ? ({ ...s, ...patch } as ShelfItem) : s)) : prev,
+        )
+      }
+      return { prev }
+    },
+    onError: (_e, _v, ctx) => ctx?.prev && queryClient.setQueryData(key, ctx.prev),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: key }),
+  })
+}
+
+export function useRemoveFromShelf() {
+  const { session } = useAuth()
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (bookId: string) => {
+      const { error } = await supabase!
+        .from('user_books')
+        .delete()
+        .eq('user_id', session!.user.id)
+        .eq('book_id', bookId)
+      if (error) throw error
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['shelf', session?.user.id] }),
+  })
+}
+
+export function countByStatus(items: Pick<UserBook, 'status'>[]): Record<ShelfStatus, number> {
+  const counts: Record<ShelfStatus, number> = { want: 0, reading: 0, read: 0 }
+  for (const i of items) counts[i.status]++
+  return counts
+}

@@ -1,0 +1,108 @@
+const UA = Deno.env.get('OPENLIBRARY_USER_AGENT') ?? 'SocialBook/0.1'
+let last = 0
+
+/** Open Library asks for <= ~1 req/s anonymous, 3/s identified. Space calls out. */
+async function olFetch(url: string): Promise<Response> {
+  const wait = Math.max(0, last + 350 - Date.now())
+  if (wait) await new Promise((r) => setTimeout(r, wait))
+  last = Date.now()
+  return fetch(url, {
+    headers: { 'User-Agent': UA, Accept: 'application/json' },
+    signal: AbortSignal.timeout(9000),
+  })
+}
+
+export type CatalogBook = {
+  ol_work_key: string
+  title: string
+  authors: string[]
+  subjects: string[]
+  cover_url: string | null
+  isbn13: string | null
+  page_count: number | null
+  first_published: number | null
+  popularity: number
+  description?: string | null
+}
+
+type SearchDoc = {
+  key: string
+  title: string
+  author_name?: string[]
+  subject?: string[]
+  cover_i?: number
+  isbn?: string[]
+  number_of_pages_median?: number
+  first_publish_year?: number
+  edition_count?: number
+  readinglog_count?: number
+}
+
+export function coverUrl(coverId?: number | null): string | null {
+  return coverId ? `https://covers.openlibrary.org/b/id/${coverId}-M.jpg` : null
+}
+
+export function fromSearchDoc(d: SearchDoc): CatalogBook {
+  return {
+    ol_work_key: d.key,
+    title: d.title,
+    authors: (d.author_name ?? []).slice(0, 4),
+    subjects: (d.subject ?? []).slice(0, 25),
+    cover_url: coverUrl(d.cover_i),
+    isbn13: (d.isbn ?? []).find((i) => i.length === 13) ?? null,
+    page_count: d.number_of_pages_median ?? null,
+    first_published: d.first_publish_year ?? null,
+    popularity: d.readinglog_count ?? d.edition_count ?? 0,
+  }
+}
+
+const FIELDS =
+  'key,title,author_name,subject,cover_i,isbn,number_of_pages_median,first_publish_year,edition_count,readinglog_count'
+
+export async function searchOpenLibrary(q: string, limit = 12): Promise<CatalogBook[]> {
+  const url = `https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&limit=${limit}&fields=${FIELDS}`
+  const res = await olFetch(url)
+  if (!res.ok) throw new Error(`Open Library search ${res.status}`)
+  const body = (await res.json()) as { docs: SearchDoc[] }
+  return body.docs.filter((d) => d.key && d.title).map(fromSearchDoc)
+}
+
+export async function searchByTitleAuthor(title: string, author?: string, limit = 3): Promise<CatalogBook[]> {
+  const params = new URLSearchParams({ title, limit: String(limit), fields: FIELDS })
+  if (author) params.set('author', author)
+  const res = await olFetch(`https://openlibrary.org/search.json?${params}`)
+  if (!res.ok) throw new Error(`Open Library search ${res.status}`)
+  const body = (await res.json()) as { docs: SearchDoc[] }
+  return body.docs.filter((d) => d.key && d.title).map(fromSearchDoc)
+}
+
+/** Work record: description and subjects. */
+export async function fetchWork(workKey: string): Promise<{ description: string | null; subjects: string[] }> {
+  const res = await olFetch(`https://openlibrary.org${workKey}.json`)
+  if (!res.ok) return { description: null, subjects: [] }
+  const w = (await res.json()) as { description?: string | { value: string }; subjects?: string[] }
+  const description = typeof w.description === 'string' ? w.description : (w.description?.value ?? null)
+  return { description, subjects: (w.subjects ?? []).slice(0, 25) }
+}
+
+/** Google Books fallback for a missing cover or description (optional key). */
+export async function googleBooksFill(
+  title: string,
+  author?: string,
+): Promise<{ google_volume_id: string; description: string | null; cover_url: string | null } | null> {
+  const key = Deno.env.get('GOOGLE_API_KEY')
+  if (!key) return null
+  const q = `intitle:${title}${author ? `+inauthor:${author}` : ''}`
+  const res = await fetch(
+    `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(q)}&maxResults=1&key=${key}`,
+  )
+  if (!res.ok) return null
+  const body = await res.json()
+  const v = body.items?.[0]
+  if (!v) return null
+  return {
+    google_volume_id: v.id,
+    description: v.volumeInfo?.description ?? null,
+    cover_url: v.volumeInfo?.imageLinks?.thumbnail?.replace('http://', 'https://') ?? null,
+  }
+}

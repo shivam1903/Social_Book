@@ -12,3 +12,34 @@ export type Profile = {
   best_streak: number
   last_log_date: string | null
 }
+
+export type Book = {
+  id: string
+  ol_work_key: string
+  title: string
+  authors: string[]
+  description: string | null
+  subjects: string[]
+  cover_url: string | null
+  page_count: number | null
+  first_published: number | null
+  isbn13: string | null
+  details_fetched_at?: string | null
+}
+
+export type ShelfStatus = 'want' | 'reading' | 'read'
+export type BookSource = 'self' | 'onboarding' | 'friend' | 'video' | 'for_you'
+
+export type UserBook = {
+  user_id: string
+  book_id: string
+  status: ShelfStatus
+  rating: number | null
+  source: BookSource
+  favourite: boolean
+  added_at: string
+  started_at: string | null
+  finished_at: string | null
+}
+
+export type ShelfItem = UserBook & { book: Book }

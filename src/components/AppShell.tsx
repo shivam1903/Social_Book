@@ -1,5 +1,5 @@
-import { BookOpen, Home, PenLine, Sparkles, User } from 'lucide-react'
-import { NavLink, Outlet } from 'react-router'
+import { BookOpen, Home, PenLine, Search, Sparkles, User } from 'lucide-react'
+import { Link, NavLink, Outlet } from 'react-router'
 import { isSupabaseConfigured } from '@/lib/supabase'
 import { cn } from '@/lib/utils'
 
@@ -19,7 +19,15 @@ export function AppShell() {
           Supabase is not connected yet. Add your keys to .env.local.
         </p>
       )}
-      <main className="flex-1 overflow-y-auto px-4 pb-24 pt-4">
+      <header className="flex items-center justify-between px-4 pt-3">
+        <Link to="/" className="font-bold text-brand-600">
+          Social Book
+        </Link>
+        <Link to="/search" aria-label="Search books" className="rounded-full p-2 hover:bg-stone-100">
+          <Search className="size-5" aria-hidden />
+        </Link>
+      </header>
+      <main className="flex-1 overflow-y-auto px-4 pb-24 pt-2">
         <Outlet />
       </main>
       <nav

@@ -13,7 +13,7 @@
     "e2e": "node --env-file-if-exists=.env.local ./node_modules/.bin/playwright test",
     "format": "prettier --write .",
     "db:types": "supabase gen types typescript --linked > src/types/db.ts",
-    "test:db": "node --env-file=.env.local tests/integration/m1-profiles.ts"
+    "test:db": "node --env-file=.env.local tests/integration/m1-profiles.ts && node --env-file=.env.local tests/integration/m2-books.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",

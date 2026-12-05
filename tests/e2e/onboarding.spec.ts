@@ -30,6 +30,13 @@ test('new user: sign-up -> onboarding -> feed, taste survives reload', async ({ 
     for (const g of ['Fantasy', 'Mystery', 'Poetry']) await page.getByRole('button', { name: g }).click()
     await page.getByRole('button', { name: 'Cozy' }).click()
     await page.getByRole('button', { name: 'Next' }).click()
+    // Step 3: pick 3 favourites from search.
+    await page.getByRole('searchbox', { name: 'Search books' }).fill('tolkien')
+    const add = page.getByRole('button', { name: /^Add .* to favourites$/ })
+    for (let i = 1; i <= 3; i++) {
+      await add.first().click()
+      await expect(page.getByText(`${i} of 3–5 picked`)).toBeVisible()
+    }
     await page.getByRole('button', { name: 'Start reading' }).click()
 
     await expect(page).toHaveURL(new RegExp(`${baseURL}/?$`))
@@ -42,6 +49,10 @@ test('new user: sign-up -> onboarding -> feed, taste survives reload', async ({ 
     await expect(page).toHaveURL(/\/profile$/)
     await page.reload()
     await expect(page.getByText(/Thriller/)).toBeVisible()
+
+    // Favourites were saved as Read, 5 stars.
+    await page.goto('/shelves')
+    await expect(page.getByRole('tab', { name: /Read\s*3/ })).toBeVisible()
   } finally {
     await admin!.auth.admin.deleteUser(userId)
   }

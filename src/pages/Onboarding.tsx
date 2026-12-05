@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useAuth } from '@/features/auth/AuthProvider'
+import { FavouritesPicker, MIN_FAVS, useFavouriteCount } from '@/features/books/FavouritesPicker'
 import { isUsernameAvailable, useUpdateProfile } from '@/features/profile/api'
 import { normaliseUsername, validateTaste } from '@/features/profile/taste'
 import { TastePicker } from '@/features/profile/TastePicker'
@@ -17,6 +18,7 @@ export function Onboarding() {
   const [genres, setGenres] = useState<string[]>(profile?.genres ?? [])
   const [moods, setMoods] = useState<string[]>(profile?.moods ?? [])
   const [error, setError] = useState<string | null>(null)
+  const favCount = useFavouriteCount()
 
   async function saveName(e: FormEvent) {
     e.preventDefault()
@@ -95,12 +97,11 @@ export function Onboarding() {
       {step === 3 && (
         <div className="mt-2 flex flex-col gap-4">
           <h1 className="text-2xl font-bold">Your favourite books</h1>
-          <p className="text-stone-600">
-            Book search arrives in the next update. You'll be able to add 3 to 5 favourites here.
-          </p>
-          <Button onClick={finish} disabled={update.isPending}>
-            Start reading
+          <p className="text-stone-600">Pick 3 to 5 books you loved. They shape your recommendations.</p>
+          <Button onClick={finish} disabled={update.isPending || favCount < MIN_FAVS}>
+            {favCount < MIN_FAVS ? `Pick ${MIN_FAVS - favCount} more` : 'Start reading'}
           </Button>
+          <FavouritesPicker />
         </div>
       )}
     </div>

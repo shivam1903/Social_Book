@@ -1,0 +1,76 @@
+import { ArrowLeft } from 'lucide-react'
+import { useNavigate, useParams } from 'react-router'
+import { Button } from '@/components/ui/button'
+import { useBook, useRemoveFromShelf, useSetShelf, useShelfEntry } from '@/features/books/api'
+import { BookCover } from '@/features/books/BookCover'
+import { ShelfButtons } from '@/features/books/ShelfButtons'
+import { StarRating } from '@/features/books/StarRating'
+
+export function BookPage() {
+  const { id } = useParams()
+  const navigate = useNavigate()
+  const { data: book, isPending, error } = useBook(id)
+  const { data: entry } = useShelfEntry(id)
+  const setShelf = useSetShelf()
+  const remove = useRemoveFromShelf()
+
+  if (isPending) return <p className="text-stone-500">Loading…</p>
+  if (error || !book) return <p>Book not found.</p>
+
+  return (
+    <article className="flex flex-col gap-5">
+      <button
+        type="button"
+        onClick={() => navigate(-1)}
+        className="flex items-center gap-1 text-sm text-stone-500"
+      >
+        <ArrowLeft className="size-4" aria-hidden /> Back
+      </button>
+      <div className="flex gap-4">
+        <BookCover book={book} className="w-28 shrink-0" />
+        <div className="min-w-0">
+          <h1 className="text-xl font-bold leading-tight">{book.title}</h1>
+          <p className="mt-1 text-stone-600">{book.authors.join(', ')}</p>
+          <p className="mt-1 text-sm text-stone-500">
+            {[book.first_published, book.page_count && `${book.page_count} pages`]
+              .filter(Boolean)
+              .join(' · ')}
+          </p>
+        </div>
+      </div>
+
+      <ShelfButtons
+        value={entry?.status ?? null}
+        onChange={(status) => setShelf.mutate({ bookId: book.id, status })}
+      />
+      {entry && (
+        <div className="flex items-center justify-between">
+          <StarRating
+            value={entry.rating}
+            onChange={(rating) => setShelf.mutate({ bookId: book.id, rating })}
+          />
+          <Button variant="ghost" size="sm" onClick={() => remove.mutate(book.id)}>
+            Remove
+          </Button>
+        </div>
+      )}
+
+      {book.description ? (
+        <p className="whitespace-pre-line text-stone-700">{book.description}</p>
+      ) : (
+        <p className="text-sm text-stone-500">
+          {book.details_fetched_at ? 'No description available.' : 'Loading description…'}
+        </p>
+      )}
+      {book.subjects.length > 0 && (
+        <ul className="flex flex-wrap gap-1.5">
+          {book.subjects.slice(0, 10).map((s) => (
+            <li key={s} className="rounded-full bg-stone-100 px-2 py-0.5 text-xs text-stone-600">
+              {s}
+            </li>
+          ))}
+        </ul>
+      )}
+    </article>
+  )
+}
