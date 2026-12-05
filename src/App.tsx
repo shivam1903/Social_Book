@@ -5,9 +5,11 @@ import { AuthProvider } from '@/features/auth/AuthProvider'
 import { RedirectIfSignedIn, RequireAuth } from '@/features/auth/guards'
 import { queryClient } from '@/lib/queryClient'
 import { BookPage } from '@/pages/BookPage'
+import { Log } from '@/pages/Log'
 import { Onboarding } from '@/pages/Onboarding'
 import { Placeholder } from '@/pages/Placeholder'
 import { Profile } from '@/pages/Profile'
+import { QuoteNew } from '@/pages/QuoteNew'
 import { SearchPage } from '@/pages/SearchPage'
 import { Shelves } from '@/pages/Shelves'
 import { SignIn } from '@/pages/SignIn'
@@ -30,10 +32,8 @@ export function AppRoutes() {
             path="for-you"
             element={<Placeholder title="For you" note="Books picked for your taste." />}
           />
-          <Route
-            path="log"
-            element={<Placeholder title="Log reading" note="Log today's pages or minutes." />}
-          />
+          <Route path="log" element={<Log />} />
+          <Route path="quote/new" element={<QuoteNew />} />
           <Route path="shelves" element={<Shelves />} />
           <Route path="search" element={<SearchPage />} />
           <Route path="book/:id" element={<BookPage />} />

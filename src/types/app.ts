@@ -43,3 +43,26 @@ export type UserBook = {
 }
 
 export type ShelfItem = UserBook & { book: Book }
+
+export type ReadingLog = {
+  id: string
+  user_id: string
+  book_id: string
+  log_date: string
+  pages: number | null
+  minutes: number | null
+  note: string | null
+  created_at: string
+}
+
+export type Quote = {
+  id: string
+  user_id: string
+  book_id: string
+  image_path: string | null
+  text: string | null
+  page: number | null
+  created_at: string
+}
+
+export type PostKind = 'log' | 'quote' | 'finished' | 'recommended'

@@ -1,0 +1,51 @@
+/** Formats a Date as YYYY-MM-DD in the given IANA time zone. */
+export function localDateString(d: Date, timeZone: string): string {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(d)
+  return parts // en-CA formats as YYYY-MM-DD
+}
+
+function addDays(iso: string, n: number): string {
+  const d = new Date(`${iso}T00:00:00Z`)
+  d.setUTCDate(d.getUTCDate() + n)
+  return d.toISOString().slice(0, 10)
+}
+
+export type HeatCell = { date: string; amount: number; future: boolean }
+
+/**
+ * 12 columns (weeks) x 7 rows (Mon..Sun) ending with the week of `today`.
+ * amount = pages, or minutes when no pages, summed per day.
+ */
+export function buildHeatmap(
+  logs: { log_date: string; pages: number | null; minutes: number | null }[],
+  today: string,
+  weeks = 12,
+): HeatCell[][] {
+  const totals = new Map<string, number>()
+  for (const l of logs) totals.set(l.log_date, (totals.get(l.log_date) ?? 0) + (l.pages ?? l.minutes ?? 0))
+  const dow = (new Date(`${today}T00:00:00Z`).getUTCDay() + 6) % 7 // Mon=0
+  const start = addDays(today, -dow - (weeks - 1) * 7)
+  const cols: HeatCell[][] = []
+  for (let w = 0; w < weeks; w++) {
+    const col: HeatCell[] = []
+    for (let d = 0; d < 7; d++) {
+      const date = addDays(start, w * 7 + d)
+      col.push({ date, amount: totals.get(date) ?? 0, future: date > today })
+    }
+    cols.push(col)
+  }
+  return cols
+}
+
+export function heatLevel(amount: number): 0 | 1 | 2 | 3 | 4 {
+  if (amount <= 0) return 0
+  if (amount < 10) return 1
+  if (amount < 30) return 2
+  if (amount < 60) return 3
+  return 4
+}

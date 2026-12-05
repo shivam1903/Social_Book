@@ -1,0 +1,89 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useAuth } from '@/features/auth/AuthProvider'
+import { supabase } from '@/lib/supabase'
+import type { ReadingLog } from '@/types/app'
+
+export type Streak = { current_streak: number; best_streak: number }
+
+export function useMyStreak() {
+  const { session } = useAuth()
+  return useQuery({
+    queryKey: ['streak', session?.user.id],
+    enabled: Boolean(session),
+    queryFn: async () => {
+      const { data, error } = await supabase!.rpc('my_streak')
+      if (error) throw error
+      return (data as Streak[])[0] ?? { current_streak: 0, best_streak: 0 }
+    },
+  })
+}
+
+export function useRecentLogs(days = 84) {
+  const { session } = useAuth()
+  return useQuery({
+    queryKey: ['logs', session?.user.id, days],
+    enabled: Boolean(session),
+    queryFn: async () => {
+      const since = new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10)
+      const { data, error } = await supabase!
+        .from('reading_logs')
+        .select('*')
+        .eq('user_id', session!.user.id)
+        .gte('log_date', since)
+        .order('created_at', { ascending: false })
+      if (error) throw error
+      return data as ReadingLog[]
+    },
+  })
+}
+
+export type LogInput = { bookId: string; pages?: number | null; minutes?: number | null; note?: string }
+
+export function useLogReading() {
+  const queryClient = useQueryClient()
+  const { session } = useAuth()
+  return useMutation({
+    mutationFn: async (input: LogInput) => {
+      const { data, error } = await supabase!.rpc('log_reading', {
+        p_book: input.bookId,
+        p_pages: input.pages ?? null,
+        p_minutes: input.minutes ?? null,
+        p_note: input.note ?? null,
+      })
+      if (error) throw error
+      return (data as (Streak & { log_id: string })[])[0]
+    },
+    onSuccess: (res) => {
+      queryClient.setQueryData(['streak', session?.user.id], {
+        current_streak: res.current_streak,
+        best_streak: res.best_streak,
+      })
+      queryClient.invalidateQueries({ queryKey: ['logs'] })
+      queryClient.invalidateQueries({ queryKey: ['shelf'] })
+      queryClient.invalidateQueries({ queryKey: ['feed'] })
+    },
+  })
+}
+
+/** Marks a book as Read with a rating and posts a "finished" item. */
+export function useFinishBook() {
+  const queryClient = useQueryClient()
+  const { session } = useAuth()
+  return useMutation({
+    mutationFn: async ({ bookId, rating }: { bookId: string; rating: number | null }) => {
+      const uid = session!.user.id
+      const { error } = await supabase!
+        .from('user_books')
+        .update({ status: 'read', rating })
+        .eq('user_id', uid)
+        .eq('book_id', bookId)
+      if (error) throw error
+      const post = await supabase!.from('posts').insert({ user_id: uid, kind: 'finished', book_id: bookId })
+      if (post.error) throw post.error
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['shelf'] })
+      queryClient.invalidateQueries({ queryKey: ['feed'] })
+    },
+  })
+}

@@ -13,18 +13,21 @@
     "e2e": "node --env-file-if-exists=.env.local ./node_modules/.bin/playwright test",
     "format": "prettier --write .",
     "db:types": "supabase gen types typescript --linked > src/types/db.ts",
-    "test:db": "node --env-file=.env.local tests/integration/m1-profiles.ts && node --env-file=.env.local tests/integration/m2-books.ts"
+    "test:db": "for f in tests/integration/m*.ts; do node --env-file=.env.local $f || exit 1; done"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
     "@tanstack/react-query": "^5.108.5",
+    "browser-image-compression": "^2.0.2",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "lucide-react": "^1.88.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "react-easy-crop": "^6.2.5",
     "react-router": "^8.5.3",
-    "tailwind-merge": "^3.7.3"
+    "tailwind-merge": "^3.7.3",
+    "tesseract.js": "^7.0.0"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.2",
