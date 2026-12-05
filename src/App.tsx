@@ -5,8 +5,10 @@ import { AuthProvider } from '@/features/auth/AuthProvider'
 import { RedirectIfSignedIn, RequireAuth } from '@/features/auth/guards'
 import { queryClient } from '@/lib/queryClient'
 import { BookPage } from '@/pages/BookPage'
+import { Feed } from '@/pages/Feed'
 import { Log } from '@/pages/Log'
 import { Onboarding } from '@/pages/Onboarding'
+import { People } from '@/pages/People'
 import { Placeholder } from '@/pages/Placeholder'
 import { Profile } from '@/pages/Profile'
 import { QuoteNew } from '@/pages/QuoteNew'
@@ -14,6 +16,7 @@ import { SearchPage } from '@/pages/SearchPage'
 import { Shelves } from '@/pages/Shelves'
 import { SignIn } from '@/pages/SignIn'
 import { Taste } from '@/pages/Taste'
+import { UserProfile } from '@/pages/UserProfile'
 
 export function AppRoutes() {
   return (
@@ -24,10 +27,9 @@ export function AppRoutes() {
       <Route element={<RequireAuth />}>
         <Route path="onboarding" element={<Onboarding />} />
         <Route element={<AppShell />}>
-          <Route
-            index
-            element={<Placeholder title="Feed" note="Your friends' reading will show up here." />}
-          />
+          <Route index element={<Feed />} />
+          <Route path="people" element={<People />} />
+          <Route path="u/:username" element={<UserProfile />} />
           <Route
             path="for-you"
             element={<Placeholder title="For you" note="Books picked for your taste." />}

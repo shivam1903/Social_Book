@@ -21,9 +21,13 @@ export async function signInNewUser(page: Page, baseURL: string) {
 }
 
 /** Skips onboarding for tests that don't exercise it. */
-export async function markOnboarded(userId: string, username = `e2e_${Date.now() % 1e8}`) {
-  await admin!
+export async function markOnboarded(
+  userId: string,
+  username = `e2e_${crypto.randomUUID().replace(/-/g, '').slice(0, 12)}`,
+) {
+  const { error } = await admin!
     .from('profiles')
     .update({ onboarded: true, username, display_name: 'E2E', genres: ['Fantasy', 'Mystery', 'Poetry'] })
     .eq('id', userId)
+  if (error) throw error
 }

@@ -1,0 +1,101 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useAuth } from '@/features/auth/AuthProvider'
+import { supabase } from '@/lib/supabase'
+import type { PublicProfile } from '@/types/app'
+
+const PROFILE_COLS = 'id,username,display_name,avatar_url,streak_days,best_streak'
+
+export function usePeopleSearch(q: string) {
+  const { session } = useAuth()
+  return useQuery({
+    queryKey: ['people', q],
+    enabled: q.length >= 2,
+    queryFn: async () => {
+      const safe = q.replace(/[%,()*]/g, '') // keep _ : usernames use it (it is a 1-char wildcard, still matches)
+      const { data, error } = await supabase!
+        .from('public_profiles')
+        .select(PROFILE_COLS)
+        .or(`username.ilike.%${safe}%,display_name.ilike.%${safe}%`)
+        .neq('id', session!.user.id)
+        .limit(20)
+      if (error) throw error
+      return data as PublicProfile[]
+    },
+  })
+}
+
+export function useProfileByUsername(username: string | undefined) {
+  return useQuery({
+    queryKey: ['public-profile', username],
+    enabled: Boolean(username),
+    queryFn: async () => {
+      const { data, error } = await supabase!
+        .from('public_profiles')
+        .select(PROFILE_COLS)
+        .eq('username', username!)
+        .maybeSingle()
+      if (error) throw error
+      return data as PublicProfile | null
+    },
+  })
+}
+
+export type ProfileStats = {
+  books_this_year: number
+  pages_this_month: number
+  current_streak: number
+  followers: number
+  following: number
+}
+
+export function useProfileStats(userId: string | undefined) {
+  return useQuery({
+    queryKey: ['profile-stats', userId],
+    enabled: Boolean(userId),
+    queryFn: async () => {
+      const { data, error } = await supabase!.rpc('profile_stats', { p_user: userId })
+      if (error) throw error
+      return (data as ProfileStats[])[0]
+    },
+  })
+}
+
+/** Ids of people I follow and people who follow me. */
+export function useMyFollows() {
+  const { session } = useAuth()
+  const uid = session?.user.id
+  return useQuery({
+    queryKey: ['follows', uid],
+    enabled: Boolean(uid),
+    queryFn: async () => {
+      const { data, error } = await supabase!
+        .from('follows')
+        .select('follower_id,followee_id')
+        .or(`follower_id.eq.${uid},followee_id.eq.${uid}`)
+      if (error) throw error
+      return {
+        following: new Set(data.filter((f) => f.follower_id === uid).map((f) => f.followee_id)),
+        followers: new Set(data.filter((f) => f.followee_id === uid).map((f) => f.follower_id)),
+      }
+    },
+  })
+}
+
+export function useToggleFollow() {
+  const { session } = useAuth()
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ userId, follow }: { userId: string; follow: boolean }) => {
+      const me = session!.user.id
+      const { error } = follow
+        ? await supabase!.from('follows').insert({ follower_id: me, followee_id: userId })
+        : await supabase!.from('follows').delete().eq('follower_id', me).eq('followee_id', userId)
+      if (error) throw error
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ['follows'] })
+      queryClient.invalidateQueries({ queryKey: ['feed'] })
+      queryClient.invalidateQueries({ queryKey: ['profile-stats'] })
+    },
+  })
+}

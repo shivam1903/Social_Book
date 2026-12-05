@@ -68,7 +68,11 @@ for (const [genre, slug] of embedOnly ? [] : Object.entries(GENRES)) {
   const works = await fetchSubject(slug)
   for (const w of works) {
     const prev = rows.get(w.key)
-    const subjects = new Set<string>([...((prev?.subjects as string[]) ?? []), genre, ...(w.subject ?? []).slice(0, 20)])
+    const subjects = new Set<string>([
+      ...((prev?.subjects as string[]) ?? []),
+      genre,
+      ...(w.subject ?? []).slice(0, 20),
+    ])
     rows.set(w.key, {
       ol_work_key: w.key,
       title: w.title,

@@ -23,7 +23,7 @@ test('new user: sign-up -> onboarding -> feed, taste survives reload', async ({ 
     await page.goto(data.properties.action_link)
     await expect(page).toHaveURL(/\/onboarding$/)
 
-    await page.getByLabel('Username').fill(`e2e_${Date.now() % 1e8}`)
+    await page.getByLabel('Username').fill(`e2e_${crypto.randomUUID().replace(/-/g, '').slice(0, 12)}`)
     await page.getByLabel('Display name').fill('E2E Reader')
     await page.getByRole('button', { name: 'Next' }).click()
 

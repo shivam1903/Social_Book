@@ -66,3 +66,35 @@ export type Quote = {
 }
 
 export type PostKind = 'log' | 'quote' | 'finished' | 'recommended'
+
+export type PublicProfile = {
+  id: string
+  username: string
+  display_name: string | null
+  avatar_url: string | null
+  streak_days: number
+  best_streak: number
+}
+
+export type FeedPost = {
+  id: string
+  kind: PostKind
+  created_at: string
+  caption: string | null
+  author: Pick<PublicProfile, 'id' | 'username' | 'display_name' | 'avatar_url'>
+  book: Pick<Book, 'id' | 'title' | 'authors' | 'cover_url'> | null
+  log: { pages: number | null; minutes: number | null; note: string | null; log_date: string } | null
+  quote: { text: string | null; image_path: string | null; page: number | null } | null
+  kudos_count: number
+  comment_count: number
+  i_kudoed: boolean
+}
+
+export type Comment = {
+  id: string
+  post_id: string
+  user_id: string
+  body: string
+  created_at: string
+  author?: Pick<PublicProfile, 'username' | 'display_name'>
+}
