@@ -8,7 +8,7 @@ import { readWhenLabel } from '@/features/books/readWhen'
 import { StarRating } from '@/features/books/StarRating'
 import { useReceivedRecs } from '@/features/friends/recs'
 import { cn } from '@/lib/utils'
-import type { ShelfStatus } from '@/types/app'
+import type { ShelfItem, ShelfStatus } from '@/types/app'
 
 export function Shelves() {
   const [params] = useSearchParams()
@@ -66,6 +66,8 @@ export function Shelves() {
             </Link>
           )}
         </p>
+      ) : tab === 'read' ? (
+        <ReadHistory items={items} />
       ) : (
         <ul className="flex flex-col gap-3">
           {items.map((i) => (
@@ -78,9 +80,6 @@ export function Shelves() {
                   {i.book.title}
                 </Link>
                 <p className="truncate text-sm text-stone-500">{i.book.authors.join(', ')}</p>
-                {tab === 'read' && readWhenLabel(i) && (
-                  <p className="text-xs text-stone-500">{readWhenLabel(i)}</p>
-                )}
                 {recByBook.get(i.book_id) && (
                   <p className="mt-1 text-xs">
                     <span className="rounded-full bg-brand-50 px-2 py-0.5 font-medium text-brand-700">
@@ -106,5 +105,42 @@ export function Shelves() {
         </ul>
       )}
     </section>
+  )
+}
+
+/** The Read shelf as a reading history: covers grouped by the year you finished them. */
+function ReadHistory({ items }: { items: ShelfItem[] }) {
+  const groups = new Map<string, ShelfItem[]>()
+  for (const i of items) {
+    const year = i.finished_at ? i.finished_at.slice(0, 4) : 'Some time ago'
+    groups.set(year, [...(groups.get(year) ?? []), i])
+  }
+  return (
+    <div className="flex flex-col gap-6">
+      {[...groups].map(([year, list]) => (
+        <section key={year} aria-label={year} className="flex flex-col gap-3">
+          <h2 className="flex items-baseline justify-between text-lg font-semibold">
+            {year}
+            <span className="font-sans text-sm font-normal text-stone-500">
+              {list.length} {list.length === 1 ? 'book' : 'books'}
+            </span>
+          </h2>
+          <ul className="grid grid-cols-3 gap-x-3 gap-y-5">
+            {list.map((i) => (
+              <li key={i.book_id}>
+                <Link to={`/book/${i.book_id}`} className="flex flex-col gap-1">
+                  <BookCover book={i.book} className="w-full" />
+                  <span className="font-book mt-1 line-clamp-2 text-sm font-semibold leading-tight">
+                    {i.book.title}
+                  </span>
+                  {i.rating ? <StarRating size="sm" value={i.rating} /> : null}
+                  {readWhenLabel(i) && <span className="text-xs text-stone-500">{readWhenLabel(i)}</span>}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
   )
 }

@@ -251,19 +251,19 @@ function ImportRow({
             className={cn(
               'rounded-full px-2 py-0.5 font-medium',
               label === 'Fits you'
-                ? 'bg-green-100 text-green-800'
+                ? 'bg-brand-50 text-brand-700'
                 : label === 'Maybe'
-                  ? 'bg-amber-100 text-amber-800'
+                  ? 'bg-mark-100 text-mark-600'
                   : 'bg-stone-100 text-stone-700',
             )}
           >
-            {item.fit_score !== null ? `${item.fit_score}% · ` : ''}
             {label}
+            {item.fit_score !== null ? `, ${item.fit_score}%` : ''}
           </span>
         </p>
       </div>
       {item.added ? (
-        <span className="text-sm text-green-700">Added</span>
+        <span className="text-sm font-medium text-brand-600">Added</span>
       ) : (
         <input
           type="checkbox"

@@ -53,13 +53,47 @@ export function Onboarding() {
     navigate('/', { replace: true })
   }
 
+  const steps = [
+    { title: 'Make your reader card', sub: 'This is how friends will find you.' },
+    { title: 'What do you like to read?', sub: 'Pick a few genres and moods. You can change them any time.' },
+    { title: 'Three books you loved', sub: 'Pick 3 to 5 favourites. They shape your first recommendations.' },
+  ]
+  const current = steps[step - 1]
+
   return (
-    <div className="mx-auto max-w-lg px-5 py-8">
-      <p className="text-sm text-stone-500">Step {step} of 3</p>
+    <div className="mx-auto flex min-h-full max-w-lg flex-col px-5 pb-28 pt-8">
+      <div className="flex items-center justify-between text-sm">
+        <span className="font-book text-lg font-semibold text-brand-700">Social Book</span>
+        <span className="text-stone-500">Step {step} of 3</span>
+      </div>
+      <div className="mt-3 grid grid-cols-3 gap-1.5" aria-hidden>
+        {steps.map((_, i) => (
+          <span
+            key={i}
+            className={`h-1.5 rounded-full transition-colors ${i < step ? 'bg-brand-600' : 'bg-stone-200'}`}
+          />
+        ))}
+      </div>
+      <h1 className="mt-8 text-3xl font-semibold leading-tight">{current.title}</h1>
+      <p className="mt-2 text-stone-600">{current.sub}</p>
+
       {step === 1 && (
-        <form onSubmit={saveName} className="mt-2 flex flex-col gap-4">
-          <h1 className="text-2xl font-bold">Pick a username</h1>
-          <label className="flex flex-col gap-1 text-sm font-medium">
+        <form id="name-form" onSubmit={saveName} className="mt-6 flex flex-col gap-5">
+          <div className="flex items-center gap-4 rounded-2xl border border-stone-200 bg-white p-4">
+            <span
+              className="font-book flex size-14 shrink-0 items-center justify-center rounded-full bg-brand-600 text-2xl font-semibold text-white"
+              aria-hidden
+            >
+              {(displayName || username || '?').trim().charAt(0).toUpperCase() || '?'}
+            </span>
+            <div className="min-w-0">
+              <p className="font-book truncate text-lg font-semibold">{displayName.trim() || 'Your name'}</p>
+              <p className="truncate text-sm text-stone-500">
+                @{username.trim().toLowerCase() || 'username'}
+              </p>
+            </div>
+          </div>
+          <label className="flex flex-col gap-1.5 text-sm font-medium">
             Username
             <Input
               value={username}
@@ -68,20 +102,17 @@ export function Onboarding() {
               autoComplete="username"
               required
             />
+            <span className="font-normal text-stone-500">Letters, numbers and underscores.</span>
           </label>
-          <label className="flex flex-col gap-1 text-sm font-medium">
+          <label className="flex flex-col gap-1.5 text-sm font-medium">
             Display name
             <Input value={displayName} onChange={(e) => setDisplayName(e.target.value)} autoComplete="name" />
           </label>
           {error && <p className="text-sm text-red-700">{error}</p>}
-          <Button type="submit" disabled={update.isPending}>
-            Next
-          </Button>
         </form>
       )}
       {step === 2 && (
-        <div className="mt-2 flex flex-col gap-6">
-          <h1 className="text-2xl font-bold">What do you like to read?</h1>
+        <div className="mt-6 flex flex-col gap-6">
           <TastePicker
             genres={genres}
             moods={moods}
@@ -91,21 +122,39 @@ export function Onboarding() {
             }}
           />
           {error && <p className="text-sm text-red-700">{error}</p>}
-          <Button onClick={saveTaste} disabled={update.isPending}>
-            Next
-          </Button>
         </div>
       )}
       {step === 3 && (
-        <div className="mt-2 flex flex-col gap-4">
-          <h1 className="text-2xl font-bold">Your favourite books</h1>
-          <p className="text-stone-600">Pick 3 to 5 books you loved. They shape your recommendations.</p>
-          <Button onClick={finish} disabled={update.isPending || favCount < MIN_FAVS}>
-            {favCount < MIN_FAVS ? `Pick ${MIN_FAVS - favCount} more` : 'Start reading'}
-          </Button>
+        <div className="mt-6 flex flex-col gap-4">
           <FavouritesPicker />
         </div>
       )}
+
+      {/* The next step stays in thumb reach on a phone. */}
+      <div className="fixed inset-x-0 bottom-0 border-t border-stone-200 bg-paper/95 px-5 py-3 backdrop-blur">
+        <div className="mx-auto flex max-w-lg items-center gap-3">
+          {step > 1 && (
+            <Button variant="ghost" onClick={() => setStep(step - 1)} disabled={update.isPending}>
+              Back
+            </Button>
+          )}
+          {step === 1 && (
+            <Button type="submit" form="name-form" className="flex-1" disabled={update.isPending}>
+              Next
+            </Button>
+          )}
+          {step === 2 && (
+            <Button onClick={saveTaste} className="flex-1" disabled={update.isPending}>
+              Next
+            </Button>
+          )}
+          {step === 3 && (
+            <Button onClick={finish} className="flex-1" disabled={update.isPending || favCount < MIN_FAVS}>
+              {favCount < MIN_FAVS ? `Pick ${MIN_FAVS - favCount} more` : 'Start reading'}
+            </Button>
+          )}
+        </div>
+      </div>
     </div>
   )
 }

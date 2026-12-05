@@ -74,11 +74,11 @@ export function BookPage() {
         ))}
 
       {origin && (
-        <p className="rounded-xl bg-purple-50 p-3 text-sm text-purple-900">
+        <p className="rounded-xl border border-stone-200 bg-white p-3 text-sm text-stone-700">
           Added from a {origin.kind === 'youtube' ? 'video' : origin.kind}
           {origin.url && (
             <>
-              {' · '}
+              {', '}
               <a href={origin.url} target="_blank" rel="noreferrer" className="font-semibold underline">
                 open original
               </a>

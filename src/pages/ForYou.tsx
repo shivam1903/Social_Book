@@ -1,4 +1,4 @@
-import { Check, Link2, Plus, RefreshCw, ThumbsDown } from 'lucide-react'
+import { Check, Link2, Play, Plus, RefreshCw, Sparkles, ThumbsDown, Users } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { useSetShelf, useShelf } from '@/features/books/api'
@@ -6,45 +6,54 @@ import { BookCover } from '@/features/books/BookCover'
 import { useDismiss, useRecs, useRefreshRecs, type Rec } from '@/features/recs/api'
 import { cn } from '@/lib/utils'
 
-const SOURCE_LABEL: Record<Rec['source'], string> = { friend: 'Friend', video: 'Video', taste: 'Your taste' }
-const SOURCE_STYLE: Record<Rec['source'], string> = {
-  friend: 'bg-sky-100 text-sky-800',
-  video: 'bg-purple-100 text-purple-800',
-  taste: 'bg-brand-50 text-brand-700',
+const SOURCE_LABEL: Record<Rec['source'], string> = {
+  friend: 'From a friend',
+  video: 'From a video',
+  taste: 'Your taste',
 }
+const SOURCE_ICON: Record<Rec['source'], typeof Users> = { friend: Users, video: Play, taste: Sparkles }
 
-function RecCard({ rec, onShelf }: { rec: Rec; onShelf: boolean }) {
+function RecCard({ rec, onShelf, featured }: { rec: Rec; onShelf: boolean; featured?: boolean }) {
   const setShelf = useSetShelf()
   const dismiss = useDismiss()
+  const Icon = SOURCE_ICON[rec.source]
   return (
-    <li className="flex gap-3 rounded-2xl border border-stone-200 bg-white p-3" data-testid="rec">
+    <li
+      className={cn(
+        'flex gap-3 rounded-2xl border bg-white p-3',
+        featured ? 'gap-4 border-brand-200 p-4' : 'border-stone-200',
+      )}
+      data-testid="rec"
+    >
       <Link to={`/book/${rec.book_id}`} className="shrink-0">
-        <BookCover book={rec.book} className="w-16" />
+        <BookCover book={rec.book} className={featured ? 'w-24 shadow-md' : 'w-16'} />
       </Link>
-      <div className="min-w-0 flex-1">
-        <div className="flex items-start justify-between gap-2">
-          <Link to={`/book/${rec.book_id}`} className="font-book line-clamp-2 font-semibold leading-tight">
-            {rec.book.title}
-          </Link>
-          <span className="shrink-0 text-sm font-bold text-brand-600" aria-label={`${rec.fit}% fit`}>
-            {rec.fit}%
+      <div className="flex min-w-0 flex-1 flex-col">
+        {featured && <p className="mb-1 text-xs font-semibold text-brand-600">Top pick</p>}
+        <Link
+          to={`/book/${rec.book_id}`}
+          className={cn('font-book line-clamp-2 font-semibold leading-tight', featured && 'text-lg')}
+        >
+          {rec.book.title}
+        </Link>
+        <p className="truncate text-sm text-stone-500">{rec.book.authors.slice(0, 2).join(', ')}</p>
+        <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs">
+          <span
+            className="whitespace-nowrap rounded-full bg-mark-100 px-2 py-0.5 font-semibold text-mark-600"
+            aria-label={`${rec.fit}% fit`}
+          >
+            {rec.fit}% match
+          </span>
+          <span className="flex items-center gap-1 whitespace-nowrap text-stone-500">
+            <Icon className="size-3.5" aria-hidden /> {SOURCE_LABEL[rec.source]}
           </span>
         </div>
-        <p className="truncate text-sm text-stone-500">{rec.book.authors.slice(0, 2).join(', ')}</p>
-        <p className="mt-1 text-sm text-stone-700">{rec.reason}</p>
-        <div className="mt-2 flex flex-wrap items-center gap-2">
-          <span
-            className={cn(
-              'whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium',
-              SOURCE_STYLE[rec.source],
-            )}
-          >
-            {SOURCE_LABEL[rec.source]}
-          </span>
+        <p className={cn('mt-1.5 text-sm text-stone-700', !featured && 'line-clamp-3')}>{rec.reason}</p>
+        <div className="mt-auto flex flex-wrap items-center gap-2 pt-2">
           <span className="flex-1" />
           {rec.list === 'discover' &&
             (onShelf ? (
-              <span className="flex items-center gap-1 text-sm text-green-700">
+              <span className="flex items-center gap-1 text-sm font-medium text-brand-600">
                 <Check className="size-4" aria-hidden /> Added
               </span>
             ) : (
@@ -130,7 +139,7 @@ export function ForYou() {
           </button>
         ))}
       </div>
-      <p className="text-xs text-stone-500">
+      <p className="-mt-1 text-sm text-stone-500">
         {tab === 'up_next'
           ? 'Your Want to read list, ordered by how well each book fits you.'
           : 'New books close to what you love, boosted by friends and saved videos.'}
@@ -157,8 +166,8 @@ export function ForYou() {
         </p>
       ) : (
         <ul className="flex flex-col gap-3">
-          {items.map((r) => (
-            <RecCard key={r.book_id} rec={r} onShelf={onShelf.has(r.book_id)} />
+          {items.map((r, i) => (
+            <RecCard key={r.book_id} rec={r} onShelf={onShelf.has(r.book_id)} featured={i === 0} />
           ))}
         </ul>
       )}
