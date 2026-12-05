@@ -30,9 +30,11 @@ export function useRemoteSearch(q: string) {
     enabled: q.length >= 3,
     staleTime: 10 * 60_000,
     retry: 0,
+    meta: { quiet: true }, // our own catalogue still shows; BookSearch notes the miss
     queryFn: async () => {
       const { data, error } = await supabase!.functions.invoke('book-search', { body: { q } })
       if (error) throw error
+      if (data?.unavailable) throw new Error('Open Library unavailable')
       return (data?.books ?? []) as Book[]
     },
   })

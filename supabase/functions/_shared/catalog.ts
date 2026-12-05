@@ -6,10 +6,9 @@ export const BOOK_COLUMNS =
   'id,ol_work_key,title,authors,description,subjects,cover_url,page_count,first_published,isbn13'
 
 /**
- * Upsert books keyed on ol_work_key. Rows that are new get embedded right
- * away so every catalogue book has a vector within the same request.
+ * Upsert books keyed on ol_work_key, returning them in the input order.
  */
-export async function upsertBooks(db: SupabaseClient, books: CatalogBook[]) {
+export async function upsertBooks(db: SupabaseClient, books: CatalogBook[], maxEmbed = 4) {
   if (!books.length) return []
   const keys = books.map((b) => b.ol_work_key)
   const { data: existing } = await db.from('books').select('ol_work_key').in('ol_work_key', keys)
@@ -17,8 +16,12 @@ export async function upsertBooks(db: SupabaseClient, books: CatalogBook[]) {
 
   const fresh = books.filter((b) => !known.has(b.ol_work_key))
   if (fresh.length) {
+    // Embedding is CPU-heavy and Edge Functions have a small CPU budget, so only the first few
+    // new rows are embedded here; the rest get a vector when opened (book-search bookId) or by
+    // `scripts/seed-catalog.ts --embed-only`.
     const rows = []
-    for (const b of fresh) rows.push({ ...b, embedding: toPgVector(await embed(bookText(b))) })
+    for (const [i, b] of fresh.entries())
+      rows.push({ ...b, embedding: i < maxEmbed ? toPgVector(await embed(bookText(b))) : null })
     const { error } = await db
       .from('books')
       .upsert(rows, { onConflict: 'ol_work_key', ignoreDuplicates: true })

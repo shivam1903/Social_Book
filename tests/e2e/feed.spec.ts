@@ -61,3 +61,18 @@ test('follow a reader, see their new log on top, kudos persists, profile page', 
     await admin!.auth.admin.deleteUser(bId)
   }
 })
+
+test('a new reader with no friends still gets a feed to browse', async ({ page, baseURL }) => {
+  const meId = await signInNewUser(page, baseURL!)
+  await markOnboarded(meId)
+  await page.goto('/')
+  await expect(page.getByText('Nothing from friends yet.')).toBeVisible()
+  const trending = page.getByRole('list', { name: 'Trending this week' })
+  await expect(trending.getByRole('link').first()).toBeVisible({ timeout: 20_000 })
+  await expect(
+    page.getByRole('list', { name: 'New and talked about' }).getByRole('link').first(),
+  ).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Readers to follow' })).toBeVisible()
+  await trending.getByRole('link').first().click()
+  await expect(page).toHaveURL(/\/book\//)
+})

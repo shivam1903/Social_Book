@@ -49,7 +49,15 @@ Deno.serve(async (req) => {
 
     const q = String(body.q ?? '').trim()
     if (q.length < 2) return json({ books: [] })
-    const results = await searchOpenLibrary(q, 12)
+    // Open Library is often slow or briefly down. The app already shows our own catalogue,
+    // so a failure here is not an error for the user: say so and return nothing extra.
+    let results
+    try {
+      results = await searchOpenLibrary(q, 12)
+    } catch (err) {
+      console.warn('open library unavailable', err)
+      return json({ books: [], unavailable: true })
+    }
     const books = await upsertBooks(db, results)
     return json({ books })
   } catch (err) {

@@ -72,6 +72,12 @@ export function BookSearch({
           <Loader2 className="size-3 animate-spin" aria-hidden /> Looking further in Open Library…
         </p>
       )}
+      {!remote.isFetching && remote.isError && (
+        <p className="text-xs text-stone-500">
+          Open Library isn’t answering right now, so these are from our own catalogue. Try again in a minute
+          for more.
+        </p>
+      )}
       {q.length >= 2 && !books.length && !local.isFetching && !remote.isFetching && (
         <p className="text-center text-sm text-stone-500">No books found for “{q}”.</p>
       )}

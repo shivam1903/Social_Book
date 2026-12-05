@@ -1,5 +1,6 @@
 import { UserPlus } from 'lucide-react'
 import { Link } from 'react-router'
+import { Discover } from '@/features/feed/Discover'
 import { FeedList } from '@/features/feed/FeedList'
 
 export function Feed() {
@@ -12,19 +13,23 @@ export function Feed() {
         </Link>
       </div>
       <FeedList
+        before={<Discover compact />}
         empty={
-          <div className="rounded-2xl bg-white p-6 text-center text-stone-600 shadow-sm">
-            <p>Your feed is empty.</p>
-            <p className="mt-1 text-sm">
-              <Link to="/people" className="font-medium text-brand-600">
-                Follow friends
-              </Link>{' '}
-              or{' '}
-              <Link to="/log" className="font-medium text-brand-600">
-                log some reading
-              </Link>
-              .
-            </p>
+          <div className="flex flex-col gap-6">
+            <div className="rounded-2xl bg-white p-4 text-stone-600 shadow-sm">
+              <p className="font-medium text-stone-800">Nothing from friends yet.</p>
+              <p className="mt-1 text-sm">
+                <Link to="/people" className="font-medium text-brand-600">
+                  Follow readers
+                </Link>{' '}
+                or{' '}
+                <Link to="/log" className="font-medium text-brand-600">
+                  log today’s reading
+                </Link>{' '}
+                to fill this feed. Meanwhile, here’s what people are reading.
+              </p>
+            </div>
+            <Discover />
           </div>
         }
       />

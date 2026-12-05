@@ -3,7 +3,7 @@
 // short rate limit (taste edits and ratings).
 import { corsHeaders, json } from '../_shared/cors.ts'
 import { serviceClient, userClient } from '../_shared/db.ts'
-import { embed, toPgVector } from '../_shared/embed.ts'
+import { bookText, embed, toPgVector } from '../_shared/embed.ts'
 import { geminiConfigured, geminiJson } from '../_shared/gemini.ts'
 import { RANKING } from '../_shared/ranking-config.ts'
 import {
@@ -66,6 +66,16 @@ Deno.serve(async (req) => {
 
     // deno-lint-ignore no-explicit-any
     const shelfRows = (shelf ?? []) as any[]
+
+    // Shelf books added from a big search may not have a vector yet: embed a few per run.
+    for (const s of shelfRows.filter((r) => r.book && !r.book.embedding).slice(0, 3)) {
+      const vec = await embed(bookText(s.book))
+      s.book.embedding = JSON.stringify(vec)
+      await db
+        .from('books')
+        .update({ embedding: toPgVector(vec) })
+        .eq('id', s.book.id)
+    }
     const items = shelfRows
       .map((s) => ({
         vec: parseVec(s.book?.embedding) ?? [],

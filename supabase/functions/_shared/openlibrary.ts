@@ -108,3 +108,34 @@ export async function googleBooksFill(
     cover_url: v.volumeInfo?.imageLinks?.thumbnail?.replace('http://', 'https://') ?? null,
   }
 }
+
+/** Open Library's weekly trending works (what people are adding to reading logs). */
+export async function trendingOpenLibrary(limit = 20): Promise<CatalogBook[]> {
+  const res = await olFetch(`https://openlibrary.org/trending/weekly.json?limit=${limit * 2}`)
+  if (!res.ok) throw new Error(`Open Library trending ${res.status}`)
+  const body = (await res.json()) as { works: SearchDoc[] }
+  return body.works
+    .filter((d) => d.key && d.title && d.cover_i)
+    .map(fromSearchDoc)
+    .slice(0, limit)
+}
+
+// Textbooks and exam guides top the raw "new" lists; keep to books people read for pleasure.
+const NOT_READING = /question bank|exam|cbse|workbook|textbook|study guide|class \d+|solutions|edition \d{4}/i
+
+/** Popular books first published this year or last, in English, with a cover. */
+export async function newReleasesOpenLibrary(
+  limit = 20,
+  year = new Date().getUTCFullYear(),
+): Promise<CatalogBook[]> {
+  const q = `first_publish_year:[${year - 1} TO ${year}] language:eng`
+  const res = await olFetch(
+    `https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&sort=readinglog&limit=${limit * 3}&fields=${FIELDS}`,
+  )
+  if (!res.ok) throw new Error(`Open Library new releases ${res.status}`)
+  const body = (await res.json()) as { docs: SearchDoc[] }
+  return body.docs
+    .filter((d) => d.key && d.title && d.cover_i && !NOT_READING.test(d.title))
+    .map(fromSearchDoc)
+    .slice(0, limit)
+}

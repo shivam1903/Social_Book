@@ -3,7 +3,16 @@ import { useFeed } from './api'
 import { CommentsSheet } from './CommentsSheet'
 import { PostCard } from './PostCard'
 
-export function FeedList({ authorId, empty }: { authorId?: string; empty: React.ReactNode }) {
+export function FeedList({
+  authorId,
+  empty,
+  before,
+}: {
+  authorId?: string
+  empty: React.ReactNode
+  /** Shown above the posts when there are some. */
+  before?: React.ReactNode
+}) {
   const feed = useFeed(authorId)
   const [commentsFor, setCommentsFor] = useState<string | null>(null)
   const sentinel = useRef<HTMLDivElement>(null)
@@ -35,6 +44,7 @@ export function FeedList({ authorId, empty }: { authorId?: string; empty: React.
 
   return (
     <>
+      {before}
       <div className="flex flex-col gap-3">
         {posts.map((p) => (
           <PostCard key={p.id} post={p} onComments={setCommentsFor} />
