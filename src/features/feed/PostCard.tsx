@@ -4,7 +4,14 @@ import { Avatar } from '@/components/ui/avatar'
 import { BookCover } from '@/features/books/BookCover'
 import { cn } from '@/lib/utils'
 import type { FeedPost } from '@/types/app'
+import { dayLabel, localDateString } from '@/features/logs/heatmapData'
 import { timeAgo, useQuoteImage, useToggleKudos } from './api'
+
+/** A session logged for an earlier day than it was posted. */
+function backdated(logDate: string, createdAt: string): boolean {
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone
+  return logDate < localDateString(new Date(createdAt), tz)
+}
 
 function headline(p: FeedPost): string {
   switch (p.kind) {
@@ -54,7 +61,12 @@ export function PostCard({ post, onComments }: { post: FeedPost; onComments: (id
             </Link>{' '}
             <span className="text-stone-600">{headline(post)}</span>
           </p>
-          <p className="text-xs text-stone-500">{timeAgo(post.created_at)}</p>
+          <p className="text-xs text-stone-500">
+            {timeAgo(post.created_at)}
+            {post.kind === 'log' && post.log && backdated(post.log.log_date, post.created_at)
+              ? `, read on ${dayLabel(post.log.log_date)}`
+              : ''}
+          </p>
         </div>
       </header>
 

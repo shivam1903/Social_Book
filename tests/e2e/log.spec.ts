@@ -43,8 +43,20 @@ test('log reading in 3 taps, streak shows, quote photo posts', async ({ page, ba
     await page.getByRole('button', { name: 'Save log' }).click()
     await expect(page.getByRole('status')).toContainText('1-day streak')
 
+    // A session from yesterday, logged today: the streak becomes 2 days.
+    await page.getByLabel('Pages read').fill('12')
+    await page.getByRole('button', { name: 'Yesterday' }).click()
+    await page.getByRole('button', { name: /^Save log for / }).click()
+    await expect(page.getByRole('status')).toContainText('2-day streak')
+
     await page.getByRole('link', { name: 'Profile' }).click()
-    await expect(page.getByTestId('current-streak')).toHaveText('1')
+    await expect(page.getByTestId('current-streak')).toHaveText('2')
+
+    // Tap yesterday in the activity grid to see what was read.
+    await page.getByRole('button', { name: /: 12 read$/ }).click()
+    const card = page.getByTestId('day-card')
+    await expect(card).toContainText(book!.title)
+    await expect(card).toContainText('12 pages')
 
     // Quote photo: crop, compress under 500 KB, skip OCR, post.
     await page.goto(`/quote/new?book=${book!.id}`)
@@ -60,7 +72,7 @@ test('log reading in 3 taps, streak shows, quote photo posts', async ({ page, ba
     await expect(page).toHaveURL(new RegExp(`${baseURL}/?$`))
 
     const { data: posts } = await admin!.from('posts').select('kind').eq('user_id', userId)
-    expect(posts!.map((p) => p.kind).sort()).toEqual(['log', 'quote'])
+    expect(posts!.map((p) => p.kind).sort()).toEqual(['log', 'log', 'quote'])
     const { data: quotes } = await admin!.from('quotes').select('image_path').eq('user_id', userId)
     expect(quotes![0].image_path).toMatch(new RegExp(`^${userId}/`))
     await admin!.storage.from('quotes').remove([quotes![0].image_path!])

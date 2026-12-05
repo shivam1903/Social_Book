@@ -28,7 +28,7 @@ export function useRecentLogs(days = 84) {
       const since = new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10)
       const { data, error } = await supabase!
         .from('reading_logs')
-        .select('*')
+        .select('*, book:books(id,title,authors,cover_url)')
         .eq('user_id', session!.user.id)
         .gte('log_date', since)
         .order('created_at', { ascending: false })
@@ -38,7 +38,14 @@ export function useRecentLogs(days = 84) {
   })
 }
 
-export type LogInput = { bookId: string; pages?: number | null; minutes?: number | null; note?: string }
+export type LogInput = {
+  bookId: string
+  pages?: number | null
+  minutes?: number | null
+  note?: string
+  /** YYYY-MM-DD; today when left out. Up to 30 days back. */
+  logDate?: string | null
+}
 
 export function useLogReading() {
   const queryClient = useQueryClient()
@@ -50,6 +57,7 @@ export function useLogReading() {
         p_pages: input.pages ?? null,
         p_minutes: input.minutes ?? null,
         p_note: input.note ?? null,
+        p_log_date: input.logDate ?? null,
       })
       if (error) throw error
       return (data as (Streak & { log_id: string })[])[0]

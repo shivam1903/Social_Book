@@ -6,6 +6,7 @@ import { useAuth } from '@/features/auth/AuthProvider'
 import { useProfileStats } from '@/features/friends/api'
 import { StatGrid } from '@/features/friends/StatGrid'
 import { useMyStreak, useRecentLogs } from '@/features/logs/api'
+import { useShelf } from '@/features/books/api'
 import { Heatmap } from '@/features/logs/Heatmap'
 
 export function Profile() {
@@ -13,6 +14,7 @@ export function Profile() {
   const { data: streak } = useMyStreak()
   const { data: stats } = useProfileStats(session?.user.id)
   const { data: logs = [] } = useRecentLogs()
+  const { data: shelf = [] } = useShelf()
   const name = profile?.display_name ?? profile?.username ?? 'You'
   const taste = [...(profile?.genres ?? []), ...(profile?.moods ?? [])]
 
@@ -39,9 +41,10 @@ export function Profile() {
             <span className="font-semibold tabular-nums text-stone-800">{streak?.best_streak ?? 0}</span>
           </p>
         </div>
-        <div className="mt-3 flex justify-center">
-          <Heatmap logs={logs} timeZone={profile?.time_zone ?? 'UTC'} />
+        <div className="mt-3">
+          <Heatmap logs={logs} timeZone={profile?.time_zone ?? 'UTC'} finished={shelf} />
         </div>
+        <p className="mt-2 text-center text-xs text-stone-500">Tap a day to see what you read.</p>
       </div>
 
       <div className="flex flex-col gap-2">

@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input'
 import { useSetShelf, useShelf } from '@/features/books/api'
 import { BookCover } from '@/features/books/BookCover'
 import { BookSearch } from '@/features/books/BookSearch'
+import { SHELF_LABELS } from '@/features/books/ShelfButtons'
 import {
   useAddPastReads,
   useSeriesLookup,
@@ -406,11 +407,12 @@ function ConfirmSheet({
             <X className="size-5" />
           </button>
         </div>
-        <div role="radiogroup" aria-label="Shelf" className="grid grid-cols-2 gap-2">
+        <div role="radiogroup" aria-label="Shelf" className="grid grid-cols-3 gap-2">
           {(
             [
-              ['read', 'I’ve read these'],
-              ['want', 'I want to read these'],
+              ['read', 'Read'],
+              ['reading', 'Reading now'],
+              ['want', 'Want to read'],
             ] as const
           ).map(([s, label]) => (
             <button
@@ -420,7 +422,7 @@ function ConfirmSheet({
               aria-checked={status === s}
               onClick={() => setStatus(s)}
               className={cn(
-                'rounded-full border px-3 py-2 text-sm font-medium',
+                'rounded-full border px-2 py-2 text-sm font-medium',
                 status === s ? 'border-brand-600 bg-brand-600 text-white' : 'border-stone-300 bg-white',
               )}
             >
@@ -447,7 +449,7 @@ function ConfirmSheet({
         )}
         <Button size="lg" disabled={invalid || add.isPending} onClick={() => void save()}>
           {add.isPending && <Loader2 className="size-5 animate-spin" aria-hidden />}
-          Add to {status === 'read' ? 'Read' : 'Want to read'}
+          Add to {SHELF_LABELS[status]}
         </Button>
       </div>
     </div>
@@ -464,7 +466,9 @@ function Done({ books, status, onMore }: { books: Book[]; status: ShelfStatus; o
         <p className="mt-1 text-sm">
           {status === 'read'
             ? 'Rate them below, or open one to write a review. Your For you list is updating with them.'
-            : 'They’re on your Want to read shelf.'}
+            : status === 'reading'
+              ? 'They’re on your Reading shelf. Log a session when you read.'
+              : 'They’re on your Want to read shelf.'}
         </p>
       </div>
       {status === 'read' && <QuickRate books={books} />}

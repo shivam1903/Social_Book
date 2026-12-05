@@ -71,9 +71,10 @@ export function useAddPastReads() {
         .in('book_id', bookIds)
       if (readErr) throw readErr
       const have = new Map((existing ?? []).map((e) => [e.book_id, e.status as ShelfStatus]))
-      // New books get inserted; ones already shelved move to Read (never back to Want).
+      // New books get inserted; ones already shelved move forward (Want -> Reading -> Read),
+      // and a Read book can move back to Reading for a re-read. Nothing moves back to Want.
       const fresh = bookIds.filter((id) => !have.has(id))
-      const upgrade = bookIds.filter((id) => have.has(id) && status === 'read')
+      const upgrade = bookIds.filter((id) => have.has(id) && status !== 'want' && have.get(id) !== status)
       if (fresh.length) {
         const { error } = await supabase!
           .from('user_books')

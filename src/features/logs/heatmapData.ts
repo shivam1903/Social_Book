@@ -49,3 +49,19 @@ export function heatLevel(amount: number): 0 | 1 | 2 | 3 | 4 {
   if (amount < 60) return 3
   return 4
 }
+
+export function shiftDate(iso: string, days: number): string {
+  const d = new Date(`${iso}T12:00:00Z`)
+  d.setUTCDate(d.getUTCDate() + days)
+  return d.toISOString().slice(0, 10)
+}
+
+/** "Tue 3 Dec" for a YYYY-MM-DD day. */
+export function dayLabel(iso: string): string {
+  return new Date(`${iso}T12:00:00Z`).toLocaleDateString(undefined, {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    timeZone: 'UTC',
+  })
+}

@@ -57,6 +57,7 @@ export type ReadingLog = {
   minutes: number | null
   note: string | null
   created_at: string
+  book?: Pick<Book, 'id' | 'title' | 'authors' | 'cover_url'> | null
 }
 
 export type Quote = {

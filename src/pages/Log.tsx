@@ -6,6 +6,8 @@ import { Input } from '@/components/ui/input'
 import { useShelf } from '@/features/books/api'
 import { BookCover } from '@/features/books/BookCover'
 import { StarRating } from '@/features/books/StarRating'
+import { useAuth } from '@/features/auth/AuthProvider'
+import { dayLabel, localDateString, shiftDate } from '@/features/logs/heatmapData'
 import { useFinishBook, useLogReading, useMyStreak, useRecentLogs } from '@/features/logs/api'
 import { cn } from '@/lib/utils'
 
@@ -25,6 +27,15 @@ export function Log() {
   const [finishing, setFinishing] = useState(false)
   const [rating, setRating] = useState<number | null>(null)
   const [saved, setSaved] = useState<string | null>(null)
+  const { profile } = useAuth()
+  const today = localDateString(
+    new Date(),
+    profile?.time_zone ?? Intl.DateTimeFormat().resolvedOptions().timeZone,
+  )
+  const yesterday = shiftDate(today, -1)
+  const [logDate, setLogDate] = useState<string | null>(null) // null = today
+  const day = logDate ?? today
+  const [picking, setPicking] = useState(false)
 
   const selected = bookId ?? lastLogged ?? reading[0]?.book_id ?? null
   const book = reading.find((r) => r.book_id === selected)
@@ -45,10 +56,17 @@ export function Log() {
       pages: unit === 'pages' ? n : null,
       minutes: unit === 'minutes' ? n : null,
       note,
+      logDate: day === today ? null : day,
     })
     setAmount('')
     setNote('')
-    setSaved(`Logged! ${res.current_streak}-day streak.`)
+    setSaved(
+      day === today
+        ? `Logged! ${res.current_streak}-day streak.`
+        : `Logged for ${dayLabel(day)}. ${res.current_streak}-day streak.`,
+    )
+    setLogDate(null)
+    setPicking(false)
   }
 
   async function markFinished() {
@@ -190,8 +208,53 @@ export function Log() {
               maxLength={500}
               onChange={(e) => setNote(e.target.value)}
             />
+            <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Day">
+              {[
+                {
+                  label: 'Today',
+                  on: day === today && !picking,
+                  pick: () => (setLogDate(null), setPicking(false)),
+                },
+                {
+                  label: 'Yesterday',
+                  on: day === yesterday && !picking,
+                  pick: () => (setLogDate(yesterday), setPicking(false)),
+                },
+                { label: 'Earlier', on: picking, pick: () => setPicking(true) },
+              ].map((o) => (
+                <button
+                  key={o.label}
+                  type="button"
+                  aria-pressed={o.on}
+                  onClick={o.pick}
+                  className={cn(
+                    'rounded-full border px-3 py-1 text-sm',
+                    o.on
+                      ? 'border-brand-600 bg-brand-50 font-semibold text-brand-700'
+                      : 'border-stone-300 bg-white text-stone-600',
+                  )}
+                >
+                  {o.label}
+                </button>
+              ))}
+              {picking && (
+                <input
+                  type="date"
+                  aria-label="Date read"
+                  value={day}
+                  min={shiftDate(today, -30)}
+                  max={today}
+                  onChange={(e) => e.target.value && setLogDate(e.target.value)}
+                  className="h-9 rounded-xl border border-stone-300 bg-white px-2 text-sm outline-none focus:border-brand-500"
+                />
+              )}
+            </div>
             <Button type="submit" size="lg" disabled={!amount || logReading.isPending}>
-              {logReading.isPending ? 'Saving…' : 'Save log'}
+              {logReading.isPending
+                ? 'Saving…'
+                : day === today
+                  ? 'Save log'
+                  : `Save log for ${dayLabel(day)}`}
             </Button>
             {logReading.error && <p className="text-sm text-red-700">{logReading.error.message}</p>}
           </form>
