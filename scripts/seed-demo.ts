@@ -19,7 +19,7 @@ const DEMO = [
   {
     username: 'arjun_pages',
     display_name: 'Arjun',
-    genres: ['Science fiction', 'Thriller', 'Science'],
+    genres: ['Thriller', 'Science fiction', 'Science'],
     moods: ['Fast-paced', 'Mind-bending'],
     q: 'science fiction',
   },
@@ -65,6 +65,7 @@ for (const a of ids)
 const today = new Date()
 const day = (n: number) => new Date(today.getTime() - n * 86_400_000).toISOString().slice(0, 10)
 
+const taken = new Set<string>()
 for (const [i, d] of DEMO.entries()) {
   const uid = ids[i]
   const { count } = await db.from('posts').select('id', { count: 'exact', head: true }).eq('user_id', uid)
@@ -75,8 +76,10 @@ for (const [i, d] of DEMO.entries()) {
     .contains('subjects', [d.genres[0]])
     .not('cover_url', 'is', null)
     .order('popularity', { ascending: false })
-    .limit(6)
-  const [reading, ...rest] = books!
+    .limit(20)
+  const pool = books!.filter((b) => !taken.has(b.id)).slice(0, 6)
+  pool.forEach((b) => taken.add(b.id))
+  const [reading, ...rest] = pool
   await db.from('user_books').upsert([
     { user_id: uid, book_id: reading.id, status: 'reading', source: 'self' },
     ...rest.slice(0, 3).map((b, k) => ({

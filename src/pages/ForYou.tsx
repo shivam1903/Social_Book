@@ -32,8 +32,13 @@ function RecCard({ rec, onShelf }: { rec: Rec; onShelf: boolean }) {
         </div>
         <p className="truncate text-sm text-stone-500">{rec.book.authors.slice(0, 2).join(', ')}</p>
         <p className="mt-1 text-sm text-stone-700">{rec.reason}</p>
-        <div className="mt-2 flex items-center gap-2">
-          <span className={cn('rounded-full px-2 py-0.5 text-xs font-medium', SOURCE_STYLE[rec.source])}>
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <span
+            className={cn(
+              'whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium',
+              SOURCE_STYLE[rec.source],
+            )}
+          >
             {SOURCE_LABEL[rec.source]}
           </span>
           <span className="flex-1" />
@@ -46,7 +51,7 @@ function RecCard({ rec, onShelf }: { rec: Rec; onShelf: boolean }) {
               <button
                 type="button"
                 onClick={() => setShelf.mutate({ bookId: rec.book_id, status: 'want', source: 'for_you' })}
-                className="flex items-center gap-1 rounded-full bg-brand-600 px-3 py-1 text-sm font-medium text-white"
+                className="flex items-center gap-1 whitespace-nowrap rounded-full bg-brand-600 px-3 py-1 text-sm font-medium text-white"
               >
                 <Plus className="size-4" aria-hidden /> Add
               </button>
@@ -54,9 +59,11 @@ function RecCard({ rec, onShelf }: { rec: Rec; onShelf: boolean }) {
           <button
             type="button"
             onClick={() => dismiss.mutate(rec.book_id)}
-            className="flex items-center gap-1 rounded-full border border-stone-300 px-3 py-1 text-sm"
+            aria-label="Not for me"
+            title="Not for me"
+            className="flex items-center gap-1 whitespace-nowrap rounded-full border border-stone-300 px-3 py-1 text-sm"
           >
-            <ThumbsDown className="size-4" aria-hidden /> Not for me
+            <ThumbsDown className="size-4" aria-hidden /> Pass
           </button>
         </div>
       </div>
