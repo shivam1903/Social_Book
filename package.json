@@ -10,9 +10,10 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "e2e": "playwright test",
+    "e2e": "node --env-file-if-exists=.env.local ./node_modules/.bin/playwright test",
     "format": "prettier --write .",
-    "db:types": "supabase gen types typescript --linked > src/types/db.ts"
+    "db:types": "supabase gen types typescript --linked > src/types/db.ts",
+    "test:db": "node --env-file=.env.local tests/integration/m1-profiles.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
