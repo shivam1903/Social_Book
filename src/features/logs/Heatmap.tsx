@@ -8,6 +8,18 @@ import { buildHeatmap, heatLevel, localDateString } from './heatmapData'
 
 const LEVEL = ['bg-stone-200', 'bg-brand-100', 'bg-mark-300', 'bg-brand-500', 'bg-brand-700']
 
+const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+
+const monthOf = (iso: string) =>
+  new Date(`${iso}T12:00:00Z`).toLocaleDateString(undefined, { month: 'short', timeZone: 'UTC' })
+
+/** The month name over week column i: the month whose 1st falls in that week (and the first column). */
+function monthLabel(cols: { date: string }[][], i: number): string {
+  const first = cols[i].find((c) => c.date.endsWith('-01'))
+  if (first) return monthOf(first.date)
+  return i === 0 && !cols[1]?.some((c) => c.date.endsWith('-01')) ? monthOf(cols[0][0].date) : ''
+}
+
 const longDay = (iso: string) =>
   new Date(`${iso}T12:00:00Z`).toLocaleDateString(undefined, {
     weekday: 'long',
@@ -48,34 +60,50 @@ export function Heatmap({
 
   return (
     <div className="flex flex-col gap-3">
-      <div
-        className="flex justify-center gap-1"
-        role="group"
-        aria-label="Reading activity for the last 12 weeks"
-      >
-        {cols.map((col, i) => (
-          <div key={i} className="flex flex-col gap-1">
-            {col.map((c) =>
-              c.future ? (
-                <span key={c.date} className="size-5" aria-hidden />
-              ) : (
-                <button
-                  key={c.date}
-                  type="button"
-                  aria-label={`${longDay(c.date)}: ${c.amount ? `${c.amount} read` : 'no reading'}`}
-                  aria-pressed={open === c.date}
-                  onClick={() => setOpen(open === c.date ? null : c.date)}
-                  className={cn(
-                    'size-5 rounded-[4px] transition-transform',
-                    LEVEL[heatLevel(c.amount)],
-                    c.date === today && 'ring-1 ring-stone-400 ring-offset-1',
-                    open === c.date && 'scale-110 ring-2 ring-brand-600 ring-offset-1',
-                  )}
-                />
-              ),
-            )}
+      <div className="flex justify-center gap-1.5">
+        {/* Day names down the side, Monday first like the grid. */}
+        <div className="flex flex-col gap-1 pt-5 text-[10px] leading-[18px] text-stone-500" aria-hidden>
+          {DAYS.map((d) => (
+            <span key={d} className="h-[18px]">
+              {d}
+            </span>
+          ))}
+        </div>
+        <div className="flex flex-col gap-1">
+          {/* A month name over the first week that starts in it. */}
+          <div className="flex h-4 gap-1 text-[10px] leading-4 text-stone-500" aria-hidden>
+            {cols.map((_, i) => (
+              <span key={i} className="w-[18px] overflow-visible whitespace-nowrap">
+                {monthLabel(cols, i)}
+              </span>
+            ))}
           </div>
-        ))}
+          <div className="flex gap-1" role="group" aria-label="Reading activity for the last 12 weeks">
+            {cols.map((col, i) => (
+              <div key={i} className="flex flex-col gap-1">
+                {col.map((c) =>
+                  c.future ? (
+                    <span key={c.date} className="size-[18px]" aria-hidden />
+                  ) : (
+                    <button
+                      key={c.date}
+                      type="button"
+                      aria-label={`${longDay(c.date)}: ${c.amount ? `${c.amount} read` : 'no reading'}`}
+                      aria-pressed={open === c.date}
+                      onClick={() => setOpen(open === c.date ? null : c.date)}
+                      className={cn(
+                        'size-[18px] rounded-[4px] transition-transform',
+                        LEVEL[heatLevel(c.amount)],
+                        c.date === today && 'ring-1 ring-stone-400 ring-offset-1',
+                        open === c.date && 'scale-110 ring-2 ring-brand-600 ring-offset-1',
+                      )}
+                    />
+                  ),
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
       </div>
 
       {open && (
