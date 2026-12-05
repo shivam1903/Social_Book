@@ -1,26 +1,31 @@
 import { QueryClientProvider } from '@tanstack/react-query'
+import { lazy, Suspense } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router'
 import { AppShell } from '@/components/AppShell'
+import { StatusLayer } from '@/components/StatusLayer'
 import { AuthProvider } from '@/features/auth/AuthProvider'
 import { RedirectIfSignedIn, RequireAuth } from '@/features/auth/guards'
 import { queryClient } from '@/lib/queryClient'
 import { BookPage } from '@/pages/BookPage'
 import { Feed } from '@/pages/Feed'
 import { ForYou } from '@/pages/ForYou'
-import { Import } from '@/pages/Import'
 import { Log } from '@/pages/Log'
 import { Notifications } from '@/pages/Notifications'
 import { Onboarding } from '@/pages/Onboarding'
 import { People } from '@/pages/People'
 import { Placeholder } from '@/pages/Placeholder'
 import { Profile } from '@/pages/Profile'
-import { QuoteNew } from '@/pages/QuoteNew'
 import { SearchPage } from '@/pages/SearchPage'
 import { SentRecs } from '@/pages/SentRecs'
 import { Shelves } from '@/pages/Shelves'
 import { SignIn } from '@/pages/SignIn'
 import { Taste } from '@/pages/Taste'
 import { UserProfile } from '@/pages/UserProfile'
+
+// Heavier screens (image tools) load on demand.
+const Import = lazy(() => import('@/pages/Import').then((m) => ({ default: m.Import })))
+const QuoteNew = lazy(() => import('@/pages/QuoteNew').then((m) => ({ default: m.QuoteNew })))
+const fallback = <p className="p-4 text-stone-500">Loading…</p>
 
 export function AppRoutes() {
   return (
@@ -36,7 +41,14 @@ export function AppRoutes() {
           <Route path="u/:username" element={<UserProfile />} />
           <Route path="for-you" element={<ForYou />} />
           <Route path="log" element={<Log />} />
-          <Route path="quote/new" element={<QuoteNew />} />
+          <Route
+            path="quote/new"
+            element={
+              <Suspense fallback={fallback}>
+                <QuoteNew />
+              </Suspense>
+            }
+          />
           <Route path="shelves" element={<Shelves />} />
           <Route path="search" element={<SearchPage />} />
           <Route path="book/:id" element={<BookPage />} />
@@ -44,7 +56,14 @@ export function AppRoutes() {
           <Route path="profile/taste" element={<Taste />} />
           <Route path="profile/sent" element={<SentRecs />} />
           <Route path="notifications" element={<Notifications />} />
-          <Route path="import" element={<Import />} />
+          <Route
+            path="import"
+            element={
+              <Suspense fallback={fallback}>
+                <Import />
+              </Suspense>
+            }
+          />
           <Route path="*" element={<Placeholder title="Not found" note="That page does not exist." />} />
         </Route>
       </Route>
@@ -59,6 +78,7 @@ export default function App() {
         <BrowserRouter>
           <AppRoutes />
         </BrowserRouter>
+        <StatusLayer />
       </AuthProvider>
     </QueryClientProvider>
   )
