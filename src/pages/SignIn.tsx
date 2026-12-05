@@ -1,4 +1,5 @@
 import { BookOpen } from 'lucide-react'
+import { useQuery } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -22,6 +23,21 @@ export function SignIn() {
       setStatus('error')
     } else setStatus('sent')
   }
+
+  // Only offer Google when it is switched on in Supabase (Auth > Providers).
+  const { data: googleOn } = useQuery({
+    queryKey: ['auth-settings'],
+    enabled: isSupabaseConfigured,
+    staleTime: 10 * 60_000,
+    queryFn: async () => {
+      const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/auth/v1/settings`, {
+        headers: { apikey: import.meta.env.VITE_SUPABASE_ANON_KEY },
+      })
+      if (!res.ok) return false
+      const body = (await res.json()) as { external?: { google?: boolean } }
+      return Boolean(body.external?.google)
+    },
+  })
 
   async function google() {
     await supabase?.auth.signInWithOAuth({
@@ -67,12 +83,16 @@ export function SignIn() {
             </Button>
             {error && <p className="text-sm text-red-700">{error}</p>}
           </form>
-          <div className="flex items-center gap-3 text-xs text-stone-500">
-            <span className="h-px flex-1 bg-stone-200" /> or <span className="h-px flex-1 bg-stone-200" />
-          </div>
-          <Button variant="outline" onClick={google}>
-            Continue with Google
-          </Button>
+          {googleOn && (
+            <>
+              <div className="flex items-center gap-3 text-xs text-stone-500">
+                <span className="h-px flex-1 bg-stone-200" /> or <span className="h-px flex-1 bg-stone-200" />
+              </div>
+              <Button variant="outline" onClick={google}>
+                Continue with Google
+              </Button>
+            </>
+          )}
         </>
       )}
     </div>
