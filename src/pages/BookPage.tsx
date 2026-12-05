@@ -7,6 +7,7 @@ import { BookCover } from '@/features/books/BookCover'
 import { ShelfButtons } from '@/features/books/ShelfButtons'
 import { StarRating } from '@/features/books/StarRating'
 import { RecommendSheet } from '@/features/friends/RecommendSheet'
+import { useBookOrigin } from '@/features/imports/api'
 import { useReceivedRecs } from '@/features/friends/recs'
 
 export function BookPage() {
@@ -17,6 +18,7 @@ export function BookPage() {
   const setShelf = useSetShelf()
   const remove = useRemoveFromShelf()
   const { data: received = [] } = useReceivedRecs()
+  const { data: origin } = useBookOrigin(id)
   const [recOpen, setRecOpen] = useState(false)
   const [sent, setSent] = useState<number | null>(null)
 
@@ -53,6 +55,20 @@ export function BookPage() {
             {r.note && <span className="italic text-stone-700"> “{r.note}”</span>}
           </p>
         ))}
+
+      {origin && (
+        <p className="rounded-xl bg-purple-50 p-3 text-sm text-purple-900">
+          Added from a {origin.kind === 'youtube' ? 'video' : origin.kind}
+          {origin.url && (
+            <>
+              {' · '}
+              <a href={origin.url} target="_blank" rel="noreferrer" className="font-semibold underline">
+                open original
+              </a>
+            </>
+          )}
+        </p>
+      )}
 
       <ShelfButtons
         value={entry?.status ?? null}

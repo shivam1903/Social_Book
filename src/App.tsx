@@ -7,6 +7,7 @@ import { queryClient } from '@/lib/queryClient'
 import { BookPage } from '@/pages/BookPage'
 import { Feed } from '@/pages/Feed'
 import { ForYou } from '@/pages/ForYou'
+import { Import } from '@/pages/Import'
 import { Log } from '@/pages/Log'
 import { Notifications } from '@/pages/Notifications'
 import { Onboarding } from '@/pages/Onboarding'
@@ -43,6 +44,7 @@ export function AppRoutes() {
           <Route path="profile/taste" element={<Taste />} />
           <Route path="profile/sent" element={<SentRecs />} />
           <Route path="notifications" element={<Notifications />} />
+          <Route path="import" element={<Import />} />
           <Route path="*" element={<Placeholder title="Not found" note="That page does not exist." />} />
         </Route>
       </Route>

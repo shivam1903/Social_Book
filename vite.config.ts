@@ -22,6 +22,12 @@ export default defineConfig({
         display: 'standalone',
         start_url: '/',
         icons: [{ src: '/favicon.svg', sizes: 'any', type: 'image/svg+xml' }],
+        // Android: share a link or caption straight into the Import screen.
+        share_target: {
+          action: '/import',
+          method: 'GET',
+          params: { title: 'title', text: 'text', url: 'url' },
+        },
       },
     }),
   ],

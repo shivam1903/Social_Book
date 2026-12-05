@@ -19,12 +19,14 @@ export function BookSearch({
   renderAction,
   onOpen,
   autoFocus,
+  initialQuery = '',
 }: {
   renderAction?: (book: Book) => ReactNode
   onOpen?: (book: Book) => void
   autoFocus?: boolean
+  initialQuery?: string
 }) {
-  const [text, setText] = useState('')
+  const [text, setText] = useState(initialQuery)
   const q = useDebounced(text.trim(), 350)
   const local = useLocalSearch(q)
   const remote = useRemoteSearch(q)
