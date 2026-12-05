@@ -1,9 +1,10 @@
 import { Check, Link2, Play, Plus, RefreshCw, Sparkles, ThumbsDown, Users } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router'
+import { useEffect, useRef } from 'react'
+import { Link, useSearchParams } from 'react-router'
 import { useSetShelf, useShelf } from '@/features/books/api'
 import { BookCover } from '@/features/books/BookCover'
 import { useDismiss, useRecs, useRefreshRecs, type Rec } from '@/features/recs/api'
+import { ListsPanel } from '@/features/recs/ListsPanel'
 import { cn } from '@/lib/utils'
 
 const SOURCE_LABEL: Record<Rec['source'], string> = {
@@ -12,6 +13,9 @@ const SOURCE_LABEL: Record<Rec['source'], string> = {
   taste: 'Your taste',
 }
 const SOURCE_ICON: Record<Rec['source'], typeof Users> = { friend: Users, video: Play, taste: Sparkles }
+
+type Tab = 'discover' | 'lists' | 'up_next'
+const TAB_LABEL: Record<Tab, string> = { discover: 'Picks', lists: 'Lists', up_next: 'Up next' }
 
 function RecCard({ rec, onShelf, featured }: { rec: Rec; onShelf: boolean; featured?: boolean }) {
   const setShelf = useSetShelf()
@@ -81,7 +85,10 @@ function RecCard({ rec, onShelf, featured }: { rec: Rec; onShelf: boolean; featu
 }
 
 export function ForYou() {
-  const [tab, setTab] = useState<'up_next' | 'discover'>('discover')
+  const [params, setParams] = useSearchParams()
+  const t = params.get('tab')
+  const tab: Tab = t === 'up_next' || t === 'lists' ? t : 'discover'
+  const setTab = (next: Tab) => setParams(next === 'discover' ? {} : { tab: next }, { replace: true })
   const { data = [], isPending } = useRecs()
   const { data: shelf = [] } = useShelf()
   const refresh = useRefreshRecs()
@@ -126,8 +133,8 @@ export function ForYou() {
           </button>
         </div>
       </div>
-      <div role="tablist" className="grid grid-cols-2 rounded-full bg-stone-100 p-1 text-sm">
-        {(['up_next', 'discover'] as const).map((t) => (
+      <div role="tablist" className="grid grid-cols-3 rounded-full bg-stone-100 p-1 text-sm">
+        {(['discover', 'lists', 'up_next'] as const).map((t) => (
           <button
             key={t}
             role="tab"
@@ -135,16 +142,20 @@ export function ForYou() {
             onClick={() => setTab(t)}
             className={cn('rounded-full py-1.5', tab === t && 'bg-white font-semibold shadow-sm')}
           >
-            {t === 'up_next' ? 'Up next' : 'Discover'} <span className="text-stone-500">{counts[t]}</span>
+            {TAB_LABEL[t]} {t !== 'lists' && <span className="text-stone-500">{counts[t]}</span>}
           </button>
         ))}
       </div>
       <p className="-mt-1 text-sm text-stone-500">
         {tab === 'up_next'
           ? 'Your Want to read list, ordered by how well each book fits you.'
-          : 'New books close to what you love, boosted by friends and saved videos.'}
+          : tab === 'lists'
+            ? 'Lists made on the spot for a genre, a mood, or whatever you describe.'
+            : 'Your full list: books close to what you love, boosted by friends and saved videos.'}
       </p>
-      {isPending || (refresh.isPending && !data.length) ? (
+      {tab === 'lists' ? (
+        <ListsPanel />
+      ) : isPending || (refresh.isPending && !data.length) ? (
         <div className="space-y-3">
           {[0, 1, 2].map((i) => (
             <div key={i} className="h-28 animate-pulse rounded-2xl bg-stone-200" />
@@ -153,7 +164,7 @@ export function ForYou() {
       ) : items.length === 0 ? (
         <p className="rounded-2xl border border-stone-200 bg-white p-6 text-center text-stone-600">
           {tab === 'up_next' ? (
-            <>Nothing on Want to read yet. Add books from Discover.</>
+            <>Nothing on Want to read yet. Add books from Picks or Lists.</>
           ) : (
             <>
               Rate a few books or{' '}

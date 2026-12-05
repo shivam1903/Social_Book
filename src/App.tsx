@@ -15,6 +15,7 @@ import { Onboarding } from '@/pages/Onboarding'
 import { People } from '@/pages/People'
 import { Placeholder } from '@/pages/Placeholder'
 import { Profile } from '@/pages/Profile'
+import { RecListPage } from '@/pages/RecListPage'
 import { SearchPage } from '@/pages/SearchPage'
 import { SentRecs } from '@/pages/SentRecs'
 import { Shelves } from '@/pages/Shelves'
@@ -41,6 +42,7 @@ export function AppRoutes() {
           <Route path="people" element={<People />} />
           <Route path="u/:username" element={<UserProfile />} />
           <Route path="for-you" element={<ForYou />} />
+          <Route path="for-you/list" element={<RecListPage />} />
           <Route path="log" element={<Log />} />
           <Route
             path="quote/new"

@@ -1,20 +1,10 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { requestRecsRefresh } from '@/features/recs/api'
+import { invoke } from '@/lib/invoke'
 import { supabase } from '@/lib/supabase'
 import type { Book, BookSource, ShelfStatus } from '@/types/app'
 import { readWhenColumns, type ReadWhen } from './readWhen'
-
-async function invoke<T>(name: string, body: Record<string, unknown>): Promise<T> {
-  const { data, error } = await supabase!.functions.invoke(name, { body })
-  if (error) {
-    // Show the function's own message (rate limit, not set up…), not "non-2xx status code".
-    const ctx = (error as { context?: Response }).context
-    const msg = ctx ? ((await ctx.json().catch(() => null))?.error as string | undefined) : undefined
-    throw new Error(msg ?? 'Something went wrong. Try again in a minute.')
-  }
-  return data as T
-}
 
 export type SeriesResult = {
   series: string | null
