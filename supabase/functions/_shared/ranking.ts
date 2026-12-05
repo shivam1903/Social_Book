@@ -1,0 +1,159 @@
+// Pure ranking maths, shared by the refresh-recs function and unit tests.
+import { RANKING } from './ranking-config.ts'
+
+export type Vec = number[]
+
+export type ShelfSignal = {
+  status: 'want' | 'reading' | 'read'
+  rating: number | null
+  favourite: boolean
+  logged: boolean
+}
+
+export function shelfWeight(
+  s: ShelfSignal,
+  w: Record<keyof typeof RANKING.weights, number> = RANKING.weights,
+): number {
+  if (s.rating !== null && s.rating <= 2) return w.lowRating
+  if (s.favourite) return w.favourite
+  if (s.rating === 5) return w.fiveStar
+  if (s.rating === 4) return w.fourStar
+  if (s.rating === 3) return w.threeStar
+  if (s.status === 'reading' || s.logged) return w.readingOrLogged
+  if (s.status === 'read') return w.readUnrated
+  return w.want
+}
+
+export function normalize(v: Vec): Vec {
+  const n = Math.sqrt(v.reduce((a, x) => a + x * x, 0))
+  return n === 0 ? v : v.map((x) => x / n)
+}
+
+export function cosine(a: Vec, b: Vec): number {
+  let dot = 0
+  let na = 0
+  let nb = 0
+  for (let i = 0; i < a.length; i++) {
+    dot += a[i] * b[i]
+    na += a[i] * a[i]
+    nb += b[i] * b[i]
+  }
+  return na && nb ? dot / Math.sqrt(na * nb) : 0
+}
+
+/** Weighted average of vectors, normalised. Negative weights push away. */
+export function tasteVector(items: { vec: Vec; weight: number }[]): Vec | null {
+  const used = items.filter((i) => i.weight !== 0 && i.vec.length)
+  if (!used.length) return null
+  const dim = used[0].vec.length
+  const sum: number[] = Array.from({ length: dim }, () => 0)
+  for (const { vec, weight } of used) for (let d = 0; d < dim; d++) sum[d] += vec[d] * weight
+  return normalize(sum)
+}
+
+export function tasteSentence(genres: string[], moods: string[]): string | null {
+  if (!genres.length && !moods.length) return null
+  const g = genres.length ? genres.join(', ') : 'many kinds of books'
+  const m = moods.length ? ` I like ${moods.join(', ').toLowerCase()} reads.` : ''
+  return `I enjoy ${g}.${m}`
+}
+
+export type Candidate = {
+  id: string
+  title: string
+  authors: string[]
+  subjects: string[]
+  similarity: number
+  fromFriend?: boolean
+  fromVideo?: boolean
+  followeesLoved?: number
+}
+
+export type Scored = Candidate & { score: number; source: 'friend' | 'video' | 'taste' }
+
+export function genreMatches(subjects: string[], genres: string[]): number {
+  const subs = subjects.map((s) => s.toLowerCase())
+  return genres.filter((g) => {
+    const gl = g.toLowerCase()
+    return subs.some((s) => s === gl || s.includes(gl))
+  }).length
+}
+
+export function scoreCandidate(
+  c: Candidate,
+  genres: string[],
+  b: Record<keyof typeof RANKING.boosts, number> = RANKING.boosts,
+): Scored {
+  let score = c.similarity
+  if (c.fromFriend) score += b.friendRec
+  if (c.fromVideo) score += b.videoImport
+  score += Math.min(b.maxGenreBoost, genreMatches(c.subjects, genres) * b.perGenreMatch)
+  if ((c.followeesLoved ?? 0) >= b.followeesLovedMin) score += b.followeesLoved
+  const source = c.fromFriend ? 'friend' : c.fromVideo ? 'video' : 'taste'
+  return { ...c, score, source }
+}
+
+/** Sort by score and keep at most `maxPerAuthor` books per author in the first `topN`. */
+export function rankWithAuthorCap(
+  items: Scored[],
+  topN: number = RANKING.topN,
+  maxPerAuthor: number = RANKING.maxPerAuthor,
+) {
+  const sorted = [...items].sort((a, b) => b.score - a.score)
+  const top: Scored[] = []
+  const rest: Scored[] = []
+  const perAuthor = new Map<string, number>()
+  for (const it of sorted) {
+    const author = (it.authors[0] ?? '').toLowerCase()
+    const n = perAuthor.get(author) ?? 0
+    if (top.length < topN && (!author || n < maxPerAuthor)) {
+      top.push(it)
+      perAuthor.set(author, n + 1)
+    } else rest.push(it)
+  }
+  return [...top, ...rest]
+}
+
+export function fitPercent(similarity: number, f: { floor: number; ceiling: number } = RANKING.fit): number {
+  const x = (similarity - f.floor) / (f.ceiling - f.floor)
+  return Math.round(Math.max(0, Math.min(1, x)) * 100)
+}
+
+export function templateReason(
+  c: Scored,
+  anchor: { title: string; rating: number | null; favourite: boolean } | null,
+  friendName?: string,
+): string {
+  if (c.source === 'friend') return `${friendName || 'A friend'} recommended this for you.`
+  if (c.source === 'video') return 'From a video you saved, and close to your taste.'
+  if (anchor) {
+    const why = anchor.favourite
+      ? 'one of your favourites'
+      : anchor.rating
+        ? `which you rated ${anchor.rating} star${anchor.rating > 1 ? 's' : ''}`
+        : 'on your shelves'
+    return `Similar to ${anchor.title}, ${why}.`
+  }
+  return 'Matches the genres and moods you picked.'
+}
+
+/** Title without subtitle/series noise, for spotting duplicate editions. */
+export function titleKey(title: string): string {
+  return title
+    .toLowerCase()
+    .split(/[:/(]/)[0]
+    .replace(/^(the|a|an)\s+/, '')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
+}
+
+/** Keep the first (best-scored) item for each title + first author. */
+export function dedupeEditions<T extends { title: string; authors: string[] }>(items: T[]): T[] {
+  const seen = new Set<string>()
+  return items.filter((it) => {
+    const k = `${titleKey(it.title)}|${(it.authors[0] ?? '').toLowerCase()}`
+    if (seen.has(k)) return false
+    seen.add(k)
+    return true
+  })
+}

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { useUpdateProfile } from '@/features/profile/api'
+import { requestRecsRefresh } from '@/features/recs/api'
 import { validateTaste } from '@/features/profile/taste'
 import { TastePicker } from '@/features/profile/TastePicker'
 
@@ -18,6 +19,7 @@ export function Taste() {
     const tasteError = validateTaste(genres)
     if (tasteError) return setError(tasteError)
     await update.mutateAsync({ genres, moods })
+    void requestRecsRefresh(true)
     navigate('/profile')
   }
 

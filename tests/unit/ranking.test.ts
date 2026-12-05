@@ -1,0 +1,115 @@
+import { describe, expect, it } from 'vitest'
+import { RANKING } from '../../supabase/functions/_shared/ranking-config.ts'
+import {
+  cosine,
+  dedupeEditions,
+  fitPercent,
+  rankWithAuthorCap,
+  scoreCandidate,
+  shelfWeight,
+  tasteSentence,
+  tasteVector,
+  templateReason,
+  type Candidate,
+} from '../../supabase/functions/_shared/ranking.ts'
+
+const base = { status: 'read' as const, rating: null, favourite: false, logged: false }
+
+describe('shelf weights', () => {
+  it('follows the plan', () => {
+    expect(shelfWeight({ ...base, favourite: true })).toBe(2)
+    expect(shelfWeight({ ...base, rating: 5 })).toBe(2)
+    expect(shelfWeight({ ...base, rating: 4 })).toBe(1)
+    expect(shelfWeight({ ...base, status: 'reading' })).toBe(1)
+    expect(shelfWeight({ ...base, status: 'want' })).toBe(0.5)
+    expect(shelfWeight({ ...base, rating: 1 })).toBe(-1)
+    expect(shelfWeight({ ...base, rating: 2, favourite: true })).toBe(-1)
+  })
+})
+
+describe('taste vector', () => {
+  it('leans toward liked books and away from disliked ones', () => {
+    const fantasy = [1, 0, 0]
+    const thriller = [0, 1, 0]
+    const v = tasteVector([
+      { vec: fantasy, weight: 2 },
+      { vec: thriller, weight: -1 },
+    ])!
+    expect(cosine(v, fantasy)).toBeGreaterThan(0.8)
+    expect(cosine(v, thriller)).toBeLessThan(0)
+  })
+  it('returns null with no signal', () => {
+    expect(tasteVector([])).toBeNull()
+  })
+  it('builds a genres/moods sentence', () => {
+    expect(tasteSentence(['Fantasy', 'Thriller'], ['Cozy'])).toBe(
+      'I enjoy Fantasy, Thriller. I like cozy reads.',
+    )
+  })
+})
+
+describe('scoring and boosts', () => {
+  const c = (over: Partial<Candidate>): Candidate => ({
+    id: 'x',
+    title: 't',
+    authors: ['A'],
+    subjects: [],
+    similarity: 0.8,
+    ...over,
+  })
+  it('a friend rec beats an equally similar book', () => {
+    const plain = scoreCandidate(c({ id: 'p' }), [])
+    const rec = scoreCandidate(c({ id: 'r', fromFriend: true }), [])
+    expect(rec.score - plain.score).toBeCloseTo(RANKING.boosts.friendRec)
+    expect(rec.source).toBe('friend')
+  })
+  it('video import boost', () => {
+    expect(scoreCandidate(c({ fromVideo: true }), []).score).toBeCloseTo(0.9)
+  })
+  it('genre boost caps at +0.10', () => {
+    const s = scoreCandidate(c({ subjects: ['Fantasy', 'Horror', 'Poetry'] }), [
+      'Fantasy',
+      'Horror',
+      'Poetry',
+    ])
+    expect(s.score).toBeCloseTo(0.9)
+  })
+  it('followees boost needs two people', () => {
+    expect(scoreCandidate(c({ followeesLoved: 1 }), []).score).toBeCloseTo(0.8)
+    expect(scoreCandidate(c({ followeesLoved: 2 }), []).score).toBeCloseTo(0.85)
+  })
+  it('caps any author at 2 in the top 20', () => {
+    const items = [0.99, 0.98, 0.97, 0.5].map((s, i) =>
+      scoreCandidate(c({ id: `b${i}`, authors: [i < 3 ? 'Same' : 'Other'], similarity: s }), []),
+    )
+    const ranked = rankWithAuthorCap(items, 3, 2)
+    expect(ranked.slice(0, 3).map((r) => r.id)).toEqual(['b0', 'b1', 'b3'])
+    expect(ranked[3].id).toBe('b2')
+  })
+})
+
+describe('fit and reasons', () => {
+  it('maps similarity to 0..100', () => {
+    expect(fitPercent(0.5)).toBe(0)
+    expect(fitPercent(0.99)).toBe(100)
+    expect(fitPercent((RANKING.fit.floor + RANKING.fit.ceiling) / 2)).toBe(50)
+  })
+  it('template reasons', () => {
+    const s = scoreCandidate({ id: 'x', title: 'Dune', authors: [], subjects: [], similarity: 0.9 }, [])
+    expect(templateReason(s, { title: 'The Martian', rating: 5, favourite: false })).toBe(
+      'Similar to The Martian, which you rated 5 stars.',
+    )
+    expect(templateReason({ ...s, source: 'friend' }, null, 'Priya')).toBe('Priya recommended this for you.')
+  })
+})
+
+describe('duplicate editions', () => {
+  it('drops a second edition of the same title and author', () => {
+    const out = dedupeEditions([
+      { title: "Alice's Adventures in Wonderland / Through the Looking Glass", authors: ['Lewis Carroll'] },
+      { title: "Alice's Adventures in Wonderland", authors: ['Lewis Carroll'] },
+      { title: 'Through the Looking-Glass', authors: ['Lewis Carroll'] },
+    ])
+    expect(out).toHaveLength(2)
+  })
+})

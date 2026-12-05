@@ -16,7 +16,10 @@ Deno.serve(async (req) => {
     .limit(Math.min(Number(limit) || 20, 50))
   if (error) return json({ error: error.message }, 500)
   for (const b of rows ?? []) {
-    await db.from('books').update({ embedding: toPgVector(await embed(bookText(b))) }).eq('id', b.id)
+    await db
+      .from('books')
+      .update({ embedding: toPgVector(await embed(bookText(b))) })
+      .eq('id', b.id)
   }
   const { count } = await db.from('books').select('id', { count: 'exact', head: true }).is('embedding', null)
   return json({ embedded: rows?.length ?? 0, remaining: count ?? 0 })

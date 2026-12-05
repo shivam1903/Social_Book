@@ -19,7 +19,9 @@ export async function upsertBooks(db: SupabaseClient, books: CatalogBook[]) {
   if (fresh.length) {
     const rows = []
     for (const b of fresh) rows.push({ ...b, embedding: toPgVector(await embed(bookText(b))) })
-    const { error } = await db.from('books').upsert(rows, { onConflict: 'ol_work_key', ignoreDuplicates: true })
+    const { error } = await db
+      .from('books')
+      .upsert(rows, { onConflict: 'ol_work_key', ignoreDuplicates: true })
     if (error) throw error
   }
 

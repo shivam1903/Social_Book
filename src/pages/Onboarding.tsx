@@ -6,6 +6,7 @@ import { useAuth } from '@/features/auth/AuthProvider'
 import { FavouritesPicker, MIN_FAVS, useFavouriteCount } from '@/features/books/FavouritesPicker'
 import { isUsernameAvailable, useUpdateProfile } from '@/features/profile/api'
 import { normaliseUsername, validateTaste } from '@/features/profile/taste'
+import { requestRecsRefresh } from '@/features/recs/api'
 import { TastePicker } from '@/features/profile/TastePicker'
 
 export function Onboarding() {
@@ -48,6 +49,7 @@ export function Onboarding() {
 
   async function finish() {
     await update.mutateAsync({ onboarded: true })
+    void requestRecsRefresh(true)
     navigate('/', { replace: true })
   }
 

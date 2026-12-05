@@ -38,7 +38,12 @@ Deno.serve(async (req) => {
         details_fetched_at: new Date().toISOString(),
         embedding: toPgVector(await embed(bookText({ ...book, description, subjects }))),
       }
-      const { data: updated } = await db.from('books').update(patch).eq('id', book.id).select(BOOK_COLUMNS).single()
+      const { data: updated } = await db
+        .from('books')
+        .update(patch)
+        .eq('id', book.id)
+        .select(BOOK_COLUMNS)
+        .single()
       return json({ book: updated })
     }
 

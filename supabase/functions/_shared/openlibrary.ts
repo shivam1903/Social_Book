@@ -77,7 +77,9 @@ export async function searchByTitleAuthor(title: string, author?: string, limit 
 }
 
 /** Work record: description and subjects. */
-export async function fetchWork(workKey: string): Promise<{ description: string | null; subjects: string[] }> {
+export async function fetchWork(
+  workKey: string,
+): Promise<{ description: string | null; subjects: string[] }> {
   const res = await olFetch(`https://openlibrary.org${workKey}.json`)
   if (!res.ok) return { description: null, subjects: [] }
   const w = (await res.json()) as { description?: string | { value: string }; subjects?: string[] }

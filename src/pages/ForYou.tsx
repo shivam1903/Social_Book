@@ -1,0 +1,160 @@
+import { Check, Link2, Plus, RefreshCw, ThumbsDown } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router'
+import { useSetShelf, useShelf } from '@/features/books/api'
+import { BookCover } from '@/features/books/BookCover'
+import { useDismiss, useRecs, useRefreshRecs, type Rec } from '@/features/recs/api'
+import { cn } from '@/lib/utils'
+
+const SOURCE_LABEL: Record<Rec['source'], string> = { friend: 'Friend', video: 'Video', taste: 'Your taste' }
+const SOURCE_STYLE: Record<Rec['source'], string> = {
+  friend: 'bg-sky-100 text-sky-800',
+  video: 'bg-purple-100 text-purple-800',
+  taste: 'bg-brand-50 text-brand-700',
+}
+
+function RecCard({ rec, onShelf }: { rec: Rec; onShelf: boolean }) {
+  const setShelf = useSetShelf()
+  const dismiss = useDismiss()
+  return (
+    <li className="flex gap-3 rounded-2xl bg-white p-3 shadow-sm" data-testid="rec">
+      <Link to={`/book/${rec.book_id}`} className="shrink-0">
+        <BookCover book={rec.book} className="w-16" />
+      </Link>
+      <div className="min-w-0 flex-1">
+        <div className="flex items-start justify-between gap-2">
+          <Link to={`/book/${rec.book_id}`} className="line-clamp-2 font-medium leading-tight">
+            {rec.book.title}
+          </Link>
+          <span className="shrink-0 text-sm font-bold text-brand-600" aria-label={`${rec.fit}% fit`}>
+            {rec.fit}%
+          </span>
+        </div>
+        <p className="truncate text-sm text-stone-500">{rec.book.authors.slice(0, 2).join(', ')}</p>
+        <p className="mt-1 text-sm text-stone-700">{rec.reason}</p>
+        <div className="mt-2 flex items-center gap-2">
+          <span className={cn('rounded-full px-2 py-0.5 text-xs font-medium', SOURCE_STYLE[rec.source])}>
+            {SOURCE_LABEL[rec.source]}
+          </span>
+          <span className="flex-1" />
+          {rec.list === 'discover' &&
+            (onShelf ? (
+              <span className="flex items-center gap-1 text-sm text-green-700">
+                <Check className="size-4" aria-hidden /> Added
+              </span>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setShelf.mutate({ bookId: rec.book_id, status: 'want', source: 'for_you' })}
+                className="flex items-center gap-1 rounded-full bg-brand-600 px-3 py-1 text-sm font-medium text-white"
+              >
+                <Plus className="size-4" aria-hidden /> Add
+              </button>
+            ))}
+          <button
+            type="button"
+            onClick={() => dismiss.mutate(rec.book_id)}
+            className="flex items-center gap-1 rounded-full border border-stone-300 px-3 py-1 text-sm"
+          >
+            <ThumbsDown className="size-4" aria-hidden /> Not for me
+          </button>
+        </div>
+      </div>
+    </li>
+  )
+}
+
+export function ForYou() {
+  const [tab, setTab] = useState<'up_next' | 'discover'>('discover')
+  const { data = [], isPending } = useRecs()
+  const { data: shelf = [] } = useShelf()
+  const refresh = useRefreshRecs()
+  const asked = useRef(false)
+  const onShelf = new Set(shelf.map((s) => s.book_id))
+
+  // First visit (or a stale list): build it.
+  useEffect(() => {
+    if (isPending || asked.current) return
+    const age = data[0] ? Date.now() - new Date(data[0].generated_at).getTime() : Infinity
+    if (age > 24 * 3600_000) {
+      asked.current = true
+      refresh.mutate()
+    }
+  }, [isPending, data, refresh])
+
+  const items = data.filter((r) => r.list === tab)
+  const counts = {
+    up_next: data.filter((r) => r.list === 'up_next').length,
+    discover: data.filter((r) => r.list === 'discover').length,
+  }
+
+  return (
+    <section className="flex flex-col gap-4">
+      <div className="flex items-center justify-between">
+        <h1 className="text-2xl font-bold">For you</h1>
+        <div className="flex gap-1">
+          <Link
+            to="/import"
+            className="flex items-center gap-1 rounded-full px-3 py-1.5 text-sm font-medium text-brand-600 hover:bg-brand-50"
+          >
+            <Link2 className="size-4" aria-hidden /> Import
+          </Link>
+          <button
+            type="button"
+            aria-label="Refresh recommendations"
+            onClick={() => refresh.mutate()}
+            disabled={refresh.isPending}
+            className="rounded-full p-2 hover:bg-stone-100"
+          >
+            <RefreshCw className={cn('size-5', refresh.isPending && 'animate-spin')} aria-hidden />
+          </button>
+        </div>
+      </div>
+      <div role="tablist" className="grid grid-cols-2 rounded-full bg-stone-100 p-1 text-sm">
+        {(['up_next', 'discover'] as const).map((t) => (
+          <button
+            key={t}
+            role="tab"
+            aria-selected={tab === t}
+            onClick={() => setTab(t)}
+            className={cn('rounded-full py-1.5', tab === t && 'bg-white font-semibold shadow-sm')}
+          >
+            {t === 'up_next' ? 'Up next' : 'Discover'} <span className="text-stone-500">{counts[t]}</span>
+          </button>
+        ))}
+      </div>
+      <p className="text-xs text-stone-500">
+        {tab === 'up_next'
+          ? 'Your Want to read list, ordered by how well each book fits you.'
+          : 'New books close to what you love, boosted by friends and saved videos.'}
+      </p>
+      {isPending || (refresh.isPending && !data.length) ? (
+        <div className="space-y-3">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="h-28 animate-pulse rounded-2xl bg-stone-200" />
+          ))}
+        </div>
+      ) : items.length === 0 ? (
+        <p className="rounded-2xl bg-white p-6 text-center text-stone-600 shadow-sm">
+          {tab === 'up_next' ? (
+            <>Nothing on Want to read yet. Add books from Discover.</>
+          ) : (
+            <>
+              Rate a few books or{' '}
+              <Link to="/profile/taste" className="font-medium text-brand-600">
+                set your taste
+              </Link>{' '}
+              to get picks.
+            </>
+          )}
+        </p>
+      ) : (
+        <ul className="flex flex-col gap-3">
+          {items.map((r) => (
+            <RecCard key={r.book_id} rec={r} onShelf={onShelf.has(r.book_id)} />
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}

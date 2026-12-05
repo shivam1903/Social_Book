@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '@/features/auth/AuthProvider'
+import { requestRecsRefresh } from '@/features/recs/api'
 import { supabase } from '@/lib/supabase'
 import type { ReadingLog } from '@/types/app'
 
@@ -84,6 +85,7 @@ export function useFinishBook() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['shelf'] })
       queryClient.invalidateQueries({ queryKey: ['feed'] })
+      void requestRecsRefresh(true)
     },
   })
 }

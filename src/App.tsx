@@ -6,6 +6,7 @@ import { RedirectIfSignedIn, RequireAuth } from '@/features/auth/guards'
 import { queryClient } from '@/lib/queryClient'
 import { BookPage } from '@/pages/BookPage'
 import { Feed } from '@/pages/Feed'
+import { ForYou } from '@/pages/ForYou'
 import { Log } from '@/pages/Log'
 import { Notifications } from '@/pages/Notifications'
 import { Onboarding } from '@/pages/Onboarding'
@@ -32,10 +33,7 @@ export function AppRoutes() {
           <Route index element={<Feed />} />
           <Route path="people" element={<People />} />
           <Route path="u/:username" element={<UserProfile />} />
-          <Route
-            path="for-you"
-            element={<Placeholder title="For you" note="Books picked for your taste." />}
-          />
+          <Route path="for-you" element={<ForYou />} />
           <Route path="log" element={<Log />} />
           <Route path="quote/new" element={<QuoteNew />} />
           <Route path="shelves" element={<Shelves />} />

@@ -1,5 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '@/features/auth/AuthProvider'
+import { requestRecsRefresh } from '@/features/recs/api'
 import { supabase } from '@/lib/supabase'
 import type { Book, BookSource, ShelfItem, ShelfStatus, UserBook } from '@/types/app'
 
@@ -135,6 +136,9 @@ export function useSetShelf() {
       return { prev }
     },
     onError: (_e, _v, ctx) => ctx?.prev && queryClient.setQueryData(key, ctx.prev),
+    // Ratings and shelf moves are explicit choices: rebuild now so For you reflects them.
+    onSuccess: (_d, patch) =>
+      void requestRecsRefresh(patch.rating !== undefined || patch.status !== undefined),
     onSettled: () => queryClient.invalidateQueries({ queryKey: key }),
   })
 }
@@ -151,6 +155,7 @@ export function useRemoveFromShelf() {
         .eq('book_id', bookId)
       if (error) throw error
     },
+    onSuccess: () => void requestRecsRefresh(),
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['shelf', session?.user.id] }),
   })
 }
