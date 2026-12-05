@@ -32,5 +32,6 @@ Deno.serve(async (req) => {
     .is('embedding', null)
     .is('dup_of', null)
     .eq('junk', false)
-  return json({ embedded: rows?.length ?? 0, remaining: count ?? 0 })
+  // null when the count itself fails, so callers don't mistake a timeout for "all done".
+  return json({ embedded: rows?.length ?? 0, remaining: count ?? null })
 })

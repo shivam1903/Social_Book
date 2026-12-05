@@ -116,8 +116,8 @@ for (;;) {
     await sleep(3000)
     continue
   }
-  const { embedded, remaining } = (await res.json()) as { embedded: number; remaining: number }
+  const { embedded, remaining } = (await res.json()) as { embedded: number; remaining: number | null }
   process.stdout.write(`\r  embedded ${embedded}, remaining ${remaining}     `)
-  if (!remaining || !embedded) break
+  if (remaining === 0 || !embedded) break
 }
 console.log('\nDone.')
