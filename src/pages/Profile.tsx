@@ -1,51 +1,88 @@
+import { BookPlus, ChevronRight, Send, SlidersHorizontal, UserPlus } from 'lucide-react'
 import { Link } from 'react-router'
+import { Avatar } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/features/auth/AuthProvider'
+import { useProfileStats } from '@/features/friends/api'
+import { StatGrid } from '@/features/friends/StatGrid'
 import { useMyStreak, useRecentLogs } from '@/features/logs/api'
 import { Heatmap } from '@/features/logs/Heatmap'
 
 export function Profile() {
   const { profile, session, signOut } = useAuth()
   const { data: streak } = useMyStreak()
+  const { data: stats } = useProfileStats(session?.user.id)
   const { data: logs = [] } = useRecentLogs()
+  const name = profile?.display_name ?? profile?.username ?? 'You'
+  const taste = [...(profile?.genres ?? []), ...(profile?.moods ?? [])]
+
   return (
-    <section className="flex flex-col gap-4">
-      <div>
-        <h1 className="text-2xl font-bold">{profile?.display_name ?? 'Profile'}</h1>
-        <p className="text-stone-500">@{profile?.username}</p>
-        <p className="text-sm text-stone-500">{session?.user.email}</p>
-      </div>
-      <div className="rounded-2xl bg-white p-4 shadow-sm">
-        <div className="grid grid-cols-2 gap-2 text-center">
-          <div>
-            <p className="text-3xl font-bold text-brand-600" data-testid="current-streak">
-              {streak?.current_streak ?? 0}
-            </p>
-            <p className="text-xs text-stone-500">day streak</p>
-          </div>
-          <div>
-            <p className="text-3xl font-bold">{streak?.best_streak ?? 0}</p>
-            <p className="text-xs text-stone-500">best streak</p>
-          </div>
+    <section className="flex flex-col gap-5">
+      <div className="flex items-center gap-4">
+        <Avatar name={name} url={profile?.avatar_url} className="size-16 text-2xl" />
+        <div className="min-w-0">
+          <h1 className="truncate text-2xl font-semibold">{name}</h1>
+          <p className="truncate text-sm text-stone-500">@{profile?.username}</p>
+          <p className="text-sm text-stone-500">
+            {stats?.followers ?? 0} followers, {stats?.following ?? 0} following
+          </p>
         </div>
-        <div className="mt-4 flex justify-center">
+      </div>
+
+      <StatGrid stats={stats} />
+
+      <div className="rounded-2xl border border-stone-200 bg-white p-4">
+        <div className="flex items-baseline justify-between">
+          <h2 className="font-semibold">Last 12 weeks</h2>
+          <p className="text-sm text-stone-500">
+            Best streak{' '}
+            <span className="font-semibold tabular-nums text-stone-800">{streak?.best_streak ?? 0}</span>
+          </p>
+        </div>
+        <div className="mt-3 flex justify-center">
           <Heatmap logs={logs} timeZone={profile?.time_zone ?? 'UTC'} />
         </div>
       </div>
-      <div className="rounded-2xl bg-white p-4 shadow-sm">
+
+      <div className="flex flex-col gap-2">
         <h2 className="font-semibold">Your taste</h2>
-        <p className="mt-1 text-sm text-stone-600">{profile?.genres.join(', ') || 'No genres yet'}</p>
-        <p className="text-sm text-stone-600">{profile?.moods.join(', ')}</p>
-        <Link to="/profile/taste" className="mt-3 inline-block text-sm font-medium text-brand-600">
-          Edit taste
-        </Link>
+        {taste.length ? (
+          <ul className="flex flex-wrap gap-1.5">
+            {taste.map((t) => (
+              <li key={t} className="rounded-full bg-brand-50 px-3 py-1 text-sm text-brand-700">
+                {t}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-stone-500">No genres yet.</p>
+        )}
       </div>
-      <Link to="/profile/sent" className="rounded-2xl bg-white p-4 font-medium shadow-sm">
-        Sent recommendations →
-      </Link>
-      <Button variant="outline" onClick={signOut}>
-        Sign out
-      </Button>
+
+      <nav
+        aria-label="Profile"
+        className="flex flex-col divide-y divide-stone-200 rounded-2xl border border-stone-200 bg-white"
+      >
+        {[
+          { to: '/profile/taste', icon: SlidersHorizontal, label: 'Edit taste' },
+          { to: '/add-past', icon: BookPlus, label: 'Add books you’ve read' },
+          { to: '/profile/sent', icon: Send, label: 'Sent recommendations' },
+          { to: '/people', icon: UserPlus, label: 'Find friends' },
+        ].map(({ to, icon: Icon, label }) => (
+          <Link key={to} to={to} className="flex items-center gap-3 px-4 py-3">
+            <Icon className="size-5 text-brand-600" aria-hidden />
+            <span className="flex-1 font-medium">{label}</span>
+            <ChevronRight className="size-5 text-stone-400" aria-hidden />
+          </Link>
+        ))}
+      </nav>
+
+      <div className="flex flex-col items-center gap-1">
+        <Button variant="ghost" onClick={signOut}>
+          Sign out
+        </Button>
+        <p className="text-xs text-stone-400">{session?.user.email}</p>
+      </div>
     </section>
   )
 }

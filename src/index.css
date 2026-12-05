@@ -1,13 +1,45 @@
 @import 'tailwindcss';
+@import '@fontsource-variable/literata/opsz.css';
+@import '@fontsource-variable/figtree';
 
+/*
+ * "Library card": cloth-bound green, sage-grey paper, ink text and a marigold
+ * bookmark for the things worth celebrating (streaks, ratings, picks).
+ * Literata (a typeface made for reading on screens) carries book titles and
+ * headings; Figtree carries the interface.
+ */
 @theme {
-  --color-brand-50: #fff7ed;
-  --color-brand-100: #ffedd5;
-  --color-brand-500: #f97316;
-  --color-brand-600: #ea580c;
-  --color-brand-700: #c2410c;
-  --color-paper: #fffbf5;
-  --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  /* Binding green: actions, links, the current tab. */
+  --color-brand-50: #eef6f1;
+  --color-brand-100: #d5eadf;
+  --color-brand-200: #abd5bf;
+  --color-brand-500: #2f7a58;
+  --color-brand-600: #1e5a43;
+  --color-brand-700: #17473a;
+  --color-brand-800: #123629;
+
+  /* Marigold bookmark: streaks, stars, highlights. Never for body text. */
+  --color-mark-100: #fcefd6;
+  --color-mark-300: #f3c76f;
+  --color-mark-400: #e9a23b;
+  --color-mark-600: #b8741a;
+
+  /* Sage-grey neutrals replace Tailwind's stone everywhere. */
+  --color-stone-50: #f5f6f2;
+  --color-stone-100: #eceee8;
+  --color-stone-200: #dcdfd6;
+  --color-stone-300: #c3c8bc;
+  --color-stone-400: #9aa195;
+  --color-stone-500: #6b7368;
+  --color-stone-600: #535b52;
+  --color-stone-700: #3d443e;
+  --color-stone-800: #283029;
+  --color-stone-900: #1a211c;
+
+  --color-paper: #f5f6f2;
+
+  --font-sans: 'Figtree Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-serif: 'Literata Variable', Georgia, 'Times New Roman', serif;
 }
 
 html,
@@ -17,5 +49,43 @@ body,
 }
 
 body {
-  @apply bg-paper text-stone-900 antialiased;
+  @apply bg-paper font-sans text-stone-900 antialiased;
+}
+
+/* Headings and book titles read like a book. */
+h1,
+h2,
+.font-book {
+  font-family: var(--font-serif);
+  font-optical-sizing: auto;
+  letter-spacing: -0.01em;
+}
+
+/* Visible keyboard focus everywhere, never for mouse taps. */
+/* Inputs draw their own focus ring. */
+:focus-visible:not(input, textarea, select) {
+  outline: 2px solid var(--color-brand-500);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@keyframes spine-rise {
+  from {
+    opacity: 0;
+    translate: 0 16px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
 }

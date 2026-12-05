@@ -162,7 +162,7 @@ function RowList({
                 />
                 <BookCover book={r.book} className="w-10 shrink-0" />
                 <span className="min-w-0 flex-1">
-                  <span className="line-clamp-2 font-medium">
+                  <span className="font-book line-clamp-2 font-semibold leading-snug">
                     {numbered && r.position ? `${r.position}. ` : ''}
                     {r.book.title}
                   </span>
@@ -222,7 +222,7 @@ function PhotoTab({ picked, toggle }: TabProps) {
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="rounded-2xl bg-white p-4 text-sm text-stone-600 shadow-sm">
+      <div className="rounded-2xl border border-stone-200 bg-white p-4 text-sm text-stone-600">
         Take or upload photos of your books: covers facing you or spines on a shelf, one book or a whole row.
         Make sure the titles are in focus. Up to 5 photos at a time.
       </div>
@@ -485,12 +485,12 @@ function QuickRate({ books }: { books: Book[] }) {
   const setShelf = useSetShelf()
   const rating = new Map(shelf.map((s) => [s.book_id, s.rating]))
   return (
-    <ul className="flex flex-col divide-y divide-stone-200 rounded-2xl bg-white px-3 shadow-sm">
+    <ul className="flex flex-col divide-y divide-stone-200 rounded-2xl border border-stone-200 bg-white px-3">
       {books.map((b) => (
         <li key={b.id} className="flex items-center gap-3 py-2">
           <BookCover book={b} className="w-10 shrink-0" />
           <span className="min-w-0 flex-1">
-            <Link to={`/book/${b.id}`} className="line-clamp-1 font-medium">
+            <Link to={`/book/${b.id}`} className="font-book line-clamp-1 font-semibold">
               {b.title}
             </Link>
             <StarRating

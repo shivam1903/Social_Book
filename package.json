@@ -16,6 +16,8 @@
     "test:db": "for f in tests/integration/m*.ts; do node --env-file=.env.local $f || exit 1; done"
   },
   "dependencies": {
+    "@fontsource-variable/figtree": "^5.3.0",
+    "@fontsource-variable/literata": "^5.3.0",
     "@supabase/supabase-js": "^2.120.0",
     "@tanstack/react-query": "^5.108.5",
     "browser-image-compression": "^2.0.2",

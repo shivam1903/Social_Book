@@ -14,14 +14,18 @@ export function SentRecs() {
       )}
       <ul className="flex flex-col gap-3">
         {data.map((r) => (
-          <li key={r.id} className="flex gap-3 rounded-2xl bg-white p-3 shadow-sm" data-testid="sent-rec">
+          <li
+            key={r.id}
+            className="flex gap-3 rounded-2xl border border-stone-200 bg-white p-3"
+            data-testid="sent-rec"
+          >
             {r.book && (
               <Link to={`/book/${r.book_id}`} className="shrink-0">
                 <BookCover book={r.book} className="w-12" />
               </Link>
             )}
             <div className="min-w-0 flex-1 text-sm">
-              <p className="font-medium">{r.book?.title}</p>
+              <p className="font-book font-semibold">{r.book?.title}</p>
               <p className="text-stone-600">to {r.to?.display_name ?? r.to?.username}</p>
               <p className="text-xs text-stone-500">{timeAgo(r.created_at)}</p>
             </div>

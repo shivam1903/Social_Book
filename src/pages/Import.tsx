@@ -221,7 +221,7 @@ function ImportRow({
 }) {
   if (!item.book) {
     return (
-      <li className="flex items-center gap-3 rounded-2xl bg-white p-3 text-sm shadow-sm">
+      <li className="flex items-center gap-3 rounded-2xl border border-stone-200 bg-white p-3 text-sm">
         <div className="flex-1">
           <p className="font-medium">{item.title_guess}</p>
           {item.author_guess && <p className="text-stone-500">{item.author_guess}</p>}
@@ -238,10 +238,13 @@ function ImportRow({
   }
   const label = fitLabel(item.fit_score)
   return (
-    <li className="flex items-center gap-3 rounded-2xl bg-white p-3 shadow-sm" data-testid="import-item">
+    <li
+      className="flex items-center gap-3 rounded-2xl border border-stone-200 bg-white p-3"
+      data-testid="import-item"
+    >
       <BookCover book={item.book} className="w-12 shrink-0" />
       <div className="min-w-0 flex-1">
-        <p className="line-clamp-2 font-medium">{item.book.title}</p>
+        <p className="font-book line-clamp-2 font-semibold leading-snug">{item.book.title}</p>
         <p className="truncate text-sm text-stone-500">{item.book.authors.slice(0, 2).join(', ')}</p>
         <p className="mt-1 text-xs">
           <span

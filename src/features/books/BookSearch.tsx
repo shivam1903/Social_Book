@@ -56,7 +56,7 @@ export function BookSearch({
             >
               <BookCover book={b} className="w-12 shrink-0" />
               <span className="block min-w-0">
-                <span className="line-clamp-2 font-medium">{b.title}</span>
+                <span className="font-book line-clamp-2 font-semibold leading-snug">{b.title}</span>
                 <span className="block truncate text-sm text-stone-500">
                   {b.authors.join(', ')}
                   {b.first_published ? ` · ${b.first_published}` : ''}

@@ -30,25 +30,39 @@ export function BookPage() {
 
   return (
     <article className="flex flex-col gap-5">
-      <button
-        type="button"
-        onClick={() => navigate(-1)}
-        className="flex items-center gap-1 text-sm text-stone-500"
-      >
-        <ArrowLeft className="size-4" aria-hidden /> Back
-      </button>
-      <div className="flex gap-4">
-        <BookCover book={book} className="w-28 shrink-0" />
-        <div className="min-w-0">
-          <h1 className="text-xl font-bold leading-tight">{book.title}</h1>
-          <p className="mt-1 text-stone-600">{book.authors.join(', ')}</p>
-          <p className="mt-1 text-sm text-stone-500">
-            {[book.first_published, book.page_count && `${book.page_count} pages`]
-              .filter(Boolean)
-              .join(' · ')}
-          </p>
+      {/* The cover, blurred and darkened, becomes the page's backdrop: each book gets its own colours. */}
+      <header className="relative -mx-4 -mt-2 overflow-hidden bg-brand-800 px-4 pb-5 pt-3 text-white">
+        {book.cover_url && (
+          <img
+            src={book.cover_url}
+            alt=""
+            aria-hidden
+            className="absolute inset-0 size-full scale-125 object-cover opacity-60 blur-2xl"
+          />
+        )}
+        <div className="absolute inset-0 bg-gradient-to-b from-stone-900/30 to-stone-900/70" aria-hidden />
+        <div className="relative">
+          <button
+            type="button"
+            onClick={() => navigate(-1)}
+            className="-ml-1 flex items-center gap-1 rounded-full px-1 py-1 text-sm text-white/85 hover:text-white"
+          >
+            <ArrowLeft className="size-4" aria-hidden /> Back
+          </button>
+          <div className="mt-3 flex items-end gap-4">
+            <BookCover book={book} className="w-28 shrink-0 shadow-lg" />
+            <div className="min-w-0 pb-1">
+              <h1 className="text-2xl font-semibold leading-tight">{book.title}</h1>
+              <p className="mt-1 text-white/85">{book.authors.join(', ')}</p>
+              <p className="mt-1 text-sm text-white/70">
+                {[book.first_published, book.page_count && `${book.page_count} pages`]
+                  .filter(Boolean)
+                  .join(', ')}
+              </p>
+            </div>
+          </div>
         </div>
-      </div>
+      </header>
 
       {received
         .filter((r) => r.book_id === book.id)
@@ -110,8 +124,9 @@ export function BookPage() {
         />
       )}
 
+      <h2 className="-mb-3 text-lg font-semibold">About this book</h2>
       {book.description ? (
-        <p className="whitespace-pre-line text-stone-700">{book.description}</p>
+        <p className="whitespace-pre-line leading-relaxed text-stone-700">{book.description}</p>
       ) : (
         <p className="text-sm text-stone-500">
           {book.details_fetched_at ? 'No description available.' : 'Loading description…'}

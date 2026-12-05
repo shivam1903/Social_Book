@@ -1,4 +1,4 @@
-import { Camera, Flame } from 'lucide-react'
+import { BookPlus, Camera, Check, ChevronRight, Flame, Link2 } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { Button } from '@/components/ui/button'
@@ -62,10 +62,16 @@ export function Log() {
 
   return (
     <section className="flex flex-col gap-5">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">Log reading</h1>
-        <p className="flex items-center gap-1 font-semibold text-brand-600" aria-label="Current streak">
-          <Flame className="size-5" aria-hidden /> {streak?.current_streak ?? 0}
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold">Log reading</h1>
+          <p className="text-sm text-stone-600">What did you read today?</p>
+        </div>
+        <p
+          className="flex items-center gap-1 rounded-full bg-mark-100 px-3 py-1 font-semibold tabular-nums text-mark-600"
+          aria-label="Current streak"
+        >
+          <Flame className="size-5 fill-mark-400 text-mark-400" aria-hidden /> {streak?.current_streak ?? 0}
         </p>
       </div>
 
@@ -78,34 +84,60 @@ export function Log() {
       {isPending ? (
         <p className="text-stone-500">Loading…</p>
       ) : reading.length === 0 ? (
-        <p className="rounded-2xl bg-white p-4 text-stone-600 shadow-sm">
-          Nothing on your Reading shelf yet.{' '}
-          <Link to="/search" className="font-medium text-brand-600">
-            Find a book
-          </Link>{' '}
-          and mark it Reading.
-        </p>
+        <div className="rounded-2xl border border-stone-200 bg-white p-4 text-stone-600">
+          <p className="font-medium text-stone-800">Nothing on your Reading shelf yet.</p>
+          <p className="mt-1 text-sm">
+            <Link to="/search" className="font-medium text-brand-600">
+              Find a book
+            </Link>{' '}
+            and mark it Reading, then come back to log your pages.
+          </p>
+        </div>
       ) : (
         <>
-          <div className="flex gap-2 overflow-x-auto pb-1" role="radiogroup" aria-label="Book">
-            {reading.map((r) => (
-              <button
-                key={r.book_id}
-                type="button"
-                role="radio"
-                aria-checked={r.book_id === selected}
-                aria-label={r.book.title}
-                onClick={() => setBookId(r.book_id)}
-                className={cn(
-                  'w-20 shrink-0 rounded-lg p-1',
-                  r.book_id === selected ? 'ring-2 ring-brand-600' : 'opacity-60',
-                )}
-              >
-                <BookCover book={r.book} className="w-full" />
-              </button>
-            ))}
+          <div
+            className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-1 pt-2"
+            role="radiogroup"
+            aria-label="Book"
+          >
+            {reading.map((r) => {
+              const on = r.book_id === selected
+              return (
+                <button
+                  key={r.book_id}
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  aria-label={r.book.title}
+                  onClick={() => setBookId(r.book_id)}
+                  className="flex w-24 shrink-0 flex-col gap-1.5 text-left"
+                >
+                  <span className="relative block">
+                    <BookCover
+                      book={r.book}
+                      className={cn(
+                        'w-full transition-opacity',
+                        on ? 'ring-2 ring-brand-600 ring-offset-2 ring-offset-paper' : 'opacity-55',
+                      )}
+                    />
+                    {on && (
+                      <span className="absolute -right-1.5 -top-1.5 flex size-6 items-center justify-center rounded-full bg-brand-600 text-white">
+                        <Check className="size-4" aria-hidden />
+                      </span>
+                    )}
+                  </span>
+                  <span
+                    className={cn(
+                      'font-book line-clamp-2 text-xs leading-tight',
+                      on ? 'font-semibold' : 'text-stone-500',
+                    )}
+                  >
+                    {r.book.title}
+                  </span>
+                </button>
+              )
+            })}
           </div>
-          {book && <p className="-mt-2 font-medium">{book.book.title}</p>}
 
           <form onSubmit={submit} className="flex flex-col gap-3">
             <div className="flex gap-2">
@@ -134,6 +166,23 @@ export function Log() {
                 ))}
               </div>
             </div>
+            <div className="flex gap-2" aria-label="Quick amounts">
+              {(unit === 'pages' ? [10, 20, 50] : [15, 30, 60]).map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  onClick={() => setAmount(String(n))}
+                  className={cn(
+                    'rounded-full border px-3 py-1 text-sm tabular-nums',
+                    amount === String(n)
+                      ? 'border-brand-600 bg-brand-50 font-semibold text-brand-700'
+                      : 'border-stone-300 bg-white text-stone-600',
+                  )}
+                >
+                  {n} {unit === 'pages' ? 'pages' : 'min'}
+                </button>
+              ))}
+            </div>
             <Input
               aria-label="Note"
               placeholder="Add a note (optional)"
@@ -159,8 +208,8 @@ export function Log() {
             </Button>
           </div>
 
-          {finishing && (
-            <div className="flex flex-col items-center gap-3 rounded-2xl bg-white p-4 shadow-sm">
+          {book && finishing && (
+            <div className="flex flex-col items-center gap-3 rounded-2xl border border-stone-200 bg-white p-4">
               <p className="font-medium">How was it?</p>
               <StarRating value={rating} onChange={setRating} />
               <Button onClick={markFinished} disabled={finish.isPending}>
@@ -170,6 +219,37 @@ export function Log() {
           )}
         </>
       )}
+
+      <nav
+        aria-label="More ways to add books"
+        className="mt-2 flex flex-col divide-y divide-stone-200 rounded-2xl border border-stone-200 bg-white"
+      >
+        {[
+          {
+            to: '/add-past',
+            icon: BookPlus,
+            title: 'Add books you’ve read',
+            text: 'From a shelf photo, a whole series or search',
+          },
+          {
+            to: '/import',
+            icon: Link2,
+            title: 'Import from a video or post',
+            text: 'Bring in picks from Shorts, Reels or screenshots',
+          },
+        ].map(({ to, icon: Icon, title, text }) => (
+          <Link key={to} to={to} className="flex items-center gap-3 p-3">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700">
+              <Icon className="size-5" aria-hidden />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-medium">{title}</span>
+              <span className="block text-sm text-stone-500">{text}</span>
+            </span>
+            <ChevronRight className="size-5 text-stone-400" aria-hidden />
+          </Link>
+        ))}
+      </nav>
     </section>
   )
 }

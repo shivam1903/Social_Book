@@ -8,10 +8,8 @@ import { timeAgo, useQuoteImage, useToggleKudos } from './api'
 
 function headline(p: FeedPost): string {
   switch (p.kind) {
-    case 'log': {
-      const amount = p.log?.pages ? `${p.log.pages} pages` : `${p.log?.minutes ?? 0} minutes`
-      return `read ${amount} of`
-    }
+    case 'log':
+      return 'had a reading session'
     case 'finished':
       return 'finished'
     case 'quote':
@@ -30,11 +28,21 @@ function QuoteImage({ path }: { path: string }) {
   )
 }
 
+function Stat({ value, label }: { value: string | number; label: string }) {
+  return (
+    <div className="flex flex-col">
+      <span className="text-xs text-stone-500">{label}</span>
+      <span className="font-book text-2xl font-semibold tabular-nums leading-tight">{value}</span>
+    </div>
+  )
+}
+
 export function PostCard({ post, onComments }: { post: FeedPost; onComments: (id: string) => void }) {
   const kudos = useToggleKudos()
   const name = post.author.display_name ?? post.author.username
+  const note = post.kind !== 'quote' ? (post.log?.note ?? post.caption) : null
   return (
-    <article className="rounded-2xl bg-white p-4 shadow-sm" data-testid="post">
+    <article className="rounded-2xl border border-stone-200 bg-white p-4" data-testid="post">
       <header className="flex items-center gap-3">
         <Link to={`/u/${post.author.username}`}>
           <Avatar name={name} url={post.author.avatar_url} />
@@ -50,43 +58,56 @@ export function PostCard({ post, onComments }: { post: FeedPost; onComments: (id
         </div>
       </header>
 
+      {post.kind === 'log' && post.log && (post.log.pages || post.log.minutes) && (
+        <div className="mt-3 flex gap-8">
+          {post.log.pages ? <Stat label="Pages" value={post.log.pages} /> : null}
+          {post.log.minutes ? <Stat label="Time" value={`${post.log.minutes} min`} /> : null}
+        </div>
+      )}
+
+      {post.quote?.image_path && <QuoteImage path={post.quote.image_path} />}
+      {post.quote?.text && (
+        <blockquote className="mt-3 border-l-4 border-mark-400 pl-3 font-book text-lg italic leading-snug text-stone-800">
+          {post.quote.text}
+          {post.quote.page && (
+            <span className="font-sans text-sm not-italic text-stone-500"> (p. {post.quote.page})</span>
+          )}
+        </blockquote>
+      )}
+      {note && <p className="mt-3 leading-relaxed text-stone-700">{note}</p>}
+
       {post.book && (
-        <Link to={`/book/${post.book.id}`} className="mt-3 flex items-center gap-3">
-          <BookCover book={post.book} className="w-12 shrink-0" />
+        <Link
+          to={`/book/${post.book.id}`}
+          className="mt-3 flex items-center gap-3 rounded-xl bg-stone-50 p-2 transition-colors hover:bg-stone-100"
+        >
+          <BookCover book={post.book} className="w-11 shrink-0" />
           <span className="min-w-0">
-            <span className="line-clamp-2 font-medium">{post.book.title}</span>
+            <span className="font-book line-clamp-2 font-semibold leading-snug">{post.book.title}</span>
             <span className="block truncate text-sm text-stone-500">{post.book.authors.join(', ')}</span>
           </span>
         </Link>
       )}
 
-      {post.quote?.image_path && <QuoteImage path={post.quote.image_path} />}
-      {post.quote?.text && (
-        <blockquote className="mt-3 border-l-4 border-brand-500 pl-3 italic text-stone-700">
-          {post.quote.text}
-          {post.quote.page && <span className="not-italic text-stone-500"> (p. {post.quote.page})</span>}
-        </blockquote>
-      )}
-      {(post.log?.note || post.caption) && post.kind !== 'quote' && (
-        <p className="mt-3 text-stone-700">{post.log?.note ?? post.caption}</p>
-      )}
-
-      <footer className="mt-3 flex gap-4 text-sm text-stone-600">
+      <footer className="-mb-1 mt-2 flex gap-1 text-sm text-stone-600">
         <button
           type="button"
           aria-pressed={post.i_kudoed}
           aria-label={`Kudos (${post.kudos_count})`}
           onClick={() => kudos.mutate({ postId: post.id, on: !post.i_kudoed })}
-          className={cn('flex items-center gap-1', post.i_kudoed && 'text-brand-600')}
+          className={cn(
+            'flex items-center gap-1.5 rounded-full px-2 py-1.5 hover:bg-stone-100',
+            post.i_kudoed && 'text-mark-600',
+          )}
         >
-          <Heart className={cn('size-5', post.i_kudoed && 'fill-brand-600')} aria-hidden />
+          <Heart className={cn('size-5', post.i_kudoed && 'fill-mark-400 text-mark-400')} aria-hidden />
           {post.kudos_count}
         </button>
         <button
           type="button"
           aria-label={`Comments (${post.comment_count})`}
           onClick={() => onComments(post.id)}
-          className="flex items-center gap-1"
+          className="flex items-center gap-1.5 rounded-full px-2 py-1.5 hover:bg-stone-100"
         >
           <MessageCircle className="size-5" aria-hidden />
           {post.comment_count}

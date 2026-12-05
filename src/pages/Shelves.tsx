@@ -69,12 +69,12 @@ export function Shelves() {
       ) : (
         <ul className="flex flex-col gap-3">
           {items.map((i) => (
-            <li key={i.book_id} className="flex gap-3 rounded-2xl bg-white p-3 shadow-sm">
+            <li key={i.book_id} className="flex gap-3 rounded-2xl border border-stone-200 bg-white p-3">
               <Link to={`/book/${i.book_id}`} className="shrink-0">
                 <BookCover book={i.book} className="w-14" />
               </Link>
               <div className="min-w-0 flex-1">
-                <Link to={`/book/${i.book_id}`} className="line-clamp-2 font-medium">
+                <Link to={`/book/${i.book_id}`} className="font-book line-clamp-2 font-semibold leading-snug">
                   {i.book.title}
                 </Link>
                 <p className="truncate text-sm text-stone-500">{i.book.authors.join(', ')}</p>

@@ -17,13 +17,13 @@ function RecCard({ rec, onShelf }: { rec: Rec; onShelf: boolean }) {
   const setShelf = useSetShelf()
   const dismiss = useDismiss()
   return (
-    <li className="flex gap-3 rounded-2xl bg-white p-3 shadow-sm" data-testid="rec">
+    <li className="flex gap-3 rounded-2xl border border-stone-200 bg-white p-3" data-testid="rec">
       <Link to={`/book/${rec.book_id}`} className="shrink-0">
         <BookCover book={rec.book} className="w-16" />
       </Link>
       <div className="min-w-0 flex-1">
         <div className="flex items-start justify-between gap-2">
-          <Link to={`/book/${rec.book_id}`} className="line-clamp-2 font-medium leading-tight">
+          <Link to={`/book/${rec.book_id}`} className="font-book line-clamp-2 font-semibold leading-tight">
             {rec.book.title}
           </Link>
           <span className="shrink-0 text-sm font-bold text-brand-600" aria-label={`${rec.fit}% fit`}>
@@ -142,7 +142,7 @@ export function ForYou() {
           ))}
         </div>
       ) : items.length === 0 ? (
-        <p className="rounded-2xl bg-white p-6 text-center text-stone-600 shadow-sm">
+        <p className="rounded-2xl border border-stone-200 bg-white p-6 text-center text-stone-600">
           {tab === 'up_next' ? (
             <>Nothing on Want to read yet. Add books from Discover.</>
           ) : (

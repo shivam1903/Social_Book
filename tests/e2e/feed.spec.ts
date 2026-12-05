@@ -34,7 +34,8 @@ test('follow a reader, see their new log on top, kudos persists, profile page', 
     await page.goto('/')
     const first = page.getByTestId('post').first()
     await expect(first).toContainText('Bee Reader')
-    await expect(first).toContainText('read 33 pages of')
+    await expect(first).toContainText('had a reading session')
+    await expect(first.getByText('Pages').locator('..')).toContainText('33')
 
     await first.getByRole('button', { name: 'Kudos (0)' }).click()
     await expect(first.getByRole('button', { name: 'Kudos (1)' })).toHaveAttribute('aria-pressed', 'true')
@@ -55,7 +56,7 @@ test('follow a reader, see their new log on top, kudos persists, profile page', 
     await page.goto(`/u/${bName}`)
     await expect(page.getByRole('heading', { name: 'Bee Reader' })).toBeVisible()
     await expect(page.getByText('Pages this month').locator('..')).toContainText('33')
-    await expect(page.getByTestId('post').first()).toContainText('read 33 pages')
+    await expect(page.getByTestId('post').first().getByText('Pages').locator('..')).toContainText('33')
   } finally {
     await admin!.auth.admin.deleteUser(meId)
     await admin!.auth.admin.deleteUser(bId)

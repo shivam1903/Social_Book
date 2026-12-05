@@ -36,7 +36,7 @@ function BookStrip({ books, loading, label }: { books: ShelfBook[]; loading: boo
         <li key={b.id} className="w-24 shrink-0 snap-start">
           <Link to={`/book/${b.id}`} className="flex flex-col gap-1">
             <BookCover book={b} className="w-24" />
-            <span className="line-clamp-2 text-xs font-medium leading-tight">{b.title}</span>
+            <span className="font-book line-clamp-2 text-xs font-semibold leading-tight">{b.title}</span>
             <span className="truncate text-[11px] text-stone-500">{b.note ?? b.authors[0]}</span>
           </Link>
         </li>
@@ -101,7 +101,7 @@ export function Discover({ compact = false }: { compact?: boolean }) {
       )}
       {(readers.data?.length ?? 0) > 0 && (
         <Section icon={<Users className="size-5 text-brand-600" aria-hidden />} title="Readers to follow">
-          <ul className="divide-y divide-stone-200 rounded-2xl bg-white px-4 shadow-sm">
+          <ul className="divide-y divide-stone-200 rounded-2xl border border-stone-200 bg-white px-4">
             {readers.data!.map((p) => (
               <li key={p.id} className="flex items-center gap-3 py-2">
                 <Link to={`/u/${p.username}`} className="flex min-w-0 flex-1 items-center gap-3">

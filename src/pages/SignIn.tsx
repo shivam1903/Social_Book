@@ -1,6 +1,6 @@
-import { BookOpen } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
+import { ShelfArt } from '@/components/ShelfArt'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { isSupabaseConfigured, supabase } from '@/lib/supabase'
@@ -49,9 +49,11 @@ export function SignIn() {
   return (
     <div className="mx-auto flex min-h-full max-w-sm flex-col justify-center gap-6 px-6 py-10">
       <div className="text-center">
-        <BookOpen className="mx-auto size-12 text-brand-600" aria-hidden />
-        <h1 className="mt-3 text-3xl font-bold">Social Book</h1>
-        <p className="mt-1 text-stone-600">Track your reading with friends.</p>
+        <ShelfArt />
+        <h1 className="mt-6 text-4xl font-semibold text-brand-700">Social Book</h1>
+        <p className="mx-auto mt-2 max-w-64 text-stone-600">
+          Log what you read, see what friends are reading, and find your next book.
+        </p>
       </div>
 
       {!isSupabaseConfigured ? (
