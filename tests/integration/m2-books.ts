@@ -53,7 +53,12 @@ try {
   const total = await admin.from('books').select('id', { count: 'exact', head: true })
   const missing = await admin.from('books').select('id', { count: 'exact', head: true }).is('embedding', null)
   check('catalogue has 1,500+ books', (total.count ?? 0) >= 1500, `${total.count}`)
-  check('every book has an embedding', missing.count === 0, `missing=${missing.count}`)
+  // Bulk adds embed lazily (discover fills a few per feed visit; seed-catalog --embed-only backfills).
+  check(
+    'nearly every book has an embedding',
+    (missing.count ?? 0) <= Math.max(50, (total.count ?? 0) * 0.1),
+    `missing=${missing.count}`,
+  )
 } finally {
   await deleteTestUsers([a, b])
   done()

@@ -2,7 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { useAuth } from '@/features/auth/AuthProvider'
 import { requestRecsRefresh } from '@/features/recs/api'
 import { supabase } from '@/lib/supabase'
-import type { Book, BookSource, ShelfItem, ShelfStatus, UserBook } from '@/types/app'
+import type { Book, BookSource, ReadPrecision, ShelfItem, ShelfStatus, UserBook } from '@/types/app'
 
 export const BOOK_COLUMNS =
   'id,ol_work_key,title,authors,description,subjects,cover_url,page_count,first_published,isbn13,details_fetched_at'
@@ -100,6 +100,10 @@ export type ShelfPatch = {
   rating?: number | null
   source?: BookSource
   favourite?: boolean
+  review?: string | null
+  read_precision?: ReadPrecision | null
+  started_at?: string | null
+  finished_at?: string | null
 }
 
 export function useSetShelf() {

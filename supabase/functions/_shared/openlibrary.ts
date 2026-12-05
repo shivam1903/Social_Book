@@ -1,14 +1,15 @@
 const UA = Deno.env.get('OPENLIBRARY_USER_AGENT') ?? 'SocialBook/0.1'
-let last = 0
+let next = 0
 
-/** Open Library asks for <= ~1 req/s anonymous, 3/s identified. Space calls out. */
-async function olFetch(url: string): Promise<Response> {
-  const wait = Math.max(0, last + 350 - Date.now())
-  if (wait) await new Promise((r) => setTimeout(r, wait))
-  last = Date.now()
+/** Open Library asks for <= ~1 req/s anonymous, 3/s identified. Each call books the next slot, so
+ *  parallel callers are spaced out too. */
+async function olFetch(url: string, timeoutMs = 9000): Promise<Response> {
+  const slot = Math.max(Date.now(), next)
+  next = slot + 350
+  if (slot > Date.now()) await new Promise((r) => setTimeout(r, slot - Date.now()))
   return fetch(url, {
     headers: { 'User-Agent': UA, Accept: 'application/json' },
-    signal: AbortSignal.timeout(9000),
+    signal: AbortSignal.timeout(timeoutMs),
   })
 }
 
@@ -62,6 +63,19 @@ const FIELDS =
 export async function searchOpenLibrary(q: string, limit = 12): Promise<CatalogBook[]> {
   const url = `https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&limit=${limit}&fields=${FIELDS}`
   const res = await olFetch(url)
+  if (!res.ok) throw new Error(`Open Library search ${res.status}`)
+  const body = (await res.json()) as { docs: SearchDoc[] }
+  return body.docs.filter((d) => d.key && d.title).map(fromSearchDoc)
+}
+
+/** A wide, light search (no subjects) for matching many titles at once, e.g. a whole series. */
+export async function searchPool(q: string, limit = 100): Promise<CatalogBook[]> {
+  const fields =
+    'key,title,author_name,cover_i,isbn,number_of_pages_median,first_publish_year,edition_count,readinglog_count'
+  const res = await olFetch(
+    `https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&limit=${limit}&fields=${fields}`,
+    20_000,
+  )
   if (!res.ok) throw new Error(`Open Library search ${res.status}`)
   const body = (await res.json()) as { docs: SearchDoc[] }
   return body.docs.filter((d) => d.key && d.title).map(fromSearchDoc)

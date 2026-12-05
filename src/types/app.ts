@@ -28,7 +28,7 @@ export type Book = {
 }
 
 export type ShelfStatus = 'want' | 'reading' | 'read'
-export type BookSource = 'self' | 'onboarding' | 'friend' | 'video' | 'for_you'
+export type BookSource = 'self' | 'onboarding' | 'friend' | 'video' | 'for_you' | 'photo' | 'series'
 
 export type UserBook = {
   user_id: string
@@ -40,7 +40,11 @@ export type UserBook = {
   added_at: string
   started_at: string | null
   finished_at: string | null
+  read_precision: ReadPrecision | null
+  review: string | null
 }
+
+export type ReadPrecision = 'day' | 'month' | 'range' | 'unknown'
 
 export type ShelfItem = UserBook & { book: Book }
 

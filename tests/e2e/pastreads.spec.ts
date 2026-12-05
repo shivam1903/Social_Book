@@ -1,0 +1,72 @@
+import { expect, test } from '@playwright/test'
+import { admin, markOnboarded, signInNewUser } from './fixtures.ts'
+
+test.skip(!admin, 'SUPABASE_URL / SUPABASE_SECRET_KEY not set')
+
+test('add a whole series as read in a month, then review one', async ({ page, baseURL }) => {
+  const me = await signInNewUser(page, baseURL!)
+  await markOnboarded(me)
+  await page.goto('/shelves')
+  await page.getByRole('link', { name: 'Add past reads' }).click()
+  await page.getByRole('tab', { name: 'Series' }).click()
+  await page.getByRole('button', { name: 'Harry Potter' }).click()
+  await expect(page.getByRole('heading', { name: 'Harry Potter' })).toBeVisible({ timeout: 90_000 })
+  await expect(page.getByText('7 books picked')).toBeVisible()
+  // Haven't read the last one yet.
+  await page.getByRole('checkbox', { name: /Deathly Hallows/ }).uncheck()
+  await expect(page.getByText('6 books picked')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Next' }).click()
+  const sheet = page.getByRole('dialog', { name: 'Add to your shelves' })
+  await sheet.getByRole('radio', { name: 'A month' }).click()
+  await sheet.getByLabel('Month').selectOption('03')
+  await sheet.getByLabel('Year').selectOption('2019')
+  await sheet.getByRole('button', { name: 'Add to Read' }).click()
+  await expect(page.getByText('Added 6 books.')).toBeVisible()
+
+  const { data: rows } = await admin!
+    .from('user_books')
+    .select('status,read_precision,started_at,finished_at,source')
+    .eq('user_id', me)
+  expect(rows).toHaveLength(6)
+  for (const r of rows!) {
+    expect(r).toMatchObject({ status: 'read', read_precision: 'month', source: 'series' })
+    expect(r.started_at!.slice(0, 10)).toBe('2019-03-01')
+    expect(r.finished_at!.slice(0, 10)).toBe('2019-03-31')
+  }
+
+  await page.getByRole('link', { name: 'Review' }).first().click()
+  await page.getByLabel(/Your review/).fill('Loved the train to Hogwarts.')
+  await page.getByRole('button', { name: 'Save review' }).click()
+  await expect(page.getByRole('button', { name: 'Saved' })).toBeVisible()
+  await expect(page.getByText('Read Mar 2019')).toBeVisible()
+  await page.getByRole('button', { name: 'Share to feed' }).click()
+  await expect(page.getByRole('button', { name: 'Shared' })).toBeVisible()
+  await page.goto('/')
+  await expect(page.getByTestId('post').first()).toContainText('Loved the train to Hogwarts.')
+
+  await page.goto('/shelves?tab=read')
+  await expect(page.getByText('Read Mar 2019').first()).toBeVisible()
+})
+
+test('read books from a shelf photo', async ({ page, baseURL }) => {
+  const me = await signInNewUser(page, baseURL!)
+  await markOnboarded(me)
+  await page.goto('/add-past')
+  await page.getByLabel('Book photos').setInputFiles('tests/e2e/assets/shelf-spines.jpg')
+  await expect(page.getByText(/Found \d+ books/)).toBeVisible({ timeout: 90_000 })
+  await expect(page.getByRole('checkbox', { name: /Kite Runner/ })).toBeChecked()
+  await expect(page.getByRole('checkbox', { name: /Pride and Prejudice/ })).toBeChecked()
+  await page.getByRole('button', { name: 'Next' }).click()
+  const sheet = page.getByRole('dialog', { name: 'Add to your shelves' })
+  await sheet.getByRole('radio', { name: 'Dates' }).click()
+  await sheet.getByLabel('Finished').fill('2024-01-10')
+  await sheet.getByLabel('Started').fill('2024-02-01')
+  await expect(sheet.getByRole('alert')).toContainText('after')
+  await sheet.getByLabel('Started').fill('2023-12-01')
+  await sheet.getByRole('button', { name: 'Add to Read' }).click()
+  await expect(page.getByText(/Added \d+ books\./)).toBeVisible()
+  const { data: rows } = await admin!.from('user_books').select('read_precision,source').eq('user_id', me)
+  expect(rows!.length).toBeGreaterThanOrEqual(8)
+  expect(rows!.every((r) => r.read_precision === 'range' && r.source === 'photo')).toBe(true)
+})

@@ -1,6 +1,7 @@
 // Finds books mentioned in a YouTube Short, a screenshot, or pasted text,
 // matches them to the catalogue and scores fit against the user's taste.
-// POST {youtubeUrl, deep?} | {imageBase64, mimeType, ocrHint?} | {text}
+// POST {youtubeUrl, deep?} | {imageBase64, mimeType, ocrHint?, mode?: 'shelf'} | {text}
+// mode 'shelf' reads a photo of the user's own books (covers or spines) to add past reads.
 import { BOOK_COLUMNS, upsertBooks } from '../_shared/catalog.ts'
 import { corsHeaders, json } from '../_shared/cors.ts'
 import { serviceClient, userClient } from '../_shared/db.ts'
@@ -31,6 +32,13 @@ const INSTRUCTIONS =
   '(guess the well-known author only if you are confident), and a confidence from 0 to 1. ' +
   'Skip the creator, channel names, songs, films and anything that is not a book. Return [] if there are none.'
 
+const SHELF_INSTRUCTIONS =
+  'This photo shows physical books: covers facing the camera, spines on a shelf or in a stack, or a mix. ' +
+  'Spine text is often vertical or upside down: read it in any orientation. List every distinct book you can ' +
+  'identify, using the title as printed and the author if printed (or if you are sure who wrote it). For a ' +
+  "volume in a series give that volume's own title, not only the series name. Give a confidence from 0 to 1, " +
+  'and leave out spines you cannot read. Return [] if there are no books.'
+
 const parseVec = (v: string | null) => (v ? (JSON.parse(v) as number[]) : null)
 
 function authorMatches(guess: string | undefined, authors: string[]): boolean {
@@ -58,7 +66,14 @@ Deno.serve(async (req) => {
   }
   if (!geminiConfigured()) return json({ error: 'Import is not set up yet (missing Gemini key).' }, 503)
 
-  const kind = body.youtubeUrl ? 'youtube' : body.imageBase64 ? 'screenshot' : 'caption'
+  const kind = body.youtubeUrl
+    ? 'youtube'
+    : body.imageBase64
+      ? body.mode === 'shelf'
+        ? 'shelf'
+        : 'screenshot'
+      : 'caption'
+  const maxItems = kind === 'shelf' ? 40 : 12
   const { data: imp, error: impErr } = await db
     .from('imports')
     .insert({ user_id: uid, kind, url: body.youtubeUrl ?? null, raw_text: body.text?.slice(0, 5000) ?? null })
@@ -88,6 +103,16 @@ Deno.serve(async (req) => {
           90_000,
         )
       }
+    } else if (kind === 'shelf') {
+      found = await geminiJson<Found[]>(
+        [
+          { inline_data: { mime_type: body.mimeType ?? 'image/jpeg', data: body.imageBase64 } },
+          { text: SHELF_INSTRUCTIONS },
+        ],
+        SCHEMA,
+        60_000,
+      )
+      if (!found.length) note = 'No books found. Try a closer, brighter photo with the titles readable.'
     } else if (kind === 'screenshot') {
       const parts = [
         { inline_data: { mime_type: body.mimeType ?? 'image/jpeg', data: body.imageBase64 } },
@@ -106,7 +131,7 @@ Deno.serve(async (req) => {
       found = await geminiJson<Found[]>([{ text: `${INSTRUCTIONS}\n\n${text}` }], SCHEMA)
     }
 
-    // De-duplicate guesses, keep the most confident 12.
+    // De-duplicate guesses, keep the most confident ones.
     const seen = new Set<string>()
     found = found
       .filter((f) => f.title?.trim())
@@ -117,13 +142,13 @@ Deno.serve(async (req) => {
         seen.add(k)
         return true
       })
-      .slice(0, 12)
+      .slice(0, maxItems)
 
     const { data: profile } = await db.from('profiles').select('taste_vector').eq('id', uid).single()
     const taste = parseVec(profile?.taste_vector ?? null)
 
-    const items = []
-    for (const f of found) {
+    // Match guesses to books, a few at a time (Open Library is slow; shelf photos can hold dozens).
+    const match = async (f: Found) => {
       let book: Record<string, unknown> | null = null
       const { data: local } = await db
         .rpc('search_books', { p_query: f.title, p_limit: 5 })
@@ -135,10 +160,14 @@ Deno.serve(async (req) => {
         ) ?? null
       if (!book) {
         try {
-          const remote = await searchByTitleAuthor(f.title, f.author, 3)
-          const pick = remote.find((r) => authorMatches(f.author, r.authors)) ?? remote[0]
+          const remote = await searchByTitleAuthor(f.title, f.author, 5)
+          const byAuthor = remote.filter((r) => authorMatches(f.author, r.authors))
+          // Prefer the exact title (not "... Graphic Novel" or a study guide), then the first hit.
+          const pick =
+            byAuthor.find((r) => titleKey(r.title) === titleKey(f.title)) ?? byAuthor[0] ?? remote[0]
           if (pick) {
-            const [saved] = await upsertBooks(db, [pick])
+            // Past reads from a photo don't need a fit score, so skip embedding (CPU budget).
+            const [saved] = await upsertBooks(db, [pick], kind === 'shelf' ? 0 : 1)
             if (saved) {
               const { data } = await db
                 .from('books')
@@ -154,19 +183,27 @@ Deno.serve(async (req) => {
       }
       const emb = parseVec((book?.embedding as string) ?? null)
       const fit = taste && emb ? fitPercent(cosine(taste, emb)) : null
-      items.push({
+      return {
         import_id: imp.id,
         title_guess: f.title.slice(0, 300),
         author_guess: f.author?.slice(0, 200) ?? null,
         confidence: f.confidence ?? null,
         book_id: (book?.id as string) ?? null,
         fit_score: fit,
-      })
+      }
     }
-    const { data: saved, error } = items.length
+    const items = []
+    for (let i = 0; i < found.length; i += 4)
+      items.push(...(await Promise.all(found.slice(i, i + 4).map(match))))
+    // The same book can come back for two guesses (e.g. a cover and a spine).
+    const seenBook = new Set<string>()
+    const unique = items.filter(
+      (it) => !it.book_id || (!seenBook.has(it.book_id) && seenBook.add(it.book_id)),
+    )
+    const { data: saved, error } = unique.length
       ? await db
           .from('import_items')
-          .insert(items)
+          .insert(unique)
           .select('*, book:books(' + BOOK_COLUMNS + ')')
       : { data: [], error: null }
     if (error) throw error

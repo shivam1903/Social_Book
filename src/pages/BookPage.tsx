@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { useBook, useRemoveFromShelf, useSetShelf, useShelfEntry } from '@/features/books/api'
 import { BookCover } from '@/features/books/BookCover'
 import { ShelfButtons } from '@/features/books/ShelfButtons'
+import { ReadDates, ReviewBox } from '@/features/books/MyReading'
 import { StarRating } from '@/features/books/StarRating'
 import { RecommendSheet } from '@/features/friends/RecommendSheet'
 import { useBookOrigin } from '@/features/imports/api'
@@ -24,6 +25,8 @@ export function BookPage() {
 
   if (isPending) return <p className="text-stone-500">Loading…</p>
   if (error || !book) return <p>Book not found.</p>
+  // Open Library subjects include catalogue codes like "nyt:series_books=…"; show only readable ones.
+  const tags = book.subjects.filter((t) => !/[:=_]/.test(t)).slice(0, 10)
 
   return (
     <article className="flex flex-col gap-5">
@@ -85,6 +88,8 @@ export function BookPage() {
           </Button>
         </div>
       )}
+      {entry?.status === 'read' && <ReadDates entry={entry} />}
+      {entry && entry.status !== 'want' && <ReviewBox entry={entry} />}
 
       <Button variant="outline" onClick={() => setRecOpen(true)}>
         <Send className="size-4" aria-hidden /> Recommend to a friend
@@ -112,9 +117,9 @@ export function BookPage() {
           {book.details_fetched_at ? 'No description available.' : 'Loading description…'}
         </p>
       )}
-      {book.subjects.length > 0 && (
+      {tags.length > 0 && (
         <ul className="flex flex-wrap gap-1.5">
-          {book.subjects.slice(0, 10).map((s) => (
+          {tags.map((s) => (
             <li key={s} className="rounded-full bg-stone-100 px-2 py-0.5 text-xs text-stone-600">
               {s}
             </li>

@@ -1,30 +1,42 @@
-import { Search } from 'lucide-react'
+import { BookPlus, Search } from 'lucide-react'
 import { useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { countByStatus, useSetShelf, useShelf } from '@/features/books/api'
 import { BookCover } from '@/features/books/BookCover'
 import { SHELF_LABELS } from '@/features/books/ShelfButtons'
+import { readWhenLabel } from '@/features/books/readWhen'
 import { StarRating } from '@/features/books/StarRating'
 import { useReceivedRecs } from '@/features/friends/recs'
 import { cn } from '@/lib/utils'
 import type { ShelfStatus } from '@/types/app'
 
 export function Shelves() {
-  const [tab, setTab] = useState<ShelfStatus>('reading')
+  const [params] = useSearchParams()
+  const initial = params.get('tab')
+  const [tab, setTab] = useState<ShelfStatus>(
+    initial === 'want' || initial === 'read' || initial === 'reading' ? initial : 'reading',
+  )
   const { data = [], isPending } = useShelf()
   const setShelf = useSetShelf()
   const { data: recs = [] } = useReceivedRecs()
   const recByBook = new Map(recs.map((r) => [r.book_id, r]))
   const counts = countByStatus(data)
   const items = data.filter((i) => i.status === tab)
+  // Read shelf is your reading history: most recently finished first, undated ones last.
+  if (tab === 'read') items.sort((a, b) => (b.finished_at ?? '').localeCompare(a.finished_at ?? ''))
 
   return (
     <section className="flex flex-col gap-4">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold">Shelves</h1>
-        <Link to="/search" className="flex items-center gap-1 text-sm font-medium text-brand-600">
-          <Search className="size-4" aria-hidden /> Add a book
-        </Link>
+        <div className="flex items-center gap-3">
+          <Link to="/add-past" className="flex items-center gap-1 text-sm font-medium text-brand-600">
+            <BookPlus className="size-4" aria-hidden /> Add past reads
+          </Link>
+          <Link to="/search" aria-label="Add a book" className="text-brand-600">
+            <Search className="size-5" aria-hidden />
+          </Link>
+        </div>
       </div>
       <div role="tablist" className="grid grid-cols-3 rounded-full bg-stone-100 p-1 text-sm">
         {(['want', 'reading', 'read'] as ShelfStatus[]).map((s) => (
@@ -44,9 +56,15 @@ export function Shelves() {
       ) : items.length === 0 ? (
         <p className="py-8 text-center text-stone-500">
           Nothing here yet.{' '}
-          <Link to="/search" className="text-brand-600">
-            Find a book
-          </Link>
+          {tab === 'read' ? (
+            <Link to="/add-past" className="text-brand-600">
+              Add books you’ve read
+            </Link>
+          ) : (
+            <Link to="/search" className="text-brand-600">
+              Find a book
+            </Link>
+          )}
         </p>
       ) : (
         <ul className="flex flex-col gap-3">
@@ -60,6 +78,9 @@ export function Shelves() {
                   {i.book.title}
                 </Link>
                 <p className="truncate text-sm text-stone-500">{i.book.authors.join(', ')}</p>
+                {tab === 'read' && readWhenLabel(i) && (
+                  <p className="text-xs text-stone-500">{readWhenLabel(i)}</p>
+                )}
                 {recByBook.get(i.book_id) && (
                   <p className="mt-1 text-xs">
                     <span className="rounded-full bg-brand-50 px-2 py-0.5 font-medium text-brand-700">

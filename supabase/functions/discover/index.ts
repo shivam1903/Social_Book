@@ -5,6 +5,7 @@ import type { SupabaseClient } from 'npm:@supabase/supabase-js@2'
 import { BOOK_COLUMNS, upsertBooks } from '../_shared/catalog.ts'
 import { corsHeaders, json } from '../_shared/cors.ts'
 import { serviceClient } from '../_shared/db.ts'
+import { bookText, embed, toPgVector } from '../_shared/embed.ts'
 import { newReleasesOpenLibrary, trendingOpenLibrary, type CatalogBook } from '../_shared/openlibrary.ts'
 
 const MAX_AGE_MS = 12 * 60 * 60 * 1000
@@ -16,8 +17,24 @@ Deno.serve(async (req) => {
     list(db, 'trending', () => trendingOpenLibrary(16)),
     list(db, 'new', () => newReleasesOpenLibrary(16)),
   ])
+  // Books added in bulk (search, photos, series) skip embedding to stay fast. Feed visits
+  // fill in a few at a time after the response is sent.
+  EdgeRuntime.waitUntil(embedSome(db, 3))
   return json({ trending, fresh })
 })
+
+async function embedSome(db: SupabaseClient, n: number) {
+  const { data } = await db
+    .from('books')
+    .select('id,title,authors,subjects,description')
+    .is('embedding', null)
+    .limit(n)
+  for (const b of data ?? [])
+    await db
+      .from('books')
+      .update({ embedding: toPgVector(await embed(bookText(b))) })
+      .eq('id', b.id)
+}
 
 async function list(db: SupabaseClient, key: string, load: () => Promise<CatalogBook[]>) {
   const { data: cached } = await db.from('discover_lists').select('*').eq('key', key).maybeSingle()

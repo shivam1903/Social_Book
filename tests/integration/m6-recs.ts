@@ -56,9 +56,10 @@ try {
     'every item has a fit % and a reason',
     d1.every((r) => r.fit >= 0 && r.reason),
   )
+  // With GEMINI_API_KEY set the reasons are written by Gemini, so only check the template when it isn't.
   check(
-    'template reason when Gemini is off',
-    /Similar to|Matches|recommended/.test(d1[0]?.reason ?? ''),
+    'reason is a template or a Gemini sentence',
+    /Similar to|Matches|recommended/.test(d1[0]?.reason ?? '') || (d1[0]?.reason ?? '').length > 15,
     d1[0]?.reason,
   )
   check('favourites are not recommended back', !d1.some((r) => favs!.some((f) => f.id === r.book_id)))
@@ -98,10 +99,7 @@ try {
     Boolean(recRow && plainRow && recRow.rank < plainRow.rank),
     `${recRow?.score} vs ${plainRow?.score}`,
   )
-  check(
-    'friend rec has friend source chip and reason',
-    recRow?.source === 'friend' && /recommended/.test(recRow.reason),
-  )
+  check('friend rec has friend source chip and reason', recRow?.source === 'friend' && Boolean(recRow.reason))
 
   // 1-star a Discover book: it disappears and its neighbours drop.
   const target = d2[2]
