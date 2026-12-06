@@ -12,8 +12,11 @@ export function dedupeKey(title: string, authors: string[] | null | undefined): 
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .trim()
   if (!t) return null
+  // "Paulo Coelho (Author)" is Coelho: drop any bracketed role first.
   const surname = (authors?.[0] ?? '')
     .toLowerCase()
+    .replace(/\s*[([].*$/, '')
+    .trim()
     .replace(/^.*\s/, '')
     .replace(/[^\p{L}\p{N}]+/gu, '')
   return `${t}|${surname}`

@@ -42,3 +42,11 @@ describe('dedupeBooks', () => {
     expect(dedupeBooks(books).map((b) => b.id)).toEqual([1, 4])
   })
 })
+
+describe('dedupeKey author roles', () => {
+  it('ignores a bracketed role after the name', () => {
+    expect(dedupeKey('The Alchemist', ['Paulo Coelho (Author)'])).toBe(
+      dedupeKey('The Alchemist', ['Paulo Coelho']),
+    )
+  })
+})
