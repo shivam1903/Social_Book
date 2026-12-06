@@ -1,4 +1,4 @@
-import { BookPlus, ChevronRight, Send, SlidersHorizontal, UserPlus } from 'lucide-react'
+import { BookPlus, ChevronRight, Gift, Send, SlidersHorizontal, UserPlus } from 'lucide-react'
 import { Link } from 'react-router'
 import { Avatar } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
@@ -85,6 +85,7 @@ export function Profile() {
         {[
           { to: '/profile/taste', icon: SlidersHorizontal, label: 'Edit taste' },
           { to: '/add-past', icon: BookPlus, label: 'Add books you’ve read' },
+          { to: '/for-you?tab=friends', icon: Gift, label: 'Recommended by friends' },
           { to: '/profile/sent', icon: Send, label: 'Sent recommendations' },
           { to: '/people', icon: UserPlus, label: 'Find friends' },
         ].map(({ to, icon: Icon, label }) => (

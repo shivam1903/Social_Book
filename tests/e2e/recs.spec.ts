@@ -42,6 +42,19 @@ test('recommend a book to a mutual friend: shelf chip, badge, sender status', as
     await expect(pageB.getByText('from Ana')).toBeVisible()
     await expect(pageB.getByText('“trust me on this one”')).toBeVisible()
 
+    // Ben: For you > Friends lists it with Ana's note; opening it clears the bell.
+    await pageB.goto('/for-you')
+    await pageB.getByRole('tab', { name: /Friends/ }).click()
+    const rec = pageB.getByTestId('received-rec')
+    await expect(rec).toHaveCount(1)
+    await expect(rec).toContainText('Ana')
+    await expect(rec).toContainText(book!.title)
+    await expect(rec).toContainText('trust me on this one')
+    await expect(rec).toContainText('On Want to read')
+    await expect(pageB.getByRole('link', { name: 'Notifications' })).toBeVisible()
+    await pageB.goto('/shelves')
+    await pageB.getByRole('tab', { name: /Want to read/ }).click()
+
     // Ben starts reading it; Ana's sent list updates.
     await pageB.getByRole('link', { name: book!.title }).first().click()
     const saved = pageB.waitForResponse(
