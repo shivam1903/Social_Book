@@ -47,6 +47,16 @@ test('add a whole series as read in a month, then review one', async ({ page, ba
 
   await page.goto('/shelves?tab=read')
   await expect(page.getByText('Read Mar 2019').first()).toBeVisible()
+
+  // The same series again: the six already read are marked and can't be picked; only the last
+  // one is ticked.
+  await page.goto('/add-past')
+  await page.getByRole('tab', { name: 'Series' }).click()
+  await page.getByRole('button', { name: 'Harry Potter' }).click()
+  await expect(page.getByTestId('already-shelved')).toHaveCount(6, { timeout: 90_000 })
+  await expect(page.getByTestId('already-shelved').first()).toContainText('Already on your Read shelf')
+  await expect(page.getByText('1 book picked')).toBeVisible()
+  await expect(page.getByRole('checkbox')).toHaveCount(1)
 })
 
 test('read books from a shelf photo', async ({ page, baseURL }) => {

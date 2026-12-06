@@ -3,6 +3,7 @@ import { RANKING } from '../../supabase/functions/_shared/ranking-config.ts'
 import {
   cosine,
   dedupeEditions,
+  sameBookTitle,
   fitPercent,
   rankWithAuthorCap,
   scoreCandidate,
@@ -111,5 +112,18 @@ describe('duplicate editions', () => {
       { title: 'Through the Looking-Glass', authors: ['Lewis Carroll'] },
     ])
     expect(out).toHaveLength(2)
+  })
+})
+
+describe('sameBookTitle', () => {
+  it('matches catalogue variants of one title', () => {
+    expect(sameBookTitle('Raavan', 'Raavana: Enemy of Aryavarta')).toBe(true)
+    expect(sameBookTitle('Ram - Scion of Ikshvaku', 'Scion of Ikshvaku')).toBe(true)
+    expect(sameBookTitle('Sita: Warrior of Mithila', 'Sita')).toBe(true)
+  })
+  it('keeps different books apart', () => {
+    expect(sameBookTitle('Dune', 'June')).toBe(false)
+    expect(sameBookTitle('War of Lanka', 'War of the Worlds')).toBe(false)
+    expect(sameBookTitle('Book One', 'Book Two')).toBe(false)
   })
 })

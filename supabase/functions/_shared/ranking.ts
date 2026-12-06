@@ -147,6 +147,36 @@ export function titleKey(title: string): string {
     .trim()
 }
 
+function editDistance(a: string, b: string): number {
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j)
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i]
+    for (let j = 1; j <= b.length; j++)
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1))
+    prev = cur
+  }
+  return prev[b.length]
+}
+
+/**
+ * Two titles that name the same book, allowing for how catalogues differ: a subtitle or not
+ * ("Raavan" / "Raavana: Enemy of Aryavarta"), a series prefix ("Ram - Scion of Ikshvaku" /
+ * "Scion of Ikshvaku") and small spelling differences in transliterated names. Only use it
+ * together with an author check.
+ */
+export function sameBookTitle(a: string, b: string): boolean {
+  const ka = titleKey(a)
+  const kb = titleKey(b)
+  if (!ka || !kb) return false
+  if (ka === kb) return true
+  const [short, long] = ka.length <= kb.length ? [ka, kb] : [kb, ka]
+  // A series prefix: "ram scion of ikshvaku" ends with "scion of ikshvaku".
+  if (short.split(' ').length >= 2 && (long.endsWith(` ${short}`) || long.startsWith(`${short} `)))
+    return true
+  // Spelling: one or two letters apart in a name of 5+ letters (raavan / raavana).
+  return short.length >= 5 && editDistance(ka, kb) <= (short.length >= 10 ? 2 : 1)
+}
+
 /** Keep the first (best-scored) item for each title + first author. */
 export function dedupeEditions<T extends { title: string; authors: string[] }>(items: T[]): T[] {
   const seen = new Set<string>()

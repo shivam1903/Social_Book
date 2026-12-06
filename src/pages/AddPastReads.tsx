@@ -39,9 +39,15 @@ export function AddPastReads() {
   const [picked, setPicked] = useState<Map<string, { book: Book; source: BookSource }>>(new Map())
   const [sheet, setSheet] = useState(false)
   const [added, setAdded] = useState<{ books: Book[]; status: ShelfStatus } | null>(null)
+  const { data: shelf = [] } = useShelf()
+  const shelved = new Map(shelf.map((s) => [s.book_id, s.status]))
 
+  // Auto-ticks (a whole series, a shelf photo) skip books already on a shelf; Read ones can't be
+  // picked at all.
   const toggle = (book: Book, source: BookSource, on?: boolean) =>
     setPicked((prev) => {
+      if (on === true && shelved.has(book.id)) return prev
+      if (shelved.get(book.id) === 'read' && !prev.has(book.id)) return prev
       const next = new Map(prev)
       if (on ?? !next.has(book.id)) next.set(book.id, { book, source })
       else next.delete(book.id)
@@ -83,24 +89,30 @@ export function AddPastReads() {
 
       {/* Tabs stay mounted so results survive switching. */}
       <div hidden={tab !== 'photo'}>
-        <PhotoTab picked={picked} toggle={toggle} />
+        <PhotoTab picked={picked} toggle={toggle} shelved={shelved} />
       </div>
       <div hidden={tab !== 'series'}>
-        <SeriesTab picked={picked} toggle={toggle} />
+        <SeriesTab picked={picked} toggle={toggle} shelved={shelved} />
       </div>
       <div hidden={tab !== 'search'}>
         <BookSearch
-          renderAction={(b) => (
-            <Button
-              size="sm"
-              variant={picked.has(b.id) ? 'secondary' : 'outline'}
-              aria-pressed={picked.has(b.id)}
-              onClick={() => toggle(b, 'self')}
-            >
-              {picked.has(b.id) ? <Check className="size-4" aria-hidden /> : null}
-              {picked.has(b.id) ? 'Picked' : 'Pick'}
-            </Button>
-          )}
+          renderAction={(b) =>
+            shelved.get(b.id) === 'read' ? (
+              <span className="flex items-center gap-1 text-sm text-stone-500">
+                <Check className="size-4" aria-hidden /> On Read
+              </span>
+            ) : (
+              <Button
+                size="sm"
+                variant={picked.has(b.id) ? 'secondary' : 'outline'}
+                aria-pressed={picked.has(b.id)}
+                onClick={() => toggle(b, 'self')}
+              >
+                {picked.has(b.id) ? <Check className="size-4" aria-hidden /> : null}
+                {picked.has(b.id) ? 'Picked' : 'Pick'}
+              </Button>
+            )
+          }
         />
       </div>
 
@@ -131,8 +143,11 @@ export function AddPastReads() {
   )
 }
 
+type Shelved = Map<string, ShelfStatus>
+
 type TabProps = {
   picked: Map<string, unknown>
+  shelved: Shelved
   toggle: (book: Book, source: BookSource, on?: boolean) => void
 }
 
@@ -141,9 +156,11 @@ function RowList({
   picked,
   onToggle,
   numbered,
+  shelved,
 }: {
   rows: Row[]
   picked: Map<string, unknown>
+  shelved: Shelved
   onToggle: (book: Book) => void
   numbered?: boolean
 }) {
@@ -151,9 +168,22 @@ function RowList({
     <ul className="flex flex-col divide-y divide-stone-200">
       {rows.map((r) => {
         const on = r.book ? picked.has(r.book.id) : false
+        const status = r.book ? shelved.get(r.book.id) : undefined
         return (
           <li key={r.key}>
-            {r.book ? (
+            {r.book && status === 'read' ? (
+              <div className="flex items-center gap-3 py-2" data-testid="already-shelved">
+                <Check className="size-5 shrink-0 text-brand-600" aria-hidden />
+                <BookCover book={r.book} className="w-10 shrink-0 opacity-70" />
+                <span className="min-w-0 flex-1">
+                  <span className="font-book line-clamp-2 font-semibold leading-snug text-stone-600">
+                    {numbered && r.position ? `${r.position}. ` : ''}
+                    {r.book.title}
+                  </span>
+                  <span className="block text-sm text-brand-700">Already on your Read shelf</span>
+                </span>
+              </div>
+            ) : r.book ? (
               <label className="flex cursor-pointer items-center gap-3 py-2">
                 <input
                   type="checkbox"
@@ -167,7 +197,9 @@ function RowList({
                     {numbered && r.position ? `${r.position}. ` : ''}
                     {r.book.title}
                   </span>
-                  <span className="block truncate text-sm text-stone-500">{r.book.authors.join(', ')}</span>
+                  <span className="block truncate text-sm text-stone-500">
+                    {status ? `On your ${SHELF_LABELS[status]} shelf` : r.book.authors.join(', ')}
+                  </span>
                 </span>
               </label>
             ) : (
@@ -189,7 +221,7 @@ function RowList({
   )
 }
 
-function PhotoTab({ picked, toggle }: TabProps) {
+function PhotoTab({ picked, toggle, shelved }: TabProps) {
   const read = useShelfPhoto()
   const input = useRef<HTMLInputElement>(null)
   const [rows, setRows] = useState<Row[]>([])
@@ -255,14 +287,14 @@ function PhotoTab({ picked, toggle }: TabProps) {
             Found {rows.filter((r) => r.book).length}{' '}
             {rows.filter((r) => r.book).length === 1 ? 'book' : 'books'}. Untick any that aren’t yours.
           </p>
-          <RowList rows={rows} picked={picked} onToggle={(b) => toggle(b, 'photo')} />
+          <RowList rows={rows} picked={picked} shelved={shelved} onToggle={(b) => toggle(b, 'photo')} />
         </>
       )}
     </div>
   )
 }
 
-function SeriesTab({ picked, toggle }: TabProps) {
+function SeriesTab({ picked, toggle, shelved }: TabProps) {
   const lookup = useSeriesLookup()
   const [name, setName] = useState('')
   const [result, setResult] = useState<SeriesResult | null>(null)
@@ -277,7 +309,10 @@ function SeriesTab({ picked, toggle }: TabProps) {
   }
 
   const books = result?.books.filter((b) => b.book).map((b) => b.book!) ?? []
-  const allOn = books.length > 0 && books.every((b) => picked.has(b.id))
+  // Books already on a shelf aren't ticked by "Tick all".
+  const open = books.filter((b) => !shelved.has(b.id))
+  const already = books.filter((b) => shelved.get(b.id) === 'read').length
+  const allOn = open.length > 0 && open.every((b) => picked.has(b.id))
 
   return (
     <div className="flex flex-col gap-3">
@@ -335,12 +370,14 @@ function SeriesTab({ picked, toggle }: TabProps) {
                 {result.author ? `${result.author} · ` : ''}
                 {result.books.length} books
                 {books.length < result.books.length ? `, ${books.length} found` : ''}
+                {already ? `, ${already} already read` : ''}
               </p>
             </div>
             <Button
               size="sm"
               variant="ghost"
-              onClick={() => books.forEach((b) => toggle(b, 'series', !allOn))}
+              disabled={!open.length}
+              onClick={() => open.forEach((b) => toggle(b, 'series', !allOn))}
             >
               {allOn ? 'Untick all' : 'Tick all'}
             </Button>
@@ -356,6 +393,7 @@ function SeriesTab({ picked, toggle }: TabProps) {
               position: b.position,
             }))}
             picked={picked}
+            shelved={shelved}
             onToggle={(b) => toggle(b, 'series')}
           />
         </div>

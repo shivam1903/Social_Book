@@ -5,8 +5,13 @@ import { BOOK_COLUMNS, upsertBooks } from '../_shared/catalog.ts'
 import { corsHeaders, json } from '../_shared/cors.ts'
 import { serviceClient, userClient } from '../_shared/db.ts'
 import { geminiConfigured, geminiJson } from '../_shared/gemini.ts'
-import { searchByTitleAuthor, searchPool, type CatalogBook } from '../_shared/openlibrary.ts'
-import { titleKey } from '../_shared/ranking.ts'
+import {
+  googleBooksSearch,
+  searchByTitleAuthor,
+  searchPool,
+  type CatalogBook,
+} from '../_shared/openlibrary.ts'
+import { sameBookTitle } from '../_shared/ranking.ts'
 
 const MAX_BOOKS = 60
 
@@ -50,6 +55,67 @@ const keyOf = (s: string) =>
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, ' ')
     .trim()
+
+type Db = ReturnType<typeof serviceClient>
+type Row = { id: string; title: string; authors: string[] }
+
+/** Ways to look a volume up: the whole title, the name before a colon, and the subtitle. */
+function titleVariants(title: string): string[] {
+  const [main, ...rest] = title.split(':')
+  return [...new Set([title, main, rest.join(':')].map((t) => t.trim()).filter((t) => t.length >= 3))]
+}
+
+/**
+ * Our own catalogue first (70k popular books), allowing for spelling and subtitle differences;
+ * then Open Library; then Google Books when a key is set.
+ */
+async function findVolume(
+  db: Db,
+  title: string,
+  byPerson: (authors: string[]) => boolean,
+  author: string | undefined,
+): Promise<string | null> {
+  for (const q of titleVariants(title)) {
+    const { data } = await db.rpc('search_books', { p_query: q, p_limit: 8 }).select('id,title,authors')
+    const hit = ((data ?? []) as Row[]).find((r) => sameBookTitle(r.title, title) && byPerson(r.authors))
+    if (hit) return hit.id
+  }
+  // Spelling differences that text search misses: compare against every book by the author.
+  const surname = author?.trim().split(/\s+/).pop()
+  if (surname && surname.length >= 3) {
+    const { data } = await db.rpc('books_by_author', { p_name: surname, p_limit: 300 })
+    const hit = ((data ?? []) as Row[]).find((r) => sameBookTitle(r.title, title) && byPerson(r.authors))
+    if (hit) return hit.id
+  }
+  let pick: CatalogBook | undefined
+  try {
+    for (const q of titleVariants(title)) {
+      const remote = await searchByTitleAuthor(q, author, 5)
+      pick = remote.find((r) => sameBookTitle(r.title, title) && byPerson(r.authors))
+      if (pick) break
+    }
+  } catch (e) {
+    console.warn('open library lookup failed', title, e)
+  }
+  if (!pick) {
+    try {
+      const g = await googleBooksSearch(title, author)
+      pick = g.find((r) => sameBookTitle(r.title, title) && byPerson(r.authors))
+    } catch (e) {
+      console.warn('google books lookup failed', title, e)
+    }
+  }
+  if (!pick) return null
+  const [saved] = (await upsertBooks(db, [pick], 0)) as { id: string }[]
+  return saved?.id ?? null
+}
+
+const surnameMatch = (names: (string | null | undefined)[]) => {
+  const surnames = names
+    .filter((n): n is string => Boolean(n))
+    .map((n) => n.toLowerCase().split(/\s+/).pop()!)
+  return (authors: string[]) => authors.some((a) => surnames.some((s) => a.toLowerCase().includes(s)))
+}
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
@@ -124,29 +190,11 @@ Deno.serve(async (req) => {
           )
 
         const match = async (b: { position: number; title: string }) => {
-          const { data: local } = await db
-            .rpc('search_books', { p_query: b.title, p_limit: 5 })
-            .select('id,title,authors')
-          let hit = (local ?? []).find(
-            (r: { title: string; authors: string[] }) =>
-              titleKey(r.title) === titleKey(b.title) && byPerson(r.authors),
-          ) as { id: string } | undefined
-          let pick: CatalogBook | undefined = hit ? undefined : fromPool(b.title)
-          if (!hit && !pick) {
-            try {
-              const remote = await searchByTitleAuthor(b.title, listed.catalog_author || listed.author, 3)
-              pick = remote.find((r) => byPerson(r.authors))
-              if (!pick) {
-                // Credits vary; accept an exact title by one of the series' authors.
-                const loose = await searchByTitleAuthor(b.title, undefined, 5)
-                pick = loose.find((r) => titleKey(r.title) === titleKey(b.title) && byPerson(r.authors))
-              }
-            } catch (e) {
-              console.warn('lookup failed', b.title, e)
-            }
-          }
-          if (pick) [hit] = (await upsertBooks(db, [pick], 0)) as { id: string }[]
-          return { position: b.position, title: b.title, book_id: hit?.id ?? null }
+          const pooled = fromPool(b.title)
+          let id: string | null = null
+          if (pooled) [{ id }] = (await upsertBooks(db, [pooled], 0)) as { id: string }[]
+          id ??= await findVolume(db, b.title, byPerson, listed.catalog_author || listed.author)
+          return { position: b.position, title: b.title, book_id: id }
         }
         // An author credited on several title matches is a series author too (catalogues often
         // credit the real writer, not the pen name on the cover).
@@ -168,6 +216,19 @@ Deno.serve(async (req) => {
             .upsert([{ key: canonical, ...record }, ...(canonical === key ? [] : [{ key, ...record }])])
         cached = { key, ...record }
       }
+    }
+
+    // Volumes we couldn't match last time get another try (better matching, a new catalogue).
+    const cachedBooks = cached.books as { position: number; title: string; book_id: string | null }[]
+    const missing = cachedBooks.filter((b) => !b.book_id).slice(0, 6)
+    if (missing.length) {
+      const byPerson = surnameMatch([cached.author])
+      let changed = false
+      for (const b of missing) {
+        b.book_id = await findVolume(db, b.title, byPerson, cached.author ?? undefined)
+        changed ||= Boolean(b.book_id)
+      }
+      if (changed) await db.from('series_cache').update({ books: cachedBooks }).eq('name', cached.name)
     }
 
     const ids = (cached.books as { book_id: string | null }[]).map((b) => b.book_id).filter(Boolean)

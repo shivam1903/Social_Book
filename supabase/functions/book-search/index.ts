@@ -17,7 +17,10 @@ Deno.serve(async (req) => {
       if (error) return json({ error: 'not found' }, 404)
       if (book.details_fetched_at) return json({ book: pick(book) })
 
-      const work = await fetchWork(book.ol_work_key)
+      // Google Books records (gb:...) have no Open Library work to read.
+      const work = book.ol_work_key.startsWith('/works/')
+        ? await fetchWork(book.ol_work_key)
+        : { description: null, subjects: [] }
       let description = work.description
       let cover_url = book.cover_url
       let google_volume_id = book.google_volume_id

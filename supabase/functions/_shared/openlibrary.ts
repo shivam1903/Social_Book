@@ -123,6 +123,53 @@ export async function googleBooksFill(
   }
 }
 
+/**
+ * Google Books search as a last fallback when Open Library has no record. Needs GOOGLE_API_KEY
+ * (keyless requests have no quota). Records are keyed `gb:<volume id>` in ol_work_key.
+ */
+export async function googleBooksSearch(title: string, author?: string, limit = 5): Promise<CatalogBook[]> {
+  const key = Deno.env.get('GOOGLE_API_KEY')
+  if (!key) return []
+  const q = `intitle:${title}${author ? `+inauthor:${author}` : ''}`
+  const res = await fetch(
+    `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(q)}&maxResults=${limit}&printType=books&key=${key}`,
+    { signal: AbortSignal.timeout(9000) },
+  )
+  if (!res.ok) throw new Error(`Google Books ${res.status}`)
+  type Vol = {
+    id: string
+    volumeInfo?: {
+      title?: string
+      subtitle?: string
+      authors?: string[]
+      categories?: string[]
+      description?: string
+      pageCount?: number
+      publishedDate?: string
+      imageLinks?: { thumbnail?: string }
+      industryIdentifiers?: { type: string; identifier: string }[]
+    }
+  }
+  const body = (await res.json()) as { items?: Vol[] }
+  return (body.items ?? [])
+    .filter((v) => v.volumeInfo?.title && v.volumeInfo.authors?.length)
+    .map((v) => {
+      const i = v.volumeInfo!
+      return {
+        ol_work_key: `gb:${v.id}`,
+        title: i.subtitle && i.title!.length < 40 ? `${i.title}: ${i.subtitle}` : i.title!,
+        authors: i.authors!.slice(0, 4),
+        subjects: (i.categories ?? []).slice(0, 10),
+        cover_url: i.imageLinks?.thumbnail?.replace('http://', 'https://') ?? null,
+        isbn13: i.industryIdentifiers?.find((x) => x.type === 'ISBN_13')?.identifier ?? null,
+        page_count: i.pageCount ?? null,
+        first_published: Number(i.publishedDate?.slice(0, 4)) || null,
+        popularity: 0,
+        description: i.description ?? null,
+      }
+    })
+}
+
 /** Open Library's weekly trending works (what people are adding to reading logs). */
 export async function trendingOpenLibrary(limit = 20): Promise<CatalogBook[]> {
   const res = await olFetch(`https://openlibrary.org/trending/weekly.json?limit=${limit * 2}`)
