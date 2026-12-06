@@ -20,28 +20,42 @@ const db = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SECRET_K
 })
 const extract = await pipeline('feature-extraction', 'Supabase/gte-small', { dtype: 'fp32' })
 
+/** Network blips happen over a long run: try a few times, waiting longer each time. */
+async function retry<T>(fn: () => Promise<T>, tries = 6): Promise<T> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await fn()
+    } catch (e) {
+      if (attempt >= tries) throw e
+      console.warn(`\n${(e as Error).message ?? e}; retrying`)
+      await new Promise((r) => setTimeout(r, 3000 * attempt))
+    }
+  }
+}
+
 const t0 = Date.now()
 let done = 0
 while (done < max) {
-  const { data: rows, error } = await db
-    .from('books')
-    .select('id,title,authors,subjects,description')
-    .is('embedding', null)
-    .is('dup_of', null)
-    .eq('junk', false)
-    .order('popularity', { ascending: false })
-    .limit(batchSize)
-  if (error) throw error
+  const rows = await retry(async () => {
+    const { data, error } = await db
+      .from('books')
+      .select('id,title,authors,subjects,description')
+      .is('embedding', null)
+      .is('dup_of', null)
+      .eq('junk', false)
+      .order('popularity', { ascending: false })
+      .limit(batchSize)
+    if (error) throw error
+    return data
+  })
   if (!rows?.length) break
   const out = await extract(rows.map(bookText), { pooling: 'mean', normalize: true })
   const vecs = out.tolist() as number[][]
   const payload = rows.map((r, i) => ({ id: r.id, embedding: `[${vecs[i].join(',')}]` }))
-  for (let attempt = 1; ; attempt++) {
-    const { error: e } = await db.rpc('set_book_embeddings', { p_rows: payload })
-    if (!e) break
-    if (attempt >= 4) throw e
-    await new Promise((r) => setTimeout(r, 2000 * attempt))
-  }
+  await retry(async () => {
+    const { error } = await db.rpc('set_book_embeddings', { p_rows: payload })
+    if (error) throw error
+  })
   done += rows.length
   const rate = done / ((Date.now() - t0) / 1000)
   process.stdout.write(`\rembedded ${done} (${rate.toFixed(1)}/s)   `)
