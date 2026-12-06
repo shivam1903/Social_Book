@@ -90,7 +90,13 @@ export type FeedPost = {
   caption: string | null
   author: Pick<PublicProfile, 'id' | 'username' | 'display_name' | 'avatar_url'>
   book: Pick<Book, 'id' | 'title' | 'authors' | 'cover_url'> | null
-  log: { pages: number | null; minutes: number | null; note: string | null; log_date: string } | null
+  log: {
+    id?: string
+    pages: number | null
+    minutes: number | null
+    note: string | null
+    log_date: string
+  } | null
   quote: { text: string | null; image_path: string | null; page: number | null } | null
   kudos_count: number
   comment_count: number

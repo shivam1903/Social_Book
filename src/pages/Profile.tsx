@@ -5,7 +5,8 @@ import { Button } from '@/components/ui/button'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { useProfileStats } from '@/features/friends/api'
 import { StatGrid } from '@/features/friends/StatGrid'
-import { useMyStreak, useRecentLogs } from '@/features/logs/api'
+import { useMyLogs, useMyStreak, useRecentLogs } from '@/features/logs/api'
+import { LogList } from '@/features/logs/LogList'
 import { useShelf } from '@/features/books/api'
 import { Heatmap } from '@/features/logs/Heatmap'
 
@@ -15,6 +16,7 @@ export function Profile() {
   const { data: stats } = useProfileStats(session?.user.id)
   const { data: logs = [] } = useRecentLogs()
   const { data: shelf = [] } = useShelf()
+  const { data: mine } = useMyLogs(5)
   const name = profile?.display_name ?? profile?.username ?? 'You'
   const taste = [...(profile?.genres ?? []), ...(profile?.moods ?? [])]
 
@@ -46,6 +48,20 @@ export function Profile() {
         </div>
         <p className="mt-2 text-center text-xs text-stone-500">Tap a day to see what you read.</p>
       </div>
+
+      <section aria-labelledby="your-logs" className="flex flex-col gap-2">
+        <div className="flex items-baseline justify-between">
+          <h2 id="your-logs" className="font-semibold">
+            Your logs
+          </h2>
+          {mine?.more && (
+            <Link to="/profile/logs" className="text-sm font-medium text-brand-700">
+              See all
+            </Link>
+          )}
+        </div>
+        <LogList logs={mine?.logs ?? []} />
+      </section>
 
       <div className="flex flex-col gap-2">
         <h2 className="font-semibold">Your taste</h2>

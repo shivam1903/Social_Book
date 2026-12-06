@@ -10,6 +10,7 @@ import { BookPage } from '@/pages/BookPage'
 import { Feed } from '@/pages/Feed'
 import { ForYou } from '@/pages/ForYou'
 import { Log } from '@/pages/Log'
+import { MyLogs } from '@/pages/MyLogs'
 import { Notifications } from '@/pages/Notifications'
 import { Onboarding } from '@/pages/Onboarding'
 import { People } from '@/pages/People'
@@ -66,6 +67,7 @@ export function AppRoutes() {
           <Route path="profile" element={<Profile />} />
           <Route path="profile/taste" element={<Taste />} />
           <Route path="profile/sent" element={<SentRecs />} />
+          <Route path="profile/logs" element={<MyLogs />} />
           <Route path="notifications" element={<Notifications />} />
           <Route
             path="import"

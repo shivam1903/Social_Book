@@ -1,6 +1,7 @@
-import { Heart, MessageCircle } from 'lucide-react'
+import { Heart, MessageCircle, Pencil } from 'lucide-react'
 import { Link } from 'react-router'
 import { Avatar } from '@/components/ui/avatar'
+import { useAuth } from '@/features/auth/AuthProvider'
 import { BookCover } from '@/features/books/BookCover'
 import { cn } from '@/lib/utils'
 import type { FeedPost } from '@/types/app'
@@ -51,6 +52,8 @@ function Stat({ value, label }: { value: string | number; label: string }) {
 
 export function PostCard({ post, onComments }: { post: FeedPost; onComments: (id: string) => void }) {
   const kudos = useToggleKudos()
+  const { session } = useAuth()
+  const mine = post.author.id === session?.user.id
   const name = post.author.display_name ?? post.author.username
   const note = post.kind !== 'quote' ? (post.log?.note ?? post.caption) : null
   return (
@@ -129,6 +132,14 @@ export function PostCard({ post, onComments }: { post: FeedPost; onComments: (id
           <MessageCircle className="size-5" aria-hidden />
           {post.comment_count}
         </button>
+        {mine && post.kind === 'log' && post.log?.id && (
+          <Link
+            to={`/profile/logs?edit=${post.log.id}`}
+            className="ml-auto flex items-center gap-1.5 rounded-full px-2 py-1.5 hover:bg-stone-100"
+          >
+            <Pencil className="size-4" aria-hidden /> Edit
+          </Link>
+        )}
       </footer>
     </article>
   )

@@ -97,3 +97,73 @@ export function useFinishBook() {
     },
   })
 }
+
+/** Your logs, newest day first, a page at a time. */
+export function useMyLogs(limit = 20) {
+  const { session } = useAuth()
+  return useQuery({
+    queryKey: ['logs', session?.user.id, 'mine', limit],
+    enabled: Boolean(session),
+    queryFn: async () => {
+      const { data, error } = await supabase!
+        .from('reading_logs')
+        .select('*, book:books(id,title,authors,cover_url)')
+        .eq('user_id', session!.user.id)
+        .order('log_date', { ascending: false })
+        .order('created_at', { ascending: false })
+        .limit(limit + 1)
+      if (error) throw error
+      const rows = data as ReadingLog[]
+      return { logs: rows.slice(0, limit), more: rows.length > limit }
+    },
+  })
+}
+
+export type LogEdit = {
+  logId: string
+  pages: number | null
+  minutes: number | null
+  note: string
+  logDate: string
+}
+
+function useAfterLogChange() {
+  const queryClient = useQueryClient()
+  const { session } = useAuth()
+  return (res: Streak | undefined) => {
+    if (res) queryClient.setQueryData(['streak', session?.user.id], res)
+    queryClient.invalidateQueries({ queryKey: ['logs'] })
+    queryClient.invalidateQueries({ queryKey: ['feed'] })
+    queryClient.invalidateQueries({ queryKey: ['profile-stats'] })
+  }
+}
+
+export function useEditLog() {
+  const after = useAfterLogChange()
+  return useMutation({
+    mutationFn: async (e: LogEdit) => {
+      const { data, error } = await supabase!.rpc('edit_log', {
+        p_log: e.logId,
+        p_pages: e.pages,
+        p_minutes: e.minutes,
+        p_note: e.note,
+        p_log_date: e.logDate,
+      })
+      if (error) throw error
+      return (data as Streak[])[0]
+    },
+    onSuccess: after,
+  })
+}
+
+export function useDeleteLog() {
+  const after = useAfterLogChange()
+  return useMutation({
+    mutationFn: async (logId: string) => {
+      const { data, error } = await supabase!.rpc('delete_log', { p_log: logId })
+      if (error) throw error
+      return (data as Streak[])[0]
+    },
+    onSuccess: after,
+  })
+}
