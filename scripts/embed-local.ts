@@ -20,15 +20,15 @@ const db = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SECRET_K
 })
 const extract = await pipeline('feature-extraction', 'Supabase/gte-small', { dtype: 'fp32' })
 
-/** Network blips happen over a long run: try a few times, waiting longer each time. */
-async function retry<T>(fn: () => Promise<T>, tries = 6): Promise<T> {
+/** Wi-Fi drops happen over a long run: keep trying for about half an hour, waiting longer each time. */
+async function retry<T>(fn: () => Promise<T>, tries = 40): Promise<T> {
   for (let attempt = 1; ; attempt++) {
     try {
       return await fn()
     } catch (e) {
       if (attempt >= tries) throw e
       console.warn(`\n${(e as Error).message ?? e}; retrying`)
-      await new Promise((r) => setTimeout(r, 3000 * attempt))
+      await new Promise((r) => setTimeout(r, Math.min(3000 * attempt, 60_000)))
     }
   }
 }
