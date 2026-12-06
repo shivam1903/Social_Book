@@ -52,10 +52,15 @@ while (done < max) {
   const out = await extract(rows.map(bookText), { pooling: 'mean', normalize: true })
   const vecs = out.tolist() as number[][]
   const payload = rows.map((r, i) => ({ id: r.id, embedding: `[${vecs[i].join(',')}]` }))
-  await retry(async () => {
-    const { error } = await db.rpc('set_book_embeddings', { p_rows: payload })
-    if (error) throw error
-  })
+  // Small writes: each vector also goes into the HNSW index, which gets slower to update as it
+  // grows, and a big batch can hit the database's statement timeout.
+  for (let i = 0; i < payload.length; i += 16) {
+    const chunk = payload.slice(i, i + 16)
+    await retry(async () => {
+      const { error } = await db.rpc('set_book_embeddings', { p_rows: chunk })
+      if (error) throw error
+    })
+  }
   done += rows.length
   const rate = done / ((Date.now() - t0) / 1000)
   process.stdout.write(`\rembedded ${done} (${rate.toFixed(1)}/s)   `)
