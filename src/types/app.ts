@@ -23,6 +23,8 @@ export type Book = {
   cover_url: string | null
   page_count: number | null
   first_published: number | null
+  /** The original-language title when we show the English one. */
+  original_title?: string | null
   isbn13: string | null
   details_fetched_at?: string | null
   /** Open Library readers; used to rank and collapse look-alike records. */

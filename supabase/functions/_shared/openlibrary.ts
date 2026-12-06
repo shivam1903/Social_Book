@@ -1,3 +1,5 @@
+import { englishTitle, type EditionDoc } from './english.ts'
+
 const UA = Deno.env.get('OPENLIBRARY_USER_AGENT') ?? 'SocialBook/0.1'
 
 /** Google Books key: its own secret, or the shared Google key (Books + YouTube). */
@@ -27,6 +29,8 @@ export type CatalogBook = {
   first_published: number | null
   popularity: number
   description?: string | null
+  original_title?: string | null
+  foreign_only?: boolean
 }
 
 type SearchDoc = {
@@ -40,6 +44,7 @@ type SearchDoc = {
   first_publish_year?: number
   edition_count?: number
   readinglog_count?: number
+  editions?: { docs?: EditionDoc[] }
 }
 
 export function coverUrl(coverId?: number | null): string | null {
@@ -47,9 +52,13 @@ export function coverUrl(coverId?: number | null): string | null {
 }
 
 export function fromSearchDoc(d: SearchDoc): CatalogBook {
+  // With lang=en the first edition is the best English one: show its title (see english.ts).
+  const en = englishTitle(d.title, d.editions?.docs?.[0])
   return {
     ol_work_key: d.key,
-    title: d.title,
+    title: en.title,
+    original_title: en.original_title,
+    foreign_only: en.foreign_only,
     authors: (d.author_name ?? []).slice(0, 4),
     subjects: (d.subject ?? []).slice(0, 25),
     cover_url: coverUrl(d.cover_i),
@@ -61,10 +70,32 @@ export function fromSearchDoc(d: SearchDoc): CatalogBook {
 }
 
 const FIELDS =
-  'key,title,author_name,subject,cover_i,isbn,number_of_pages_median,first_publish_year,edition_count,readinglog_count'
+  'key,title,author_name,subject,cover_i,isbn,number_of_pages_median,first_publish_year,edition_count,readinglog_count,editions,editions.title,editions.language'
+
+/** English editions first, so each work's editions.docs[0] is its best English edition. */
+const LANG = 'lang=en'
+
+/** English edition titles for a set of works, one request per 100. */
+export async function englishEditions(keys: string[]): Promise<Map<string, EditionDoc>> {
+  const out = new Map<string, EditionDoc>()
+  for (let i = 0; i < keys.length; i += 100) {
+    const q = `key:(${keys
+      .slice(i, i + 100)
+      .map((k) => `"${k}"`)
+      .join(' OR ')})`
+    const res = await olFetch(
+      `https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&fields=key,editions,editions.title,editions.language&${LANG}&limit=100`,
+      20_000,
+    ).catch(() => null)
+    if (!res?.ok) continue
+    const body = (await res.json()) as { docs: SearchDoc[] }
+    for (const d of body.docs) if (d.editions?.docs?.[0]) out.set(d.key, d.editions.docs[0])
+  }
+  return out
+}
 
 export async function searchOpenLibrary(q: string, limit = 12): Promise<CatalogBook[]> {
-  const url = `https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&limit=${limit}&fields=${FIELDS}`
+  const url = `https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&limit=${limit}&fields=${FIELDS}&${LANG}`
   const res = await olFetch(url)
   if (!res.ok) throw new Error(`Open Library search ${res.status}`)
   const body = (await res.json()) as { docs: SearchDoc[] }
@@ -74,9 +105,9 @@ export async function searchOpenLibrary(q: string, limit = 12): Promise<CatalogB
 /** A wide, light search (no subjects) for matching many titles at once, e.g. a whole series. */
 export async function searchPool(q: string, limit = 100): Promise<CatalogBook[]> {
   const fields =
-    'key,title,author_name,cover_i,isbn,number_of_pages_median,first_publish_year,edition_count,readinglog_count'
+    'key,title,author_name,cover_i,isbn,number_of_pages_median,first_publish_year,edition_count,readinglog_count,editions,editions.title,editions.language'
   const res = await olFetch(
-    `https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&limit=${limit}&fields=${fields}`,
+    `https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&limit=${limit}&fields=${fields}&${LANG}`,
     20_000,
   )
   if (!res.ok) throw new Error(`Open Library search ${res.status}`)
@@ -85,7 +116,7 @@ export async function searchPool(q: string, limit = 100): Promise<CatalogBook[]>
 }
 
 export async function searchByTitleAuthor(title: string, author?: string, limit = 3): Promise<CatalogBook[]> {
-  const params = new URLSearchParams({ title, limit: String(limit), fields: FIELDS })
+  const params = new URLSearchParams({ title, limit: String(limit), fields: FIELDS, lang: 'en' })
   if (author) params.set('author', author)
   const res = await olFetch(`https://openlibrary.org/search.json?${params}`)
   if (!res.ok) throw new Error(`Open Library search ${res.status}`)
@@ -179,9 +210,12 @@ export async function trendingOpenLibrary(limit = 20): Promise<CatalogBook[]> {
   const res = await olFetch(`https://openlibrary.org/trending/weekly.json?limit=${limit * 2}`)
   if (!res.ok) throw new Error(`Open Library trending ${res.status}`)
   const body = (await res.json()) as { works: SearchDoc[] }
-  return body.works
-    .filter((d) => d.key && d.title && d.cover_i)
-    .map(fromSearchDoc)
+  const works = body.works.filter((d) => d.key && d.title && d.cover_i)
+  // The trending feed has no editions: look up each work's English edition title.
+  const en = await englishEditions(works.map((w) => w.key))
+  return works
+    .map((d) => fromSearchDoc({ ...d, editions: en.has(d.key) ? { docs: [en.get(d.key)!] } : undefined }))
+    .filter((b) => !b.foreign_only)
     .slice(0, limit)
 }
 
@@ -195,7 +229,7 @@ export async function newReleasesOpenLibrary(
 ): Promise<CatalogBook[]> {
   const q = `first_publish_year:[${year - 1} TO ${year}] language:eng`
   const res = await olFetch(
-    `https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&sort=readinglog&limit=${limit * 3}&fields=${FIELDS}`,
+    `https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&sort=readinglog&limit=${limit * 3}&fields=${FIELDS}&${LANG}`,
   )
   if (!res.ok) throw new Error(`Open Library new releases ${res.status}`)
   const body = (await res.json()) as { docs: SearchDoc[] }

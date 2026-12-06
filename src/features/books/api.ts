@@ -5,7 +5,7 @@ import { supabase } from '@/lib/supabase'
 import type { Book, BookSource, ReadPrecision, ShelfItem, ShelfStatus, UserBook } from '@/types/app'
 
 export const BOOK_COLUMNS =
-  'id,ol_work_key,title,authors,description,subjects,cover_url,page_count,first_published,isbn13,details_fetched_at,popularity'
+  'id,ol_work_key,title,authors,description,subjects,cover_url,page_count,first_published,isbn13,details_fetched_at,popularity,original_title'
 
 /** Instant results from our own catalogue. */
 export function useLocalSearch(q: string) {

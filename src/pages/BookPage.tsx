@@ -54,6 +54,9 @@ export function BookPage() {
             <div className="min-w-0 pb-1">
               <h1 className="text-2xl font-semibold leading-tight">{book.title}</h1>
               <p className="mt-1 text-white/85">{book.authors.join(', ')}</p>
+              {book.original_title && (
+                <p className="mt-1 text-sm italic text-white/70">Original title: {book.original_title}</p>
+              )}
               <p className="mt-1 text-sm text-white/70">
                 {[book.first_published, book.page_count && `${book.page_count} pages`]
                   .filter(Boolean)
