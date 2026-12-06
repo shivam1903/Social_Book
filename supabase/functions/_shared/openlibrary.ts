@@ -1,4 +1,7 @@
 const UA = Deno.env.get('OPENLIBRARY_USER_AGENT') ?? 'SocialBook/0.1'
+
+/** Google Books key: its own secret, or the shared Google key (Books + YouTube). */
+const booksKey = () => Deno.env.get('GOOGLE_BOOKS_API_KEY') ?? Deno.env.get('GOOGLE_API_KEY')
 let next = 0
 
 /** Open Library asks for <= ~1 req/s anonymous, 3/s identified. Each call books the next slot, so
@@ -94,8 +97,9 @@ export async function searchByTitleAuthor(title: string, author?: string, limit 
 export async function fetchWork(
   workKey: string,
 ): Promise<{ description: string | null; subjects: string[] }> {
-  const res = await olFetch(`https://openlibrary.org${workKey}.json`)
-  if (!res.ok) return { description: null, subjects: [] }
+  // Open Library is often slow; a timeout just means "no details" so Google Books can fill in.
+  const res = await olFetch(`https://openlibrary.org${workKey}.json`).catch(() => null)
+  if (!res?.ok) return { description: null, subjects: [] }
   const w = (await res.json()) as { description?: string | { value: string }; subjects?: string[] }
   const description = typeof w.description === 'string' ? w.description : (w.description?.value ?? null)
   return { description, subjects: (w.subjects ?? []).slice(0, 25) }
@@ -106,7 +110,7 @@ export async function googleBooksFill(
   title: string,
   author?: string,
 ): Promise<{ google_volume_id: string; description: string | null; cover_url: string | null } | null> {
-  const key = Deno.env.get('GOOGLE_API_KEY')
+  const key = booksKey()
   if (!key) return null
   const q = `intitle:${title}${author ? `+inauthor:${author}` : ''}`
   const res = await fetch(
@@ -124,11 +128,11 @@ export async function googleBooksFill(
 }
 
 /**
- * Google Books search as a last fallback when Open Library has no record. Needs GOOGLE_API_KEY
+ * Google Books search as a last fallback when Open Library has no record. Needs GOOGLE_BOOKS_API_KEY or GOOGLE_API_KEY
  * (keyless requests have no quota). Records are keyed `gb:<volume id>` in ol_work_key.
  */
 export async function googleBooksSearch(title: string, author?: string, limit = 5): Promise<CatalogBook[]> {
-  const key = Deno.env.get('GOOGLE_API_KEY')
+  const key = booksKey()
   if (!key) return []
   const q = `intitle:${title}${author ? `+inauthor:${author}` : ''}`
   const res = await fetch(

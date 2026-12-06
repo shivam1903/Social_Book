@@ -4,7 +4,7 @@ export { youtubeId } from './youtube-id.ts'
 export async function youtubeText(
   id: string,
 ): Promise<{ title: string; description: string; source: string }> {
-  const key = Deno.env.get('GOOGLE_API_KEY')
+  const key = Deno.env.get('YOUTUBE_API_KEY') ?? Deno.env.get('GOOGLE_API_KEY')
   if (key) {
     const res = await fetch(
       `https://www.googleapis.com/youtube/v3/videos?part=snippet&id=${encodeURIComponent(id)}&key=${key}`,

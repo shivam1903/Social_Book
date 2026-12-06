@@ -10,16 +10,16 @@ The full build plan is in [PLAN.md](PLAN.md); project rules for Claude Code are 
 
 ## Features
 
-| Area | What it does |
-| --- | --- |
-| Sign-in & taste | Email magic link (Google optional), username, genres and moods, 3–5 favourite books. Editable any time under Profile > Edit taste. |
-| Books & shelves | Search ~2,000 cached books instantly, falling back to Open Library. Want to read / Reading / Read, 1–5 stars. |
-| Log & streaks | Log pages or minutes in 3 taps, streak in your own time zone, 12-week heatmap. |
-| Quote photos | Snap a page, crop, auto-compress under 500 KB, optional on-device text scan (Tesseract.js). |
-| Friends & feed | Follow by username; follower-only feed of logs, finished books and quotes, with kudos and comments. |
-| Friend recs | Recommend a book to mutual friends; it lands on their Want to read with "from <name>"; you see when they start or finish it. |
-| For you | Up next (your Want to read, ranked) and Discover (new books). Taste vector from your shelves + genres, boosted by friend recs, video imports and friends' 4–5 star ratings. Gemini writes the reasons; templates when it's unavailable. |
-| Import | Paste a YouTube Shorts link, upload a screenshot (Instagram, TikTok…), or paste a caption; Gemini finds the books, the app matches and scores them, add the ones you want. Android users can share straight into the app. |
+| Area            | What it does                                                                                                                                                                                                                            |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Sign-in & taste | Email magic link (Google optional), username, genres and moods, 3–5 favourite books. Editable any time under Profile > Edit taste.                                                                                                      |
+| Books & shelves | Search ~2,000 cached books instantly, falling back to Open Library. Want to read / Reading / Read, 1–5 stars.                                                                                                                           |
+| Log & streaks   | Log pages or minutes in 3 taps, streak in your own time zone, 12-week heatmap.                                                                                                                                                          |
+| Quote photos    | Snap a page, crop, auto-compress under 500 KB, optional on-device text scan (Tesseract.js).                                                                                                                                             |
+| Friends & feed  | Follow by username; follower-only feed of logs, finished books and quotes, with kudos and comments.                                                                                                                                     |
+| Friend recs     | Recommend a book to mutual friends; it lands on their Want to read with "from <name>"; you see when they start or finish it.                                                                                                            |
+| For you         | Up next (your Want to read, ranked) and Discover (new books). Taste vector from your shelves + genres, boosted by friend recs, video imports and friends' 4–5 star ratings. Gemini writes the reasons; templates when it's unavailable. |
+| Import          | Paste a YouTube Shorts link, upload a screenshot (Instagram, TikTok…), or paste a caption; Gemini finds the books, the app matches and scores them, add the ones you want. Android users can share straight into the app.               |
 
 ## Local setup
 
@@ -35,15 +35,16 @@ There is no local database: development uses the hosted Supabase project (free t
 
 ### Environment variables
 
-| Variable | Where | What |
-| --- | --- | --- |
-| `VITE_SUPABASE_URL` | `.env.local`, Netlify | Supabase > Project Settings > API > Project URL |
-| `VITE_SUPABASE_ANON_KEY` | `.env.local`, Netlify | The publishable (anon) key. Safe in the browser; RLS protects data. |
-| `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` | `.env.local` only | Used by seed scripts and tests. **Never** put the secret key in Netlify or the front end. |
-| `GEMINI_API_KEY` | Supabase secret | [Google AI Studio](https://aistudio.google.com) > Get API key. Powers imports and For you reasons. |
-| `GEMINI_MODEL` | Supabase secret (optional) | Defaults to `gemini-3.5-flash-lite`. |
-| `OPENLIBRARY_USER_AGENT` | Supabase secret | `SocialBook/0.1 (+your contact URL)` |
-| `GOOGLE_API_KEY` | Supabase secret (optional) | Google Cloud key with Books API + YouTube Data API v3. Adds YouTube descriptions and Google Books covers; without it imports use the video title and Gemini's video scan. |
+| Variable                                                          | Where                       | What                                                                                                                                                                      |
+| ----------------------------------------------------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `VITE_SUPABASE_URL`                                               | `.env.local`, Netlify       | Supabase > Project Settings > API > Project URL                                                                                                                           |
+| `VITE_SUPABASE_ANON_KEY`                                          | `.env.local`, Netlify       | The publishable (anon) key. Safe in the browser; RLS protects data.                                                                                                       |
+| `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` | `.env.local` only           | Used by seed scripts and tests. **Never** put the secret key in Netlify or the front end.                                                                                 |
+| `GEMINI_API_KEY`                                                  | Supabase secret             | [Google AI Studio](https://aistudio.google.com) > Get API key. Powers imports and For you reasons.                                                                        |
+| `GEMINI_MODEL`                                                    | Supabase secret (optional)  | Defaults to `gemini-3.5-flash-lite`.                                                                                                                                      |
+| `OPENLIBRARY_USER_AGENT`                                          | Supabase secret             | `SocialBook/0.1 (+your contact URL)`                                                                                                                                      |
+| `GOOGLE_BOOKS_API_KEY`, `YOUTUBE_API_KEY`                         | Supabase secrets (optional) | Separate keys for Google Books and YouTube Data API v3; either falls back to `GOOGLE_API_KEY`.                                                                            |
+| `GOOGLE_API_KEY`                                                  | Supabase secret (optional)  | Google Cloud key with Books API + YouTube Data API v3. Adds YouTube descriptions and Google Books covers; without it imports use the video title and Gemini's video scan. |
 
 Set Supabase secrets with:
 
