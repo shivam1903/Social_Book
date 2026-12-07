@@ -1,4 +1,4 @@
-import { BookPlus, ChevronRight, Gift, Send, SlidersHorizontal, UserPlus } from 'lucide-react'
+import { BookPlus, ChevronRight, Gift, Pencil, Send, UserPlus } from 'lucide-react'
 import { Link } from 'react-router'
 import { Avatar } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
@@ -9,6 +9,8 @@ import { useMyLogs, useMyStreak, useRecentLogs } from '@/features/logs/api'
 import { LogList } from '@/features/logs/LogList'
 import { useShelf } from '@/features/books/api'
 import { Heatmap } from '@/features/logs/Heatmap'
+import { FollowCounts } from '@/features/friends/FollowCounts'
+import { SocialLinks } from '@/features/profile/socials'
 
 export function Profile() {
   const { profile, session, signOut } = useAuth()
@@ -27,11 +29,15 @@ export function Profile() {
         <div className="min-w-0">
           <h1 className="truncate text-2xl font-semibold">{name}</h1>
           <p className="truncate text-sm text-stone-500">@{profile?.username}</p>
-          <p className="text-sm text-stone-500">
-            {stats?.followers ?? 0} followers, {stats?.following ?? 0} following
-          </p>
+          <FollowCounts base="/profile" stats={stats} />
         </div>
       </div>
+      {(profile?.bio || profile?.x_handle || profile?.instagram_handle || profile?.linkedin_handle) && (
+        <div className="-mt-2 flex flex-col gap-1">
+          {profile?.bio && <p className="text-sm text-stone-700">{profile.bio}</p>}
+          {profile && <SocialLinks profile={profile} />}
+        </div>
+      )}
 
       <StatGrid stats={stats} />
 
@@ -83,7 +89,7 @@ export function Profile() {
         className="flex flex-col divide-y divide-stone-200 rounded-2xl border border-stone-200 bg-white"
       >
         {[
-          { to: '/profile/taste', icon: SlidersHorizontal, label: 'Edit taste' },
+          { to: '/profile/edit', icon: Pencil, label: 'Edit profile' },
           { to: '/add-past', icon: BookPlus, label: 'Add books you’ve read' },
           { to: '/for-you?tab=friends', icon: Gift, label: 'Recommended by friends' },
           { to: '/profile/sent', icon: Send, label: 'Sent recommendations' },

@@ -382,6 +382,15 @@ Deploy the front end to Netlify as a static site and everything else to a hosted
 
 Supabase stays the backend whichever host you choose, so switching hosts is a 15-minute job.
 
+## Ideas for later
+
+- **Share to socials (planned, not built).** Readers can now save their X, Instagram and
+  LinkedIn usernames on Edit profile (`profiles.x_handle`, `instagram_handle`,
+  `linkedin_handle`). Next step: a "Share" button on quote photos and on the streak card that
+  makes a branded image (quote or streak, cover, @username) and opens the phone's share sheet
+  (Web Share API with files), with X intent links as a fallback. Posting through the networks'
+  APIs needs app review and paid tiers, so the share sheet comes first.
+
 ## Free-tier limits and risks
 
 The free tiers comfortably cover a prototype with a few hundred testers. The two limits most likely to bite first are Supabase pausing an idle project and Gemini's daily request cap.

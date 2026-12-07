@@ -5,6 +5,8 @@ import { FeedList } from '@/features/feed/FeedList'
 import { useMyFollows, useProfileByUsername, useProfileStats } from '@/features/friends/api'
 import { FollowButton } from '@/features/friends/FollowButton'
 import { StatGrid } from '@/features/friends/StatGrid'
+import { FollowCounts } from '@/features/friends/FollowCounts'
+import { SocialLinks } from '@/features/profile/socials'
 
 export function UserProfile() {
   const { username } = useParams()
@@ -30,10 +32,10 @@ export function UserProfile() {
         </div>
         <FollowButton userId={person.id} />
       </div>
+      {person.bio && <p className="-mt-2 text-sm text-stone-700">{person.bio}</p>}
+      <SocialLinks profile={person} />
       <StatGrid stats={stats} />
-      <p className="text-sm text-stone-500">
-        {stats?.followers ?? 0} followers, {stats?.following ?? 0} following
-      </p>
+      <FollowCounts base={`/u/${person.username}`} stats={stats} />
       {canSee ? (
         <FeedList
           authorId={person.id}

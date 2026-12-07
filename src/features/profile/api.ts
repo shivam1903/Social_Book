@@ -3,7 +3,20 @@ import { supabase } from '@/lib/supabase'
 import type { Profile } from '@/types/app'
 
 export type ProfilePatch = Partial<
-  Pick<Profile, 'username' | 'display_name' | 'avatar_url' | 'genres' | 'moods' | 'onboarded' | 'time_zone'>
+  Pick<
+    Profile,
+    | 'username'
+    | 'display_name'
+    | 'avatar_url'
+    | 'genres'
+    | 'moods'
+    | 'onboarded'
+    | 'time_zone'
+    | 'bio'
+    | 'x_handle'
+    | 'instagram_handle'
+    | 'linkedin_handle'
+  >
 >
 
 export async function isUsernameAvailable(username: string): Promise<boolean> {

@@ -31,7 +31,7 @@ export function useProfileByUsername(username: string | undefined) {
     queryFn: async () => {
       const { data, error } = await supabase!
         .from('public_profiles')
-        .select(PROFILE_COLS)
+        .select(`${PROFILE_COLS},bio,x_handle,instagram_handle,linkedin_handle`)
         .eq('username', username!)
         .maybeSingle()
       if (error) throw error
@@ -96,6 +96,23 @@ export function useToggleFollow() {
       queryClient.invalidateQueries({ queryKey: ['follows'] })
       queryClient.invalidateQueries({ queryKey: ['feed'] })
       queryClient.invalidateQueries({ queryKey: ['profile-stats'] })
+      queryClient.invalidateQueries({ queryKey: ['follow-list'] })
+    },
+  })
+}
+
+export type FollowKind = 'followers' | 'following'
+export type FollowPerson = Pick<PublicProfile, 'id' | 'username' | 'display_name' | 'avatar_url'>
+
+/** Who follows a reader, or whom they follow, newest first. */
+export function useFollowList(userId: string | undefined, kind: FollowKind) {
+  return useQuery({
+    queryKey: ['follow-list', userId, kind],
+    enabled: Boolean(userId),
+    queryFn: async () => {
+      const { data, error } = await supabase!.rpc('follow_list', { p_user: userId, p_kind: kind })
+      if (error) throw error
+      return data as FollowPerson[]
     },
   })
 }

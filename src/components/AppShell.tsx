@@ -1,6 +1,6 @@
 import { Bell, BookOpen, Flame, Home, Plus, Search, Sparkles, User } from 'lucide-react'
-import { useRef } from 'react'
-import { Link, NavLink, Outlet } from 'react-router'
+import { useEffect, useRef } from 'react'
+import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { PullToRefresh } from '@/components/PullToRefresh'
 import { useUnreadRecCount } from '@/features/friends/recs'
 import { useMyStreak } from '@/features/logs/api'
@@ -20,6 +20,12 @@ export function AppShell() {
   const { data: streak } = useMyStreak()
   const days = streak?.current_streak ?? 0
   const main = useRef<HTMLElement>(null)
+  // The page scrolls inside <main>, so the browser doesn't reset it on navigation: start each
+  // new page at the top.
+  const { pathname } = useLocation()
+  useEffect(() => {
+    if (main.current) main.current.scrollTop = 0
+  }, [pathname])
   return (
     <div className="mx-auto flex h-full max-w-lg flex-col">
       {!isSupabaseConfigured && (

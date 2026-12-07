@@ -7,7 +7,9 @@ import { AuthProvider } from '@/features/auth/AuthProvider'
 import { RedirectIfSignedIn, RequireAuth } from '@/features/auth/guards'
 import { queryClient } from '@/lib/queryClient'
 import { BookPage } from '@/pages/BookPage'
+import { EditProfile } from '@/pages/EditProfile'
 import { Feed } from '@/pages/Feed'
+import { FollowList } from '@/pages/FollowList'
 import { ForYou } from '@/pages/ForYou'
 import { Log } from '@/pages/Log'
 import { MyLogs } from '@/pages/MyLogs'
@@ -42,6 +44,8 @@ export function AppRoutes() {
           <Route index element={<Feed />} />
           <Route path="people" element={<People />} />
           <Route path="u/:username" element={<UserProfile />} />
+          <Route path="u/:username/followers" element={<FollowList kind="followers" />} />
+          <Route path="u/:username/following" element={<FollowList kind="following" />} />
           <Route path="for-you" element={<ForYou />} />
           <Route path="for-you/list" element={<RecListPage />} />
           <Route path="log" element={<Log />} />
@@ -66,6 +70,9 @@ export function AppRoutes() {
           <Route path="book/:id" element={<BookPage />} />
           <Route path="profile" element={<Profile />} />
           <Route path="profile/taste" element={<Taste />} />
+          <Route path="profile/edit" element={<EditProfile />} />
+          <Route path="profile/followers" element={<FollowList kind="followers" />} />
+          <Route path="profile/following" element={<FollowList kind="following" />} />
           <Route path="profile/sent" element={<SentRecs />} />
           <Route path="profile/logs" element={<MyLogs />} />
           <Route path="notifications" element={<Notifications />} />

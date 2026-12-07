@@ -34,7 +34,8 @@ export function datedReadDays<T extends DatedRead>(
   timeZone: string,
 ): Map<string, { read: T; last: boolean }[]> {
   const days = new Map<string, { read: T; last: boolean }[]>()
-  const add = (day: string, read: T, last: boolean) => days.set(day, [...(days.get(day) ?? []), { read, last }])
+  const add = (day: string, read: T, last: boolean) =>
+    days.set(day, [...(days.get(day) ?? []), { read, last }])
   for (const r of reads) {
     if (r.status !== 'read' || !r.finished_at) continue
     const end = localDateString(new Date(r.finished_at), timeZone)

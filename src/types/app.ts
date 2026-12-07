@@ -11,6 +11,14 @@ export type Profile = {
   streak_days: number
   best_streak: number
   last_log_date: string | null
+} & SocialFields
+
+/** Bio and social accounts, shown on a reader's profile. Handles are stored without the @. */
+export type SocialFields = {
+  bio: string | null
+  x_handle: string | null
+  instagram_handle: string | null
+  linkedin_handle: string | null
 }
 
 export type Book = {
@@ -83,7 +91,7 @@ export type PublicProfile = {
   avatar_url: string | null
   streak_days: number
   best_streak: number
-}
+} & Partial<SocialFields>
 
 export type FeedPost = {
   id: string
