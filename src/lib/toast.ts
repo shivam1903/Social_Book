@@ -29,7 +29,16 @@ export function useToasts(): Toast[] {
 export function friendlyError(err: unknown): string {
   if (typeof navigator !== 'undefined' && !navigator.onLine)
     return "You're offline. Try again when you're back online."
-  const msg = err instanceof Error ? err.message : String(err)
-  if (/Failed to fetch|NetworkError/i.test(msg)) return 'Network problem. Please try again.'
-  return msg || 'Something went wrong.'
+  // Supabase query errors are plain objects with a message, not Error instances.
+  const raw =
+    err instanceof Error
+      ? err.message
+      : typeof err === 'object' && err && typeof (err as { message?: unknown }).message === 'string'
+        ? (err as { message: string }).message
+        : typeof err === 'string'
+          ? err
+          : ''
+  if (/Failed to fetch|NetworkError/i.test(raw)) return 'Network problem. Please try again.'
+  if (/statement timeout|canceling statement/i.test(raw)) return 'That took too long. Please try again.'
+  return raw || 'Something went wrong.'
 }
