@@ -6,6 +6,7 @@ import { useMyFollows, useProfileByUsername, useProfileStats } from '@/features/
 import { FollowButton } from '@/features/friends/FollowButton'
 import { StatGrid } from '@/features/friends/StatGrid'
 import { FollowCounts } from '@/features/friends/FollowCounts'
+import { FriendShelves } from '@/features/friends/FriendShelves'
 import { SocialLinks } from '@/features/profile/socials'
 
 export function UserProfile() {
@@ -37,13 +38,17 @@ export function UserProfile() {
       <StatGrid stats={stats} />
       <FollowCounts base={`/u/${person.username}`} stats={stats} />
       {canSee ? (
-        <FeedList
-          authorId={person.id}
-          empty={<p className="text-center text-stone-500">No activity yet.</p>}
-        />
+        <>
+          <FriendShelves userId={person.id} name={name} />
+          <h2 className="-mb-2 font-semibold">Activity</h2>
+          <FeedList
+            authorId={person.id}
+            empty={<p className="text-center text-stone-500">No activity yet.</p>}
+          />
+        </>
       ) : (
         <p className="rounded-2xl border border-stone-200 bg-white p-4 text-center text-stone-600">
-          Follow {name} to see their reading.
+          Follow {name} to see what they’re reading, their shelves and their activity.
         </p>
       )}
     </section>

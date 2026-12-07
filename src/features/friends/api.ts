@@ -97,6 +97,7 @@ export function useToggleFollow() {
       queryClient.invalidateQueries({ queryKey: ['feed'] })
       queryClient.invalidateQueries({ queryKey: ['profile-stats'] })
       queryClient.invalidateQueries({ queryKey: ['follow-list'] })
+      queryClient.invalidateQueries({ queryKey: ['friend-shelf'] })
     },
   })
 }
@@ -115,6 +116,31 @@ export function useFollowList(userId: string | undefined, kind: FollowKind) {
       const { data, error } = await supabase!.rpc('follow_list', { p_user: userId, p_kind: kind })
       if (error) throw error
       return data as FollowPerson[]
+    },
+  })
+}
+
+export type FriendShelfItem = {
+  book_id: string
+  status: 'want' | 'reading' | 'read'
+  rating: number | null
+  favourite: boolean
+  read_precision: string | null
+  started_at: string | null
+  finished_at: string | null
+  updated_at: string
+  book: { id: string; title: string; authors: string[]; cover_url: string | null }
+}
+
+/** A friend's shelves (only if you follow them), most recently changed first. */
+export function useFriendShelf(userId: string | undefined, enabled = true) {
+  return useQuery({
+    queryKey: ['friend-shelf', userId],
+    enabled: Boolean(userId) && enabled,
+    queryFn: async () => {
+      const { data, error } = await supabase!.rpc('friend_shelf', { p_user: userId })
+      if (error) throw error
+      return data as FriendShelfItem[]
     },
   })
 }
