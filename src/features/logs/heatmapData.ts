@@ -15,7 +15,37 @@ function addDays(iso: string, n: number): string {
   return d.toISOString().slice(0, 10)
 }
 
-export type HeatCell = { date: string; amount: number; future: boolean }
+export type HeatCell = { date: string; amount: number; future: boolean; read: boolean }
+
+type DatedRead = {
+  status: string
+  read_precision: string | null
+  started_at: string | null
+  finished_at: string | null
+}
+
+/**
+ * Days covered by past reads added with exact dates, mirroring public.reading_days: an exact
+ * day counts that day, a range counts every day in it (up to a year). Month-only and undated
+ * reads count no days. `last` is true on the day the book was finished.
+ */
+export function datedReadDays<T extends DatedRead>(
+  reads: T[],
+  timeZone: string,
+): Map<string, { read: T; last: boolean }[]> {
+  const days = new Map<string, { read: T; last: boolean }[]>()
+  const add = (day: string, read: T, last: boolean) => days.set(day, [...(days.get(day) ?? []), { read, last }])
+  for (const r of reads) {
+    if (r.status !== 'read' || !r.finished_at) continue
+    const end = localDateString(new Date(r.finished_at), timeZone)
+    if (r.read_precision === 'day') add(end, r, true)
+    if (r.read_precision === 'range' && r.started_at) {
+      let day = localDateString(new Date(r.started_at), timeZone)
+      for (let n = 0; day <= end && n <= 366; n++, day = addDays(day, 1)) add(day, r, day === end)
+    }
+  }
+  return days
+}
 
 /**
  * 12 columns (weeks) x 7 rows (Mon..Sun) ending with the week of `today`.
@@ -25,6 +55,8 @@ export function buildHeatmap(
   logs: { log_date: string; pages: number | null; minutes: number | null }[],
   today: string,
   weeks = 12,
+  /** Days with a dated past read: shown as read even with no pages logged. */
+  readDays: ReadonlySet<string> | ReadonlyMap<string, unknown> = new Set(),
 ): HeatCell[][] {
   const totals = new Map<string, number>()
   for (const l of logs) totals.set(l.log_date, (totals.get(l.log_date) ?? 0) + (l.pages ?? l.minutes ?? 0))
@@ -35,7 +67,8 @@ export function buildHeatmap(
     const col: HeatCell[] = []
     for (let d = 0; d < 7; d++) {
       const date = addDays(start, w * 7 + d)
-      col.push({ date, amount: totals.get(date) ?? 0, future: date > today })
+      const amount = totals.get(date) ?? 0
+      col.push({ date, amount, future: date > today, read: amount > 0 || readDays.has(date) })
     }
     cols.push(col)
   }

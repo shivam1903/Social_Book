@@ -96,6 +96,8 @@ export function useAddPastReads() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['shelf'] })
+      // Dated reads count toward the streak.
+      qc.invalidateQueries({ queryKey: ['streak'] })
       void requestRecsRefresh(true)
     },
   })

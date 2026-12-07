@@ -167,7 +167,11 @@ export function useSetShelf() {
     // Ratings and shelf moves are explicit choices: rebuild now so For you reflects them.
     onSuccess: (_d, patch) =>
       void requestRecsRefresh(patch.rating !== undefined || patch.status !== undefined),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: key }),
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: key })
+      // Read dates count toward the streak.
+      void queryClient.invalidateQueries({ queryKey: ['streak'] })
+    },
   })
 }
 
@@ -184,7 +188,10 @@ export function useRemoveFromShelf() {
       if (error) throw error
     },
     onSuccess: () => void requestRecsRefresh(),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ['shelf', session?.user.id] }),
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: ['shelf', session?.user.id] })
+      void queryClient.invalidateQueries({ queryKey: ['streak'] })
+    },
   })
 }
 

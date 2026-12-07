@@ -4,7 +4,7 @@ import { Link } from 'react-router'
 import { BookCover } from '@/features/books/BookCover'
 import { cn } from '@/lib/utils'
 import type { ReadingLog, ShelfItem } from '@/types/app'
-import { buildHeatmap, heatLevel, localDateString } from './heatmapData'
+import { buildHeatmap, datedReadDays, heatLevel, localDateString } from './heatmapData'
 
 const LEVEL = ['bg-stone-200', 'bg-brand-100', 'bg-mark-300', 'bg-brand-500', 'bg-brand-700']
 
@@ -43,20 +43,13 @@ export function Heatmap({
   finished?: ShelfItem[]
 }) {
   const today = localDateString(new Date(), timeZone)
-  const cols = buildHeatmap(logs, today)
+  // Past reads added with exact dates count as reading days, like they do for the streak.
+  const readDays = datedReadDays(finished, timeZone)
+  const cols = buildHeatmap(logs, today, 12, readDays)
   const [open, setOpen] = useState<string | null>(null)
 
   const dayLogs = open ? logs.filter((l) => l.log_date === open) : []
-  const dayFinished = open
-    ? finished.filter(
-        (f) =>
-          f.status === 'read' &&
-          f.finished_at &&
-          f.read_precision !== 'month' &&
-          f.read_precision !== 'unknown' &&
-          localDateString(new Date(f.finished_at), timeZone) === open,
-      )
-    : []
+  const dayFinished = open ? (readDays.get(open) ?? []) : []
 
   return (
     <div className="flex flex-col gap-3">
@@ -88,12 +81,12 @@ export function Heatmap({
                     <button
                       key={c.date}
                       type="button"
-                      aria-label={`${longDay(c.date)}: ${c.amount ? `${c.amount} read` : 'no reading'}`}
+                      aria-label={`${longDay(c.date)}: ${c.amount ? `${c.amount} read` : c.read ? 'read' : 'no reading'}`}
                       aria-pressed={open === c.date}
                       onClick={() => setOpen(open === c.date ? null : c.date)}
                       className={cn(
                         'size-[18px] rounded-[4px] transition-transform',
-                        LEVEL[heatLevel(c.amount)],
+                        LEVEL[Math.max(heatLevel(c.amount), c.read ? 1 : 0)],
                         c.date === today && 'ring-1 ring-stone-400 ring-offset-1',
                         open === c.date && 'scale-110 ring-2 ring-brand-600 ring-offset-1',
                       )}
@@ -152,16 +145,20 @@ export function Heatmap({
                   </div>
                 </li>
               ))}
-              {dayFinished.map((f) => (
+              {dayFinished.map(({ read: f, last }) => (
                 <li key={f.book_id} className="flex gap-3">
                   <Link to={`/book/${f.book_id}`} className="shrink-0">
                     <BookCover book={f.book} className="w-10" />
                   </Link>
                   <div className="min-w-0 text-sm">
                     <p className="font-book line-clamp-1 font-semibold">{f.book.title}</p>
-                    <p className="flex items-center gap-1 font-medium text-brand-600">
-                      <Check className="size-4" aria-hidden /> Finished
-                    </p>
+                    {last ? (
+                      <p className="flex items-center gap-1 font-medium text-brand-600">
+                        <Check className="size-4" aria-hidden /> Finished
+                      </p>
+                    ) : (
+                      <p className="text-stone-600">Reading</p>
+                    )}
                   </div>
                 </li>
               ))}
