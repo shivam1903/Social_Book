@@ -26,17 +26,41 @@ test('edit profile (photo, bio, socials) and open followers and following lists'
   await expect(page.getByRole('button', { name: 'Change photo' })).toBeVisible()
   await expect(page.locator('form img')).toHaveJSProperty('complete', true)
   await page.getByLabel('Bio').fill('Mostly thrillers on the metro')
-  await page.getByTestId('social-x_handle').getByRole('button', { name: 'Connect' }).click()
+  // X says whether an account exists; the profile pages themselves aren't loaded in tests.
+  await page.route('**/functions/v1/check-social', (r) =>
+    r.fulfill({ json: { exists: !r.request().postDataJSON().handle.includes('nobody') } }),
+  )
+  await page.context().route(/https:\/\/(x|www\.instagram)\.com\//, (r) => r.fulfill({ body: 'profile' }))
+  const x = page.getByTestId('social-x_handle')
+  const yes = x.getByRole('button', { name: 'Yes, that’s me' })
+  await x.getByRole('button', { name: 'Connect' }).click()
+  await page.getByLabel('X profile link or username').fill('nobody_here_123')
+  await expect(x.getByRole('alert')).toHaveText(/couldn’t find @nobody_here_123 on X/)
   await page.getByLabel('X profile link or username').fill('https://x.com/test_reader')
-  await page.getByTestId('social-x_handle').getByRole('button', { name: 'Done' }).click()
-  await expect(
-    page.getByTestId('social-x_handle').getByRole('link', { name: '@test_reader' }),
-  ).toHaveAttribute('href', 'https://x.com/test_reader')
-  await page.getByTestId('social-instagram_handle').getByRole('button', { name: 'Connect' }).click()
+  await expect(x.getByTestId('social-check')).toContainText('x.com/test_reader')
+  await expect(x.getByRole('alert')).toHaveCount(0)
+  await expect(yes).toBeDisabled()
+  const popup = page.waitForEvent('popup')
+  await x.getByRole('link', { name: 'Open to check' }).click()
+  expect((await popup).url()).toBe('https://x.com/test_reader')
+  await (await popup).close()
+  await yes.click()
+  await expect(x.getByRole('link', { name: '@test_reader' })).toHaveAttribute(
+    'href',
+    'https://x.com/test_reader',
+  )
+  const ig = page.getByTestId('social-instagram_handle')
+  await ig.getByRole('button', { name: 'Connect' }).click()
   await page.getByLabel('Instagram profile link or username').fill('has space')
   await expect(page.getByText('That doesn’t look like a valid Instagram profile.')).toBeVisible()
   await page.getByLabel('Instagram profile link or username').fill('@test.reader')
-  await page.getByLabel('Instagram profile link or username').press('Enter')
+  const igPopup = page.waitForEvent('popup')
+  await ig.getByRole('link', { name: 'Open to check' }).click()
+  await (await igPopup).close()
+  await ig.getByRole('button', { name: 'Yes, that’s me' }).click()
+  // A LinkedIn draft that was never confirmed isn't saved.
+  await page.getByTestId('social-linkedin_handle').getByRole('button', { name: 'Connect' }).click()
+  await page.getByLabel('LinkedIn profile link or username').fill('not-confirmed')
   await expect(page.getByRole('link', { name: 'Edit taste' })).toBeVisible()
   if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/edit.png`, fullPage: true })
   await page.getByRole('button', { name: 'Save' }).click()
@@ -48,6 +72,7 @@ test('edit profile (photo, bio, socials) and open followers and following lists'
     'https://x.com/test_reader',
   )
   await expect(page.getByRole('link', { name: 'Instagram: test.reader' })).toBeVisible()
+  await expect(page.getByRole('link', { name: /LinkedIn/ })).toHaveCount(0)
   const { data: me } = await admin!.from('profiles').select('avatar_url').eq('id', userId).single()
   expect(me!.avatar_url).toContain('/avatars/')
 
