@@ -1,6 +1,8 @@
 // POST {name} -> the books in a named series, in order, matched to the catalogue.
-// Gemini lists the volumes (public knowledge only; nothing about the user is sent),
-// Open Library supplies the book records, and the result is cached in series_cache.
+// A verified series in `series`/`book_series` (loaded from Wikidata) answers directly.
+// Otherwise Gemini lists the volumes (public knowledge only; nothing about the user is sent),
+// Open Library supplies the book records, and the result is cached in series_cache and saved
+// to `series` as unverified (source 'gemini') so a verified source can replace it later.
 import { BOOK_COLUMNS, upsertBooks } from '../_shared/catalog.ts'
 import { corsHeaders, json } from '../_shared/cors.ts'
 import { serviceClient, userClient } from '../_shared/db.ts'
@@ -232,6 +234,95 @@ async function appendNewer(
   return unique.length > 0
 }
 
+type SeriesRow = {
+  id: string
+  name: string
+  primary_author_id: string | null
+  planned_volumes: number | null
+}
+
+/**
+ * A verified series from our own tables, in reading order, or null. Only used when our
+ * catalogue has nearly all its numbered volumes; otherwise the Gemini + Open Library lookup
+ * below can still find and add the missing ones.
+ */
+async function verifiedSeries(db: Db, name: string) {
+  const { data } = await db
+    .rpc('find_series', { p_name: name })
+    .maybeSingle<SeriesRow & { verified: boolean }>()
+  if (!data?.verified) return null
+  const { data: vols } = await db
+    .from('book_series')
+    .select('position, position_label, book_id')
+    .eq('series_id', data.id)
+    .eq('is_main', true)
+    .order('position', { ascending: true, nullsFirst: false })
+  if (!vols?.length || vols.length < 2) return null
+  if (data.planned_volumes && vols.length < Math.ceil(data.planned_volumes * 0.9)) return null
+  const { data: books } = await db
+    .from('books')
+    .select(BOOK_COLUMNS)
+    .in(
+      'id',
+      vols.map((v) => v.book_id),
+    )
+  const byId = new Map((books ?? []).map((b) => [b.id, b]))
+  let author: string | null = null
+  if (data.primary_author_id) {
+    const { data: a } = await db.from('authors').select('name').eq('id', data.primary_author_id).maybeSingle()
+    author = a?.name ?? null
+  }
+  return {
+    series: data.name,
+    author,
+    books: vols.map((v, i) => {
+      const book = byId.get(v.book_id) ?? null
+      return { position: v.position === null ? i + 1 : Number(v.position), title: book?.title ?? '', book }
+    }),
+  }
+}
+
+/** Keep a Gemini-built list in `series` too, unverified, unless a verified series has the name. */
+async function saveUnverified(db: Db, name: string, author: string | null, rows: Volume[]) {
+  try {
+    const { data: existing } = await db
+      .rpc('find_series', { p_name: name })
+      .maybeSingle<{ verified: boolean }>()
+    if (existing?.verified) return
+    const slug = `${keyOf(name).replace(/ /g, '-')}-gemini`
+    const { data: s, error } = await db
+      .from('series')
+      .upsert(
+        { name, slug, source: 'gemini', verified: false, updated_at: new Date().toISOString() },
+        { onConflict: 'slug' },
+      )
+      .select('id')
+      .single()
+    if (error || !s) return
+    const vols = rows.filter((r): r is Volume & { book_id: string } => Boolean(r.book_id))
+    const unique = vols.filter((v, i) => vols.findIndex((o) => o.book_id === v.book_id) === i)
+    await db.from('book_series').delete().eq('series_id', s.id)
+    if (unique.length)
+      await db.from('book_series').insert(
+        unique.map((v) => ({
+          series_id: s.id,
+          book_id: v.book_id,
+          position: v.position,
+          source: 'gemini',
+        })),
+      )
+    if (author) {
+      const { data: a } = await db
+        .rpc('match_authors', { p_query: author })
+        .limit(1)
+        .maybeSingle<{ id: string }>()
+      if (a) await db.from('series').update({ primary_author_id: a.id }).eq('id', s.id)
+    }
+  } catch (e) {
+    console.warn('saving unverified series failed', e)
+  }
+}
+
 const surnameMatch = (names: (string | null | undefined)[]) => {
   const surnames = names
     .filter((n): n is string => Boolean(n))
@@ -252,6 +343,9 @@ Deno.serve(async (req) => {
   const started = Date.now()
 
   try {
+    const verified = await verifiedSeries(db, name)
+    if (verified) return json(verified)
+
     const key = keyOf(name)
     let { data: cached } = await db.from('series_cache').select('*').eq('key', key).maybeSingle()
 
@@ -355,6 +449,7 @@ Deno.serve(async (req) => {
           await db
             .from('series_cache')
             .upsert([{ key: canonical, ...record }, ...(canonical === key ? [] : [{ key, ...record }])])
+        await saveUnverified(db, listed.series, listed.author ?? null, rows)
         cached = { key, ...record }
       }
     }
