@@ -51,7 +51,7 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
   const { data: auth } = await userClient(req).auth.getUser()
   const uid = auth.user?.id
-  if (!uid) return json({ error: 'not signed in' }, 401)
+  if (!uid) return json({ error: 'Your session ended. Sign in again to keep reading.' }, 401)
   const db = serviceClient()
   const body = await req.json().catch(() => ({}))
 
@@ -62,7 +62,10 @@ Deno.serve(async (req) => {
     .eq('user_id', uid)
     .gte('created_at', since)
   if ((count ?? 0) >= DAILY_LIMIT) {
-    return json({ error: `You can import ${DAILY_LIMIT} times a day. Try again tomorrow.` }, 429)
+    return json(
+      { error: `That’s ${DAILY_LIMIT} imports today, a whole reading list! Come back tomorrow for more.` },
+      429,
+    )
   }
   if (!geminiConfigured()) return json({ error: 'Import is not set up yet (missing Gemini key).' }, 503)
 

@@ -110,7 +110,7 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
   const { data: auth } = await userClient(req).auth.getUser()
   const uid = auth.user?.id
-  if (!uid) return json({ error: 'not signed in' }, 401)
+  if (!uid) return json({ error: 'Your session ended. Sign in again to keep reading.' }, 401)
   const body = await req.json().catch(() => ({}))
   const list = parseListRequest(body)
   if (!list) return json({ error: 'Pick a genre or mood, or describe what you want to read.' }, 400)
@@ -297,7 +297,7 @@ Deno.serve(async (req) => {
     return json(await withBooks(db, row))
   } catch (err) {
     console.error(err)
-    return json({ error: 'Could not build that list right now. Try again in a minute.' }, 500)
+    return json({ error: 'That list is still at the bindery. Try again in a minute.' }, 500)
   }
 })
 

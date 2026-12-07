@@ -15,6 +15,10 @@ export type SeriesResult = {
 export function useSeriesLookup() {
   return useMutation({
     meta: { quiet: true },
+    // The first lookup of a long series leans on two slow services; one quiet retry rides out
+    // most hiccups before the reader sees an error.
+    retry: 1,
+    retryDelay: 1500,
     mutationFn: (name: string) => invoke<SeriesResult>('series-books', { name }),
   })
 }

@@ -28,7 +28,7 @@ export function useToasts(): Toast[] {
 
 export function friendlyError(err: unknown): string {
   if (typeof navigator !== 'undefined' && !navigator.onLine)
-    return "You're offline. Try again when you're back online."
+    return "You're offline, like a book on a desert island. Reconnect and try again."
   // Supabase query errors are plain objects with a message, not Error instances.
   const raw =
     err instanceof Error
@@ -38,7 +38,9 @@ export function friendlyError(err: unknown): string {
         : typeof err === 'string'
           ? err
           : ''
-  if (/Failed to fetch|NetworkError/i.test(raw)) return 'Network problem. Please try again.'
-  if (/statement timeout|canceling statement/i.test(raw)) return 'That took too long. Please try again.'
-  return raw || 'Something went wrong.'
+  if (/Failed to fetch|NetworkError/i.test(raw))
+    return 'The page didn’t turn: check your connection and try again.'
+  if (/statement timeout|canceling statement/i.test(raw))
+    return 'That took longer than a Russian novel. Please try again.'
+  return raw || 'Something got lost between the pages. Please try again.'
 }

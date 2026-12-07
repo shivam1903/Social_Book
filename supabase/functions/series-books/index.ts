@@ -13,6 +13,7 @@ import {
   type CatalogBook,
 } from '../_shared/openlibrary.ts'
 import { isJunk } from '../_shared/dedupe.ts'
+import { mayBeForeign } from '../_shared/english.ts'
 import { sameBookTitle } from '../_shared/ranking.ts'
 
 const MAX_BOOKS = 60
@@ -156,7 +157,9 @@ async function fillGaps(
       byPerson(p.authors) &&
       !isJunk(p.title, p.authors) &&
       !keyOf(p.title).includes(seriesKey) && // "William Warwick Book 6" placeholders
-      !known.some((t) => sameBookTitle(p.title, t)),
+      !known.some((t) => sameBookTitle(p.title, t)) &&
+      !p.foreign_only &&
+      !mayBeForeign(p.title),
   )
   let changed = false
   for (const r of missing) {
@@ -165,14 +168,14 @@ async function fillGaps(
     if (!before) continue
     const lo = yearAt(before)!
     const hi = after ? yearAt(after)! : lo + 2
-    // Strictly between the neighbours (or up to two years after the last one found).
-    const pick = candidates
-      .filter(
-        (c) =>
-          !used.has(c.ol_work_key) && c.first_published! > lo && c.first_published! < hi + (after ? 0 : 1),
-      )
-      .sort((a, b) => b.popularity - a.popularity)[0]
-    if (!pick) continue
+    // Strictly between the neighbours (or up to two years after the last one found), and only
+    // when that leaves exactly one book: long series put out several books a year, and a guess
+    // there would be wrong more often than right.
+    const fits = candidates.filter(
+      (c) => !used.has(c.ol_work_key) && c.first_published! > lo && c.first_published! < hi + (after ? 0 : 1),
+    )
+    if (fits.length !== 1) continue
+    const pick = fits[0]
     const [saved] = (await upsertBooks(db, [pick], 0)) as { id: string }[]
     if (!saved?.id) continue
     used.add(pick.ol_work_key)
@@ -239,13 +242,14 @@ const surnameMatch = (names: (string | null | undefined)[]) => {
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
   const { data: auth } = await userClient(req).auth.getUser()
-  if (!auth.user) return json({ error: 'not signed in' }, 401)
+  if (!auth.user) return json({ error: 'Your session ended. Sign in again to keep reading.' }, 401)
   const body = await req.json().catch(() => ({}))
   const name = String(body.name ?? '')
     .trim()
     .slice(0, 100)
-  if (name.length < 2) return json({ error: 'Type a series name.' }, 400)
+  if (name.length < 2) return json({ error: 'Type a series name, like Harry Potter.' }, 400)
   const db = serviceClient()
+  const started = Date.now()
 
   try {
     const key = keyOf(name)
@@ -286,7 +290,7 @@ Deno.serve(async (req) => {
           const want = norm(title)
           if (want.length < 3) return undefined
           return pool
-            .filter((p) => anyAuthor || byPerson(p.authors))
+            .filter((p) => (anyAuthor || byPerson(p.authors)) && !p.foreign_only)
             .filter((p) => {
               const have = norm(p.title)
               return (
@@ -313,7 +317,10 @@ Deno.serve(async (req) => {
           let id: string | null = null
           // upsertBooks drops junk records, so it can return nothing.
           if (pooled) id = ((await upsertBooks(db, [pooled], 0)) as { id: string }[])[0]?.id ?? null
-          id ??= await findVolume(db, b.title, byPerson, listed.catalog_author || listed.author)
+          // Edge Functions stop at 150 s: past a minute, leave the rest for the next visit (which
+          // retries missing volumes six at a time) rather than lose the whole lookup.
+          if (!id && Date.now() - started < 60_000)
+            id = await findVolume(db, b.title, byPerson, listed.catalog_author || listed.author)
           return { position: b.position, title: b.title, book_id: id }
         }
         // An author credited on several title matches is a series author too (catalogues often
@@ -397,6 +404,12 @@ Deno.serve(async (req) => {
     })
   } catch (err) {
     console.error(err)
-    return json({ error: 'Could not look up that series right now. Try again in a minute.' }, 500)
+    return json(
+      {
+        error:
+          'Our librarian came back empty-handed from the stacks. Give that series another try in a minute.',
+      },
+      500,
+    )
   }
 })
