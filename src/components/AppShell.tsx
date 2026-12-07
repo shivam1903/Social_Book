@@ -1,5 +1,7 @@
 import { Bell, BookOpen, Flame, Home, Plus, Search, Sparkles, User } from 'lucide-react'
+import { useRef } from 'react'
 import { Link, NavLink, Outlet } from 'react-router'
+import { PullToRefresh } from '@/components/PullToRefresh'
 import { useUnreadRecCount } from '@/features/friends/recs'
 import { useMyStreak } from '@/features/logs/api'
 import { isSupabaseConfigured } from '@/lib/supabase'
@@ -17,6 +19,7 @@ export function AppShell() {
   const unread = useUnreadRecCount()
   const { data: streak } = useMyStreak()
   const days = streak?.current_streak ?? 0
+  const main = useRef<HTMLElement>(null)
   return (
     <div className="mx-auto flex h-full max-w-lg flex-col">
       {!isSupabaseConfigured && (
@@ -60,8 +63,11 @@ export function AppShell() {
           </Link>
         </div>
       </header>
-      <main className="flex-1 overflow-y-auto px-4 pb-28 pt-2">
-        <Outlet />
+      {/* overscroll-contain: our own pull-to-refresh, not the browser's, handles pulling down. */}
+      <main ref={main} className="flex-1 overflow-y-auto overscroll-y-contain px-4 pb-28 pt-2">
+        <PullToRefresh scroller={main}>
+          <Outlet />
+        </PullToRefresh>
       </main>
       <nav
         aria-label="Main"
