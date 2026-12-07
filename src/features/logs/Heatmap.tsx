@@ -86,7 +86,9 @@ export function Heatmap({
                       onClick={() => setOpen(open === c.date ? null : c.date)}
                       className={cn(
                         'size-[18px] rounded-[4px] transition-transform',
-                        LEVEL[Math.max(heatLevel(c.amount), c.read ? 1 : 0)],
+                        // A dated past read has no page count: show it as a solid reading day, not the
+                        // palest shade, which is hard to tell from an empty day.
+                        LEVEL[Math.max(heatLevel(c.amount), c.read ? 3 : 0)],
                         c.date === today && 'ring-1 ring-stone-400 ring-offset-1',
                         open === c.date && 'scale-110 ring-2 ring-brand-600 ring-offset-1',
                       )}
