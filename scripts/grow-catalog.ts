@@ -45,7 +45,7 @@ const dry = args.includes('--dry-run')
 const DUMP = flag('dump', 'https://openlibrary.org/data')
 const UA = process.env.OPENLIBRARY_USER_AGENT ?? 'SocialBook/0.1 (catalogue script)'
 // Authors whose missing books come first (names as in `authors`).
-const PRIORITY = (flag('priority', 'Jeffrey Archer,Lee Child,James S. A. Corey') ?? '').split(',')
+const PRIORITY = (flag('priority', 'Jeffrey Archer,Dan Brown,Lee Child,James S. A. Corey') ?? '').split(',')
 
 const db = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, {
   auth: { persistSession: false },
