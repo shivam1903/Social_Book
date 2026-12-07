@@ -23,6 +23,23 @@ export function useLocalSearch(q: string) {
   })
 }
 
+/** Every book in our catalogue by the author the query names ("Jeffrey Archer"), most-read first. */
+export function useAuthorBooks(q: string) {
+  return useQuery({
+    queryKey: ['search', 'author', q],
+    enabled: q.length >= 4,
+    placeholderData: keepPreviousData,
+    meta: { quiet: true },
+    queryFn: async () => {
+      const { data, error } = await supabase!
+        .rpc('author_books', { p_query: q, p_limit: 100 })
+        .select(BOOK_COLUMNS)
+      if (error) throw error
+      return data as Book[]
+    },
+  })
+}
+
 /** Slower results from Open Library via the book-search function (cached into books). */
 export function useRemoteSearch(q: string) {
   return useQuery({
@@ -54,10 +71,11 @@ export function titleOnlyKey(title: string): string {
  * Local results first, then Open Library, one row per book. Books that share a title with a
  * far more read book (film tie-ins, knock-off summaries, graphic adaptations) are left out.
  */
-export function mergeResults(local: Book[] = [], remote: Book[] = []): Book[] {
+export function mergeResults(local: Book[] = [], remote: Book[] = [], byAuthor: Book[] = []): Book[] {
   const seen = new Set<string>()
   const all: Book[] = []
-  for (const b of [...local, ...remote]) {
+  // Best title matches first, then the rest of the named author's books, then Open Library's.
+  for (const b of [...local, ...byAuthor, ...remote]) {
     if (seen.has(b.id)) continue
     seen.add(b.id)
     all.push(b)

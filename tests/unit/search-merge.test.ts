@@ -40,4 +40,9 @@ describe('titleOnlyKey', () => {
     expect(titleOnlyKey('The Hobbit: or There and Back Again')).toBe('hobbit')
     expect(titleOnlyKey('Sapiens (Illustrated)')).toBe('sapiens')
   })
+  it("puts the named author's other books after the best title matches, without repeats", () => {
+    const top = book('k', 'Kane & Abel', 'Jeffrey Archer', 400)
+    const more = [top, book('n', 'Next in Line', 'Jeffrey Archer', 10)]
+    expect(mergeResults([top], [], more).map((b) => b.id)).toEqual(['k', 'n'])
+  })
 })

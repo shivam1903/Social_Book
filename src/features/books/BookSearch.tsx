@@ -2,7 +2,7 @@ import { Loader2, Search } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Input } from '@/components/ui/input'
 import type { Book } from '@/types/app'
-import { mergeResults, useLocalSearch, useRemoteSearch } from './api'
+import { mergeResults, useAuthorBooks, useLocalSearch, useRemoteSearch } from './api'
 import { BookCover } from './BookCover'
 
 export function useDebounced<T>(value: T, ms = 300): T {
@@ -30,7 +30,8 @@ export function BookSearch({
   const q = useDebounced(text.trim(), 350)
   const local = useLocalSearch(q)
   const remote = useRemoteSearch(q)
-  const books = q.length >= 2 ? mergeResults(local.data, remote.data) : []
+  const byAuthor = useAuthorBooks(q)
+  const books = q.length >= 2 ? mergeResults(local.data, remote.data, byAuthor.data) : []
 
   return (
     <div className="flex flex-col gap-3">

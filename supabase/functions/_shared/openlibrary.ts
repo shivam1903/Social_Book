@@ -102,6 +102,30 @@ export async function searchOpenLibrary(q: string, limit = 12): Promise<CatalogB
   return body.docs.filter((d) => d.key && d.title).map(fromSearchDoc)
 }
 
+/** Every query word in one author name: "jeffrey archer" is Jeffrey Archer. */
+export function isAuthorMatch(q: string, authors: string[]): boolean {
+  const words = q
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter((w) => w.length >= 2)
+  return words.length > 0 && authors.some((a) => words.every((w) => a.toLowerCase().includes(w)))
+}
+
+/** An author's most-read works, for a search that is an author's name. */
+export async function searchByAuthor(author: string, limit = 40): Promise<CatalogBook[]> {
+  const params = new URLSearchParams({
+    author,
+    limit: String(limit),
+    sort: 'readinglog',
+    fields: FIELDS,
+    lang: 'en',
+  })
+  const res = await olFetch(`https://openlibrary.org/search.json?${params}`, 20_000)
+  if (!res.ok) throw new Error(`Open Library author search ${res.status}`)
+  const body = (await res.json()) as { docs: SearchDoc[] }
+  return body.docs.filter((d) => d.key && d.title).map(fromSearchDoc)
+}
+
 /** A wide, light search (no subjects) for matching many titles at once, e.g. a whole series. */
 export async function searchPool(q: string, limit = 100): Promise<CatalogBook[]> {
   const fields =

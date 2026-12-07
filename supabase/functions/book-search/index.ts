@@ -4,7 +4,13 @@ import { BOOK_COLUMNS, upsertBooks } from '../_shared/catalog.ts'
 import { corsHeaders, json } from '../_shared/cors.ts'
 import { serviceClient } from '../_shared/db.ts'
 import { bookText, embed, toPgVector } from '../_shared/embed.ts'
-import { fetchWork, googleBooksFill, searchOpenLibrary } from '../_shared/openlibrary.ts'
+import {
+  fetchWork,
+  googleBooksFill,
+  isAuthorMatch,
+  searchByAuthor,
+  searchOpenLibrary,
+} from '../_shared/openlibrary.ts'
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
@@ -60,6 +66,17 @@ Deno.serve(async (req) => {
     } catch (err) {
       console.warn('open library unavailable', err)
       return json({ books: [], unavailable: true })
+    }
+    // A search that is an author's name ("Jeffrey Archer") gets the author's other books too,
+    // not just the dozen best matches.
+    if (results.filter((r) => isAuthorMatch(q, r.authors)).length >= 3) {
+      try {
+        const more = await searchByAuthor(q, 80)
+        const seen = new Set(results.map((r) => r.ol_work_key))
+        results = [...results, ...more.filter((r) => isAuthorMatch(q, r.authors) && !seen.has(r.ol_work_key))]
+      } catch (err) {
+        console.warn('author search failed', err)
+      }
     }
     const books = await upsertBooks(db, results)
     return json({ books })
