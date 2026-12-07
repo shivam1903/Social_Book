@@ -43,7 +43,7 @@ There is no local database: development uses the hosted Supabase project (free t
 | `GEMINI_API_KEY`                                                  | Supabase secret             | [Google AI Studio](https://aistudio.google.com) > Get API key. Powers imports and For you reasons.                                                                        |
 | `GEMINI_MODEL`                                                    | Supabase secret (optional)  | Defaults to `gemini-3.5-flash-lite`.                                                                                                                                      |
 | `OPENLIBRARY_USER_AGENT`                                          | Supabase secret             | `SocialBook/0.1 (+your contact URL)`                                                                                                                                      |
-| `GOOGLE_BOOKS_API_KEY`, `YOUTUBE_API_KEY`                         | Supabase secrets (optional) | Separate keys for Google Books and YouTube Data API v3; either falls back to `GOOGLE_API_KEY`.                                                                            |
+| `GOOGLE_BOOKS_API_KEY`, `YOUTUBE_API_KEY`                         | Supabase secrets (optional) | Google Books and YouTube Data API v3 keys. YouTube falls back to `GOOGLE_BOOKS_API_KEY` (one key with both APIs enabled), then `GOOGLE_API_KEY`.                          |
 | `GOOGLE_API_KEY`                                                  | Supabase secret (optional)  | Google Cloud key with Books API + YouTube Data API v3. Adds YouTube descriptions and Google Books covers; without it imports use the video title and Gemini's video scan. |
 
 Set Supabase secrets with:

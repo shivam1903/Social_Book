@@ -4,7 +4,8 @@ export { youtubeId } from './youtube-id.ts'
 export async function youtubeText(
   id: string,
 ): Promise<{ title: string; description: string; source: string }> {
-  const key = Deno.env.get('YOUTUBE_API_KEY') ?? Deno.env.get('GOOGLE_API_KEY')
+  const key =
+    Deno.env.get('YOUTUBE_API_KEY') ?? Deno.env.get('GOOGLE_BOOKS_API_KEY') ?? Deno.env.get('GOOGLE_API_KEY')
   if (key) {
     const res = await fetch(
       `https://www.googleapis.com/youtube/v3/videos?part=snippet&id=${encodeURIComponent(id)}&key=${key}`,
@@ -14,6 +15,9 @@ export async function youtubeText(
       const body = await res.json()
       const sn = body.items?.[0]?.snippet
       if (sn) return { title: sn.title ?? '', description: sn.description ?? '', source: 'data-api' }
+    } else {
+      // A key without YouTube Data API v3 enabled lands here: fall back to the title only.
+      console.warn('youtube data api', res.status, (await res.text()).slice(0, 300))
     }
   }
   const res = await fetch(
