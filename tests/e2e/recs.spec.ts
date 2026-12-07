@@ -37,7 +37,8 @@ test('recommend a book to a mutual friend: shelf chip, badge, sender status', as
 
     // Ben: badge, Want to read shelf with chip.
     await pageB.goto('/shelves')
-    await expect(pageB.getByRole('link', { name: 'Notifications, 1 new' })).toBeVisible()
+    // The recommendation plus A following B.
+    await expect(pageB.getByRole('link', { name: 'Notifications, 2 new' })).toBeVisible()
     await pageB.getByRole('tab', { name: /Want to read/ }).click()
     await expect(pageB.getByText('from Ana')).toBeVisible()
     await expect(pageB.getByText('“trust me on this one”')).toBeVisible()

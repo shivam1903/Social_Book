@@ -16,6 +16,7 @@ export type ProfilePatch = Partial<
     | 'x_handle'
     | 'instagram_handle'
     | 'linkedin_handle'
+    | 'follows_seen_at'
   >
 >
 

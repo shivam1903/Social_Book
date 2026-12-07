@@ -11,6 +11,8 @@ export type Profile = {
   streak_days: number
   best_streak: number
   last_log_date: string | null
+  /** When the reader last opened Notifications; newer follows are unread. */
+  follows_seen_at: string | null
 } & SocialFields
 
 /** Bio and social accounts, shown on a reader's profile. Handles are stored without the @. */

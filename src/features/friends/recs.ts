@@ -2,7 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { supabase } from '@/lib/supabase'
 import type { FriendRec, PublicProfile } from '@/types/app'
-import { useMyFollows } from './api'
+import { useUpdateProfile } from '@/features/profile/api'
+import { useFollowList, useMyFollows } from './api'
 
 const REC_BOOK = 'book:books(id,title,authors,cover_url)'
 
@@ -67,16 +68,31 @@ export function useSentRecs() {
   })
 }
 
+/** People who followed you, newest first, each marked new if it came after you last looked. */
+export function useNewFollowers() {
+  const { session, profile } = useAuth()
+  const list = useFollowList(session?.user.id, 'followers')
+  const seen = profile?.follows_seen_at ?? null
+  return {
+    ...list,
+    data: (list.data ?? []).map((f) => ({ ...f, unread: !seen || (f.followed_at ?? '') > seen })),
+  }
+}
+
+/** The bell's count: unseen book recommendations plus new followers. */
 export function useUnreadRecCount() {
   const { data = [] } = useReceivedRecs()
-  return data.filter((r) => !r.seen_at).length
+  const { data: followers } = useNewFollowers()
+  return data.filter((r) => !r.seen_at).length + followers.filter((f) => f.unread).length
 }
 
 export function useMarkRecsSeen() {
   const { session } = useAuth()
   const queryClient = useQueryClient()
+  const updateProfile = useUpdateProfile(session?.user.id)
   return useMutation({
     mutationFn: async () => {
+      await updateProfile.mutateAsync({ follows_seen_at: new Date().toISOString() })
       const { error } = await supabase!
         .from('friend_recs')
         .update({ seen_at: new Date().toISOString() })

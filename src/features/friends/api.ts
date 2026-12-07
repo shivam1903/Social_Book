@@ -102,7 +102,9 @@ export function useToggleFollow() {
 }
 
 export type FollowKind = 'followers' | 'following'
-export type FollowPerson = Pick<PublicProfile, 'id' | 'username' | 'display_name' | 'avatar_url'>
+export type FollowPerson = Pick<PublicProfile, 'id' | 'username' | 'display_name' | 'avatar_url'> & {
+  followed_at?: string
+}
 
 /** Who follows a reader, or whom they follow, newest first. */
 export function useFollowList(userId: string | undefined, kind: FollowKind) {
