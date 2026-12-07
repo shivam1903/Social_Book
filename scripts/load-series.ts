@@ -8,7 +8,8 @@
 //   series that have at least one of our books. Verified, source 'wikidata'. Wikidata answers
 //   are saved in --dir so a re-run does not query again.
 // cache: turns each series_cache list (Gemini's, matched to our books) into an unverified
-//   series (source 'gemini'), unless a verified series already has that name.
+//   series (source 'gemini'). Lookups prefer a verified series with the same name, but the
+//   Gemini list is kept: it often has volumes the Wikidata list lacks.
 // Book links point at the canonical record when the matched record is a duplicate.
 import { createClient } from '@supabase/supabase-js'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -195,6 +196,21 @@ async function wikidata() {
     return out
   })
 
+  // Some series have no plain English label (Harry Potter's is under 'mul', the label for
+  // every language): fall back to that, then British or American English.
+  const nameless = Object.values(infos).filter((s) => !s.name)
+  if (nameless.length) {
+    const rows = await sparql(`SELECT ?s ?l (LANG(?l) AS ?lang) WHERE {
+      VALUES ?s { ${nameless.map((s) => `wd:${s.qid}`).join(' ')} }
+      ?s rdfs:label ?l FILTER(LANG(?l) IN ("mul", "en-gb", "en-us", "en-ca")) }`)
+    const rank = ['mul', 'en-gb', 'en-us', 'en-ca']
+    rows.sort((a, b) => rank.indexOf(a.lang!.value) - rank.indexOf(b.lang!.value))
+    for (const r of rows) {
+      const s = infos[qid(r.s!.value)]
+      if (s && !s.name) s.name = r.l!.value
+    }
+  }
+
   // 3. Rows to store.
   const { data: authorRows } = await db.from('authors').select('id, ol_author_key').limit(1)
   const haveAuthors = Boolean(authorRows?.length)
@@ -237,7 +253,10 @@ async function wikidata() {
         links.set(id, link)
     }
     if (!links.size) continue
-    const ordinals = new Set(s.members.map((m) => m.ord).filter(Boolean))
+    // Planned volumes: whole-number places only (a 0.5 prequel or a 2a novella is extra).
+    const ordinals = new Set(
+      s.members.map((m) => m.ord?.trim()).filter((o): o is string => Boolean(o && /^[1-9]\d{0,3}$/.test(o))),
+    )
     series.push({
       row: {
         name: s.name.slice(0, 200),
@@ -335,22 +354,9 @@ async function fromCache() {
   const ids = [...byName.values()].flatMap((r) => r.books.map((b) => b.book_id)).filter(Boolean) as string[]
   const { data: bookRows } = await db.from('books').select('id, dup_of').in('id', ids)
   const canonical = new Map((bookRows ?? []).map((b) => [b.id, b.dup_of ?? b.id]))
-  let skipped = 0
   let stored = 0
   let linked = 0
   for (const r of byName.values()) {
-    const { data: verified } = await db
-      .rpc('find_series', { p_name: r.name })
-      .maybeSingle<{ id: string; name: string; verified: boolean }>()
-      .then(
-        (x) => x,
-        () => ({ data: null }),
-      )
-    if (verified?.verified) {
-      console.log(`  ${r.name}: a verified series (${verified.name}) covers it, kept as is`)
-      skipped++
-      continue
-    }
     const seen = new Set<string>()
     const links = r.books
       .filter((b) => b.book_id && canonical.has(b.book_id))
@@ -392,9 +398,7 @@ async function fromCache() {
       .insert(links.map((l) => ({ ...l, series_id: s.id, source: 'gemini', is_main: true })))
     if (e2) throw e2
   }
-  console.log(
-    `series_cache: ${byName.size} series; ${stored} stored as unverified (${linked} book links), ${skipped} already covered`,
-  )
+  console.log(`series_cache: ${byName.size} series; ${stored} stored as unverified (${linked} book links)`)
 }
 
 if (cmd === 'wikidata') await wikidata()

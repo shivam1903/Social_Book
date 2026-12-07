@@ -282,13 +282,9 @@ async function verifiedSeries(db: Db, name: string) {
   }
 }
 
-/** Keep a Gemini-built list in `series` too, unverified, unless a verified series has the name. */
+/** Keep a Gemini-built list in `series` too, unverified (lookups prefer a verified series). */
 async function saveUnverified(db: Db, name: string, author: string | null, rows: Volume[]) {
   try {
-    const { data: existing } = await db
-      .rpc('find_series', { p_name: name })
-      .maybeSingle<{ verified: boolean }>()
-    if (existing?.verified) return
     const slug = `${keyOf(name).replace(/ /g, '-')}-gemini`
     const { data: s, error } = await db
       .from('series')
