@@ -1,12 +1,11 @@
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
-import { isoDay, isoMonth, validateReadWhen, type ReadWhen } from './readWhen'
+import { isoDay, validateReadWhen, type ReadWhen } from './readWhen'
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const select =
   'h-11 rounded-xl border border-stone-300 bg-white px-3 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100'
 
-/** "When did you read it?": don't remember, a month, or a date range. */
+/** "When did you read it?": don't remember, a year, or dates. Older month entries show as their year. */
 export function ReadWhenPicker({
   value,
   onChange,
@@ -21,18 +20,19 @@ export function ReadWhenPicker({
   const error = validateReadWhen(normaliseReadWhen(value), today)
   const kinds = [
     ['unknown', "Don't remember"],
-    ['month', 'A month'],
+    ['year', 'A year'],
     ['range', 'Dates'],
   ] as const
-  const kind = value.kind === 'day' ? 'range' : value.kind
+  const kind = value.kind === 'day' ? 'range' : value.kind === 'month' ? 'year' : value.kind
 
   function pick(k: (typeof kinds)[number][0]) {
     if (k === 'unknown') onChange({ kind: 'unknown' })
-    if (k === 'month') onChange({ kind: 'month', month: isoMonth(today) })
+    if (k === 'year') onChange({ kind: 'year', year: String(thisYear) })
     if (k === 'range') onChange({ kind: 'range', from: '', to: isoDay(today) })
   }
 
-  const [y, m] = value.kind === 'month' ? value.month.split('-') : [String(thisYear), '01']
+  const year =
+    value.kind === 'year' ? value.year : value.kind === 'month' ? value.month.slice(0, 4) : String(thisYear)
   return (
     <fieldset className="flex flex-col gap-2">
       <legend className="mb-2 font-medium">{legend}</legend>
@@ -50,31 +50,17 @@ export function ReadWhenPicker({
           </button>
         ))}
       </div>
-      {value.kind === 'month' && (
-        <div className="flex gap-2">
-          <select
-            aria-label="Month"
-            className={cn(select, 'flex-1')}
-            value={m}
-            onChange={(e) => onChange({ kind: 'month', month: `${y}-${e.target.value}` })}
-          >
-            {MONTHS.map((name, i) => (
-              <option key={name} value={String(i + 1).padStart(2, '0')}>
-                {name}
-              </option>
-            ))}
-          </select>
-          <select
-            aria-label="Year"
-            className={cn(select, 'flex-1')}
-            value={y}
-            onChange={(e) => onChange({ kind: 'month', month: `${e.target.value}-${m}` })}
-          >
-            {Array.from({ length: 70 }, (_, i) => thisYear - i).map((year) => (
-              <option key={year}>{year}</option>
-            ))}
-          </select>
-        </div>
+      {(value.kind === 'year' || value.kind === 'month') && (
+        <select
+          aria-label="Year"
+          className={select}
+          value={year}
+          onChange={(e) => onChange({ kind: 'year', year: e.target.value })}
+        >
+          {Array.from({ length: 70 }, (_, i) => thisYear - i).map((y) => (
+            <option key={y}>{y}</option>
+          ))}
+        </select>
       )}
       {(value.kind === 'range' || value.kind === 'day') && (
         <div className="flex items-center gap-2 text-sm">

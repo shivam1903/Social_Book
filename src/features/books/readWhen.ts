@@ -3,7 +3,8 @@ import type { ReadPrecision, UserBook } from '@/types/app'
 /** When a past read happened, as precisely as the reader remembers. */
 export type ReadWhen =
   | { kind: 'unknown' }
-  | { kind: 'month'; month: string } // YYYY-MM
+  | { kind: 'year'; year: string } // YYYY
+  | { kind: 'month'; month: string } // YYYY-MM (older entries; new ones use a year)
   | { kind: 'range'; from: string; to: string } // YYYY-MM-DD
   | { kind: 'day'; day: string } // YYYY-MM-DD
 
@@ -21,6 +22,10 @@ function lastDayOfMonth(month: string): string {
 /** Problems with the chosen dates, or null when they're fine. */
 export function validateReadWhen(w: ReadWhen, today = new Date()): string | null {
   const now = isoDay(today)
+  if (w.kind === 'year') {
+    if (!/^\d{4}$/.test(w.year)) return 'Pick a year.'
+    if (Number(w.year) > today.getFullYear()) return 'That year is in the future.'
+  }
   if (w.kind === 'month') {
     if (!/^\d{4}-\d{2}$/.test(w.month)) return 'Pick a month.'
     if (w.month > isoMonth(today)) return 'That month is in the future.'
@@ -46,6 +51,11 @@ export function readWhenColumns(w: ReadWhen): {
   switch (w.kind) {
     case 'unknown':
       return { read_precision: 'unknown', started_at: null, finished_at: null }
+    case 'year': {
+      // This year ends today: a finish date in the future would count as unread.
+      const end = `${w.year}-12-31` > isoDay(new Date()) ? isoDay(new Date()) : `${w.year}-12-31`
+      return { read_precision: 'year', started_at: at(`${w.year}-01-01`), finished_at: at(end) }
+    }
     case 'month':
       return {
         read_precision: 'month',
@@ -63,6 +73,7 @@ export function readWhenColumns(w: ReadWhen): {
 export function readWhenOf(e: Pick<UserBook, 'read_precision' | 'started_at' | 'finished_at'>): ReadWhen {
   const day = (ts: string | null) => (ts ? ts.slice(0, 10) : '')
   if (e.read_precision === 'unknown' || !e.finished_at) return { kind: 'unknown' }
+  if (e.read_precision === 'year') return { kind: 'year', year: e.finished_at.slice(0, 4) }
   if (e.read_precision === 'month') return { kind: 'month', month: e.finished_at.slice(0, 7) }
   if (e.read_precision === 'range') return { kind: 'range', from: day(e.started_at), to: day(e.finished_at) }
   return { kind: 'day', day: day(e.finished_at) }
@@ -82,6 +93,7 @@ export function readWhenLabel(
 ): string | null {
   const w = readWhenOf(e)
   if (w.kind === 'unknown') return null
+  if (w.kind === 'year') return `Read in ${w.year}`
   if (w.kind === 'month') return `Read ${MONTH.format(new Date(at(`${w.month}-01`)))}`
   if (w.kind === 'range')
     return w.from === w.to

@@ -3,7 +3,7 @@ import { admin, markOnboarded, signInNewUser } from './fixtures.ts'
 
 test.skip(!admin, 'SUPABASE_URL / SUPABASE_SECRET_KEY not set')
 
-test('add a whole series as read in a month, then review one', async ({ page, baseURL }) => {
+test('add a whole series as read in a year, then review one', async ({ page, baseURL }) => {
   const me = await signInNewUser(page, baseURL!)
   await markOnboarded(me)
   await page.goto('/shelves')
@@ -18,8 +18,7 @@ test('add a whole series as read in a month, then review one', async ({ page, ba
 
   await page.getByRole('button', { name: 'Next' }).click()
   const sheet = page.getByRole('dialog', { name: 'Add to your shelves' })
-  await sheet.getByRole('radio', { name: 'A month' }).click()
-  await sheet.getByLabel('Month').selectOption('03')
+  await sheet.getByRole('radio', { name: 'A year' }).click()
   await sheet.getByLabel('Year').selectOption('2019')
   await sheet.getByRole('button', { name: 'Add to Read' }).click()
   await expect(page.getByText('Added 6 books.')).toBeVisible()
@@ -30,23 +29,23 @@ test('add a whole series as read in a month, then review one', async ({ page, ba
     .eq('user_id', me)
   expect(rows).toHaveLength(6)
   for (const r of rows!) {
-    expect(r).toMatchObject({ status: 'read', read_precision: 'month', source: 'series' })
-    expect(r.started_at!.slice(0, 10)).toBe('2019-03-01')
-    expect(r.finished_at!.slice(0, 10)).toBe('2019-03-31')
+    expect(r).toMatchObject({ status: 'read', read_precision: 'year', source: 'series' })
+    expect(r.started_at!.slice(0, 10)).toBe('2019-01-01')
+    expect(r.finished_at!.slice(0, 10)).toBe('2019-12-31')
   }
 
   await page.getByRole('link', { name: 'Review' }).first().click()
   await page.getByLabel(/Your review/).fill('Loved the train to Hogwarts.')
   await page.getByRole('button', { name: 'Save review' }).click()
   await expect(page.getByRole('button', { name: 'Saved' })).toBeVisible()
-  await expect(page.getByText('Read Mar 2019')).toBeVisible()
+  await expect(page.getByText('Read in 2019')).toBeVisible()
   await page.getByRole('button', { name: 'Share to feed' }).click()
   await expect(page.getByRole('button', { name: 'Shared' })).toBeVisible()
   await page.goto('/')
   await expect(page.getByTestId('post').first()).toContainText('Loved the train to Hogwarts.')
 
   await page.goto('/shelves?tab=read')
-  await expect(page.getByText('Read Mar 2019').first()).toBeVisible()
+  await expect(page.getByText('Read in 2019').first()).toBeVisible()
 
   // The same series again: the six already read are marked and can't be picked; only the last
   // one is ticked.

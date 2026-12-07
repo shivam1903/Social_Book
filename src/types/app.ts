@@ -58,7 +58,7 @@ export type UserBook = {
   review: string | null
 }
 
-export type ReadPrecision = 'day' | 'month' | 'range' | 'unknown'
+export type ReadPrecision = 'day' | 'month' | 'year' | 'range' | 'unknown'
 
 export type ShelfItem = UserBook & { book: Book }
 
