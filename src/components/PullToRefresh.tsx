@@ -32,6 +32,7 @@ export function PullToRefresh({
   const [phase, setPhase] = useState<Phase>('idle')
   const start = useRef<{ x: number; y: number } | null>(null)
   const pullRef = useRef(0)
+  const decided = useRef(false)
   const phaseRef = useRef<Phase>('idle')
   phaseRef.current = phase
 
@@ -42,24 +43,35 @@ export function PullToRefresh({
       pullRef.current = v
       setPull(v)
     }
+    // Momentum scrolling on phones can leave the top at a fraction of a pixel.
+    const atTop = () => el.scrollTop <= 1
     const onStart = (e: TouchEvent) => {
-      if (phaseRef.current === 'refreshing' || el.scrollTop > 0 || e.touches.length !== 1) return
+      if (phaseRef.current === 'refreshing' || !atTop() || e.touches.length !== 1) return
       start.current = { x: e.touches[0].clientX, y: e.touches[0].clientY }
+      decided.current = false
     }
     const onMove = (e: TouchEvent) => {
       if (!start.current) return
       const dy = e.touches[0].clientY - start.current.y
       const dx = e.touches[0].clientX - start.current.x
-      // Sideways swipes (carousels) and scrolling up are not pulls.
-      if (el.scrollTop > 0 || dy <= 0 || Math.abs(dx) > Math.abs(dy)) {
+      // A real finger wobbles a few pixels first: decide whether this is a pull only once it
+      // has moved 10px, then ignore sideways swipes (carousels) and scrolling up.
+      if (!decided.current) {
+        if (Math.hypot(dx, dy) < 10) return
+        decided.current = true
+        if (dy <= 0 || Math.abs(dx) > dy || !atTop()) {
+          start.current = null
+          return
+        }
+      }
+      if (dy <= 0) {
         if (pullRef.current) set(0)
-        if (dy < 0 || Math.abs(dx) > Math.abs(dy)) start.current = null
         setPhase('idle')
         return
       }
       if (e.cancelable) e.preventDefault()
       setPhase('pulling')
-      set(dampPull(dy))
+      set(dampPull(dy - 10))
     }
     const onEnd = async () => {
       if (!start.current) return
