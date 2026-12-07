@@ -11,6 +11,7 @@ import {
   searchPool,
   type CatalogBook,
 } from '../_shared/openlibrary.ts'
+import { isJunk } from '../_shared/dedupe.ts'
 import { sameBookTitle } from '../_shared/ranking.ts'
 
 const MAX_BOOKS = 60
@@ -110,6 +111,78 @@ async function findVolume(
   return saved?.id ?? null
 }
 
+type Volume = { position: number; title: string; book_id: string | null }
+
+/**
+ * Gemini sometimes gets a title wrong ("Next of Kin" for William Warwick 5, "Next in Line"),
+ * so no catalogue finds it. Fill such a gap from the series' own search results: a book by the
+ * series author first published after the volume before it and before the volume after it.
+ * Renames the volume to the real title. Returns true if anything changed.
+ */
+async function fillGaps(
+  db: Db,
+  series: string,
+  rows: Volume[],
+  byPerson: (authors: string[]) => boolean,
+  pool?: CatalogBook[],
+): Promise<boolean> {
+  const missing = rows.filter((r) => !r.book_id)
+  const foundIds = rows.map((r) => r.book_id).filter((id): id is string => Boolean(id))
+  if (!missing.length || !foundIds.length) return false
+  const { data: found } = await db.from('books').select('id,first_published').in('id', foundIds)
+  const year = new Map((found ?? []).map((b) => [b.id as string, b.first_published as number | null]))
+  const yearAt = (r: Volume) => (r.book_id ? (year.get(r.book_id) ?? null) : null)
+  if (!pool) {
+    try {
+      pool = await searchPool(series, 100)
+    } catch (e) {
+      console.warn('series pool search failed', e)
+      return false
+    }
+  }
+  // Our records sometimes lack a year: take it from the matching search result instead.
+  for (const r of rows) {
+    if (!r.book_id || year.get(r.book_id)) continue
+    const y = pool.find((p) => p.first_published && byPerson(p.authors) && sameBookTitle(p.title, r.title))
+    if (y) year.set(r.book_id, y.first_published)
+  }
+  const seriesKey = keyOf(series)
+  const known = rows.filter((r) => r.book_id).map((r) => r.title)
+  const used = new Set<string>()
+  const candidates = pool.filter(
+    (p) =>
+      p.first_published &&
+      byPerson(p.authors) &&
+      !isJunk(p.title, p.authors) &&
+      !keyOf(p.title).includes(seriesKey) && // "William Warwick Book 6" placeholders
+      !known.some((t) => sameBookTitle(p.title, t)),
+  )
+  let changed = false
+  for (const r of missing) {
+    const before = rows.filter((o) => o.position < r.position && yearAt(o)).at(-1)
+    const after = rows.find((o) => o.position > r.position && yearAt(o))
+    if (!before) continue
+    const lo = yearAt(before)!
+    const hi = after ? yearAt(after)! : lo + 2
+    // Strictly between the neighbours (or up to two years after the last one found).
+    const pick = candidates
+      .filter(
+        (c) =>
+          !used.has(c.ol_work_key) && c.first_published! > lo && c.first_published! < hi + (after ? 0 : 1),
+      )
+      .sort((a, b) => b.popularity - a.popularity)[0]
+    if (!pick) continue
+    const [saved] = (await upsertBooks(db, [pick], 0)) as { id: string }[]
+    if (!saved?.id) continue
+    used.add(pick.ol_work_key)
+    r.book_id = saved.id
+    r.title = pick.title
+    year.set(saved.id, pick.first_published)
+    changed = true
+  }
+  return changed
+}
+
 const surnameMatch = (names: (string | null | undefined)[]) => {
   const surnames = names
     .filter((n): n is string => Boolean(n))
@@ -192,7 +265,8 @@ Deno.serve(async (req) => {
         const match = async (b: { position: number; title: string }) => {
           const pooled = fromPool(b.title)
           let id: string | null = null
-          if (pooled) [{ id }] = (await upsertBooks(db, [pooled], 0)) as { id: string }[]
+          // upsertBooks drops junk records, so it can return nothing.
+          if (pooled) id = ((await upsertBooks(db, [pooled], 0)) as { id: string }[])[0]?.id ?? null
           id ??= await findVolume(db, b.title, byPerson, listed.catalog_author || listed.author)
           return { position: b.position, title: b.title, book_id: id }
         }
@@ -207,10 +281,18 @@ Deno.serve(async (req) => {
         const rows = []
         for (let i = 0; i < books.length; i += 4)
           rows.push(...(await Promise.all(books.slice(i, i + 4).map(match))))
+        await fillGaps(db, listed.series, rows, byPerson, pool)
         const record = { name: listed.series, author: listed.author ?? null, books: rows }
         // Only cache a decent match; a bad run (Open Library down) should be retried next time.
+        // Never replace an earlier lookup that matched more volumes (Gemini's lists vary).
         const matched = rows.filter((r) => r.book_id).length
-        if (matched >= Math.max(1, Math.min(10, rows.length / 3)))
+        const { data: prior } = await db
+          .from('series_cache')
+          .select('books')
+          .eq('key', canonical)
+          .maybeSingle()
+        const priorMatched = ((prior?.books ?? []) as Volume[]).filter((b) => b.book_id).length
+        if (matched >= Math.max(1, Math.min(10, rows.length / 3)) && matched >= priorMatched)
           await db
             .from('series_cache')
             .upsert([{ key: canonical, ...record }, ...(canonical === key ? [] : [{ key, ...record }])])
@@ -219,7 +301,7 @@ Deno.serve(async (req) => {
     }
 
     // Volumes we couldn't match last time get another try (better matching, a new catalogue).
-    const cachedBooks = cached.books as { position: number; title: string; book_id: string | null }[]
+    const cachedBooks = cached.books as Volume[]
     const missing = cachedBooks.filter((b) => !b.book_id).slice(0, 6)
     if (missing.length) {
       const byPerson = surnameMatch([cached.author])
@@ -228,6 +310,7 @@ Deno.serve(async (req) => {
         b.book_id = await findVolume(db, b.title, byPerson, cached.author ?? undefined)
         changed ||= Boolean(b.book_id)
       }
+      if (await fillGaps(db, cached.name, cachedBooks, byPerson)) changed = true
       if (changed) await db.from('series_cache').update({ books: cachedBooks }).eq('name', cached.name)
     }
 
