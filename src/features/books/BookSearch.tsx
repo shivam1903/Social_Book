@@ -20,18 +20,29 @@ export function BookSearch({
   onOpen,
   autoFocus,
   initialQuery = '',
+  suggestions = [],
+  suggestionsLabel = 'Suggestions',
+  pushDown,
 }: {
   renderAction?: (book: Book) => ReactNode
   onOpen?: (book: Book) => void
   autoFocus?: boolean
   initialQuery?: string
+  /** Searches to offer before anything is typed, e.g. authors you read. */
+  suggestions?: string[]
+  suggestionsLabel?: string
+  /** Books to list after the rest (keeping their order), e.g. ones already on Read. */
+  pushDown?: (book: Book) => boolean
 }) {
   const [text, setText] = useState(initialQuery)
   const q = useDebounced(text.trim(), 350)
   const local = useLocalSearch(q)
   const remote = useRemoteSearch(q)
   const byAuthor = useAuthorBooks(q)
-  const books = q.length >= 2 ? mergeResults(local.data, remote.data, byAuthor.data) : []
+  const merged = q.length >= 2 ? mergeResults(local.data, remote.data, byAuthor.data) : []
+  const books = pushDown
+    ? [...merged.filter((b) => !pushDown(b)), ...merged.filter((b) => pushDown(b))]
+    : merged
 
   return (
     <div className="flex flex-col gap-3">
@@ -47,6 +58,24 @@ export function BookSearch({
           onChange={(e) => setText(e.target.value)}
         />
       </div>
+      {!text.trim() && suggestions.length > 0 && (
+        <div className="flex flex-col gap-1.5">
+          <p className="text-xs font-medium uppercase tracking-wide text-stone-500">{suggestionsLabel}</p>
+          <ul className="flex flex-wrap gap-1.5" aria-label={suggestionsLabel}>
+            {suggestions.map((s) => (
+              <li key={s}>
+                <button
+                  type="button"
+                  onClick={() => setText(s)}
+                  className="rounded-full border border-stone-300 bg-white px-3 py-1 text-sm text-stone-700 hover:border-brand-500"
+                >
+                  {s}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       <ul className="flex flex-col divide-y divide-stone-200">
         {books.map((b) => (
           <li key={b.id} className="flex items-center gap-3 py-2">

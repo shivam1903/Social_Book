@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input'
 import { useSetShelf, useShelf } from '@/features/books/api'
 import { BookCover } from '@/features/books/BookCover'
 import { BookSearch } from '@/features/books/BookSearch'
+import { topAuthors, useSeriesByAuthors } from '@/features/books/yourAuthors'
 import { SHELF_LABELS } from '@/features/books/ShelfButtons'
 import {
   useAddPastReads,
@@ -41,13 +42,19 @@ export function AddPastReads() {
   const [added, setAdded] = useState<{ books: Book[]; status: ShelfStatus } | null>(null)
   const { data: shelf = [] } = useShelf()
   const shelved = new Map(shelf.map((s) => [s.book_id, s.status]))
+  // A series lookup ticks its books when it finishes, seconds after the click: read the shelf
+  // as it is then, not as it was when the lookup started (it may not have loaded yet).
+  const shelvedRef = useRef(shelved)
+  shelvedRef.current = shelved
+  const authors = topAuthors(shelf)
 
   // Auto-ticks (a whole series, a shelf photo) skip books already on a shelf; Read ones can't be
   // picked at all.
   const toggle = (book: Book, source: BookSource, on?: boolean) =>
     setPicked((prev) => {
-      if (on === true && shelved.has(book.id)) return prev
-      if (shelved.get(book.id) === 'read' && !prev.has(book.id)) return prev
+      const now = shelvedRef.current
+      if (on === true && now.has(book.id)) return prev
+      if (now.get(book.id) === 'read' && !prev.has(book.id)) return prev
       const next = new Map(prev)
       if (on ?? !next.has(book.id)) next.set(book.id, { book, source })
       else next.delete(book.id)
@@ -92,10 +99,14 @@ export function AddPastReads() {
         <PhotoTab picked={picked} toggle={toggle} shelved={shelved} />
       </div>
       <div hidden={tab !== 'series'}>
-        <SeriesTab picked={picked} toggle={toggle} shelved={shelved} />
+        <SeriesTab picked={picked} toggle={toggle} shelved={shelved} authors={authors} />
       </div>
       <div hidden={tab !== 'search'}>
         <BookSearch
+          suggestions={authors}
+          suggestionsLabel="Authors you read"
+          // Books you haven't read come first: you're here to add the ones that are missing.
+          pushDown={(b) => shelved.get(b.id) === 'read'}
           renderAction={(b) =>
             shelved.get(b.id) === 'read' ? (
               <span className="flex items-center gap-1 text-sm text-stone-500">
@@ -294,8 +305,17 @@ function PhotoTab({ picked, toggle, shelved }: TabProps) {
   )
 }
 
-function SeriesTab({ picked, toggle, shelved }: TabProps) {
+function SeriesTab({ picked, toggle, shelved, authors }: TabProps & { authors: string[] }) {
   const lookup = useSeriesLookup()
+  const readIds = new Set([...shelved].filter(([, st]) => st === 'read').map(([id]) => id))
+  const yours = useSeriesByAuthors(authors, readIds)
+  // Series by authors you read first (unfinished ones), then popular series to fill the row.
+  const chips = [
+    ...yours.map((s) => ({ name: s.name, hint: s.read ? `${s.read}/${s.total} read` : (s.author ?? '') })),
+    ...POPULAR_SERIES.filter((p) => !yours.some((y) => y.name.toLowerCase() === p.toLowerCase())).map(
+      (name) => ({ name, hint: '' }),
+    ),
+  ].slice(0, 8)
   const [name, setName] = useState('')
   const [result, setResult] = useState<SeriesResult | null>(null)
 
@@ -333,16 +353,25 @@ function SeriesTab({ picked, toggle, shelved }: TabProps) {
           Find
         </Button>
       </form>
-      <ul className="flex flex-wrap gap-1.5" aria-label="Popular series">
-        {POPULAR_SERIES.map((s) => (
-          <li key={s}>
+      {yours.length > 0 && (
+        <p className="-mb-1 text-xs font-medium uppercase tracking-wide text-stone-500">
+          Series by authors you read
+        </p>
+      )}
+      <ul
+        className="flex flex-wrap gap-1.5"
+        aria-label={yours.length ? 'Suggested series' : 'Popular series'}
+      >
+        {chips.map((s) => (
+          <li key={s.name}>
             <button
               type="button"
               disabled={lookup.isPending}
-              onClick={() => void find(s)}
+              onClick={() => void find(s.name)}
               className="rounded-full border border-stone-300 bg-white px-3 py-1 text-sm text-stone-700 hover:border-brand-500"
             >
-              {s}
+              {s.name}
+              {s.hint && <span className="ml-1 text-xs text-stone-400">{s.hint}</span>}
             </button>
           </li>
         ))}

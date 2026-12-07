@@ -56,6 +56,7 @@ export type UserBook = {
   finished_at: string | null
   read_precision: ReadPrecision | null
   review: string | null
+  updated_at: string
 }
 
 export type ReadPrecision = 'day' | 'month' | 'year' | 'range' | 'unknown'
