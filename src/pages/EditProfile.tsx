@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { useUpdateProfile } from '@/features/profile/api'
 import { NETWORKS, parseHandle, SocialIcon, type SocialKey } from '@/features/profile/socials'
+import { ExternalLink } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 
 const PHOTO_SIZE = 512
@@ -150,33 +151,23 @@ export function EditProfile() {
         <span className="self-end text-xs font-normal text-stone-400">{bio.length}/160</span>
       </label>
 
-      <fieldset className="flex flex-col gap-3">
-        <legend className="mb-1 font-semibold">Socials</legend>
-        <p className="-mt-1 text-sm text-stone-500">
-          Shown on your profile. Paste a profile link or type your username.
-        </p>
-        {NETWORKS.map((n) => (
-          <label key={n.key} className="flex flex-col gap-1 text-sm font-medium">
-            <span className="flex items-center gap-1.5">
-              <SocialIcon path={n.icon} /> {n.name}
-            </span>
-            <Input
+      <section aria-labelledby="socials" className="flex flex-col gap-2">
+        <h2 id="socials" className="font-semibold">
+          Socials
+        </h2>
+        <p className="-mt-1 text-sm text-stone-500">Readers can tap these on your profile to find you.</p>
+        <ul className="flex flex-col divide-y divide-stone-200 rounded-2xl border border-stone-200 bg-white">
+          {NETWORKS.map((n) => (
+            <SocialRow
+              key={n.key}
+              network={n}
               value={socials[n.key]}
-              placeholder={n.placeholder}
-              autoCapitalize="off"
-              autoCorrect="off"
-              spellCheck={false}
-              aria-invalid={parsed[n.key] === null}
-              onChange={(e) => setSocials({ ...socials, [n.key]: e.target.value })}
+              handle={parsed[n.key]}
+              onChange={(v) => setSocials({ ...socials, [n.key]: v })}
             />
-            {parsed[n.key] === null && (
-              <span className="text-xs font-normal text-red-700">
-                That doesn’t look like a valid {n.name} username.
-              </span>
-            )}
-          </label>
-        ))}
-      </fieldset>
+          ))}
+        </ul>
+      </section>
 
       <div className="flex flex-col gap-2">
         <h2 className="font-semibold">Your taste</h2>
@@ -209,5 +200,102 @@ export function EditProfile() {
         </Button>
       </div>
     </form>
+  )
+}
+
+/** One network: "Connect" until linked, then the @handle (a link to the profile) with Change and Remove. */
+function SocialRow({
+  network: n,
+  value,
+  handle,
+  onChange,
+}: {
+  network: (typeof NETWORKS)[number]
+  value: string
+  handle: string | null
+  onChange: (v: string) => void
+}) {
+  const [editing, setEditing] = useState(false)
+  const linked = Boolean(handle) && !editing
+  return (
+    <li className="flex flex-col gap-2 px-4 py-3" data-testid={`social-${n.key}`}>
+      <div className="flex items-center gap-3">
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-stone-100 text-stone-800">
+          <SocialIcon path={n.icon} className="size-4" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-medium">{n.name}</p>
+          {linked ? (
+            <a
+              href={n.url(handle!)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-1 truncate text-sm text-brand-700"
+            >
+              @{handle} <ExternalLink className="size-3" aria-hidden />
+            </a>
+          ) : (
+            !editing && <p className="text-sm text-stone-500">Not connected</p>
+          )}
+        </div>
+        {linked ? (
+          <div className="flex gap-1">
+            <Button type="button" size="sm" variant="ghost" onClick={() => setEditing(true)}>
+              Change
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              className="text-stone-500"
+              onClick={() => onChange('')}
+            >
+              Remove
+            </Button>
+          </div>
+        ) : (
+          !editing && (
+            <Button type="button" size="sm" variant="outline" onClick={() => setEditing(true)}>
+              Connect
+            </Button>
+          )
+        )}
+      </div>
+      {editing && (
+        <div className="flex flex-col gap-1">
+          <div className="flex gap-2">
+            <Input
+              aria-label={`${n.name} profile link or username`}
+              value={value}
+              placeholder={`Paste your ${n.name} profile link`}
+              autoFocus
+              autoCapitalize="off"
+              autoCorrect="off"
+              spellCheck={false}
+              aria-invalid={handle === null}
+              onChange={(e) => onChange(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault()
+                  if (handle !== null) setEditing(false)
+                }
+              }}
+            />
+            <Button
+              type="button"
+              size="sm"
+              className="h-11"
+              disabled={handle === null}
+              onClick={() => setEditing(false)}
+            >
+              Done
+            </Button>
+          </div>
+          {handle === null && (
+            <span className="text-xs text-red-700">That doesn’t look like a valid {n.name} profile.</span>
+          )}
+        </div>
+      )}
+    </li>
   )
 }
