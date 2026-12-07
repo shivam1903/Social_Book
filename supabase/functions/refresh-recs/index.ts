@@ -9,7 +9,7 @@ import { RANKING } from '../_shared/ranking-config.ts'
 import {
   cosine,
   dedupeEditions,
-  fitPercent,
+  byScore,
   rankWithAuthorCap,
   scoreCandidate,
   shelfWeight,
@@ -147,10 +147,12 @@ Deno.serve(async (req) => {
     }
     for (const c of [...discoverCands, ...upNextCands]) c.followeesLoved = loved.get(c.id) ?? 0
 
+    // Picks run strictly by % match; Up next (your own want list) keeps every book, with
+    // friend and video picks first.
     const discover = rankWithAuthorCap(
-      dedupeEditions(discoverCands.map((c) => scoreCandidate(c, genres)).sort((a, b) => b.score - a.score)),
+      dedupeEditions(byScore(discoverCands.map((c) => scoreCandidate(c, genres)))),
     ).slice(0, 30)
-    const upNext = rankWithAuthorCap(upNextCands.map((c) => scoreCandidate(c, genres)))
+    const upNext = byScore(upNextCands.map((c) => scoreCandidate(c, genres)))
 
     // Anchors for template reasons: liked shelf books.
     const liked = shelfRows
@@ -232,7 +234,7 @@ Deno.serve(async (req) => {
       list,
       rank,
       score: c.score,
-      fit: fitPercent(c.similarity),
+      fit: c.fit,
       source: c.source,
       reason: reasons[c.id] ?? reasonFor(c),
       generated_at: new Date().toISOString(),

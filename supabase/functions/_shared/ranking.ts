@@ -69,7 +69,12 @@ export type Candidate = {
   followeesLoved?: number
 }
 
-export type Scored = Candidate & { score: number; source: 'friend' | 'video' | 'taste' }
+/**
+ * `fit` is the % match shown to the reader: taste similarity plus the small genre and
+ * followee boosts. `score` adds the friend and video boosts on top, so in Up next those books
+ * come first; among the rest, a higher score always means an equal or higher fit.
+ */
+export type Scored = Candidate & { score: number; fit: number; source: 'friend' | 'video' | 'taste' }
 
 export function genreMatches(subjects: string[], genres: string[]): number {
   const subs = subjects.map((s) => s.toLowerCase())
@@ -84,39 +89,43 @@ export function scoreCandidate(
   genres: string[],
   b: Record<keyof typeof RANKING.boosts, number> = RANKING.boosts,
 ): Scored {
-  let score = c.similarity
+  let taste = c.similarity
+  taste += Math.min(b.maxGenreBoost, genreMatches(c.subjects, genres) * b.perGenreMatch)
+  if ((c.followeesLoved ?? 0) >= b.followeesLovedMin) taste += b.followeesLoved
+  let score = taste
   if (c.fromFriend) score += b.friendRec
   if (c.fromVideo) score += b.videoImport
-  score += Math.min(b.maxGenreBoost, genreMatches(c.subjects, genres) * b.perGenreMatch)
-  if ((c.followeesLoved ?? 0) >= b.followeesLovedMin) score += b.followeesLoved
   const source = c.fromFriend ? 'friend' : c.fromVideo ? 'video' : 'taste'
-  return { ...c, score, source }
+  return { ...c, score, fit: fitPercent(taste), source }
 }
 
-/** Sort by score and keep at most `maxPerAuthor` books per author in the first `topN`. */
-export function rankWithAuthorCap(
-  items: Scored[],
-  topN: number = RANKING.topN,
+/** Best first. */
+export function byScore<T extends Scored>(items: T[]): T[] {
+  return [...items].sort((a, b) => b.score - a.score)
+}
+
+/**
+ * Best first, leaving out books past `maxPerAuthor` by the same author, so the list stays
+ * varied without a lower match ever sitting above a higher one.
+ */
+export function rankWithAuthorCap<T extends Scored>(
+  items: T[],
   maxPerAuthor: number = RANKING.maxPerAuthor,
-) {
-  const sorted = [...items].sort((a, b) => b.score - a.score)
-  const top: Scored[] = []
-  const rest: Scored[] = []
+): T[] {
   const perAuthor = new Map<string, number>()
-  for (const it of sorted) {
+  return byScore(items).filter((it) => {
     const author = (it.authors[0] ?? '').toLowerCase()
+    if (!author) return true
     const n = perAuthor.get(author) ?? 0
-    if (top.length < topN && (!author || n < maxPerAuthor)) {
-      top.push(it)
-      perAuthor.set(author, n + 1)
-    } else rest.push(it)
-  }
-  return [...top, ...rest]
+    perAuthor.set(author, n + 1)
+    return n < maxPerAuthor
+  })
 }
 
 export function fitPercent(similarity: number, f: { floor: number; ceiling: number } = RANKING.fit): number {
   const x = (similarity - f.floor) / (f.ceiling - f.floor)
-  return Math.round(Math.max(0, Math.min(1, x)) * 100)
+  // No book is a perfect match: top out at 99%.
+  return Math.min(99, Math.round(Math.max(0, Math.min(1, x)) * 100))
 }
 
 export function templateReason(

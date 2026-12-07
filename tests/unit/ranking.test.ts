@@ -67,32 +67,46 @@ describe('scoring and boosts', () => {
   it('video import boost', () => {
     expect(scoreCandidate(c({ fromVideo: true }), []).score).toBeCloseTo(0.9)
   })
-  it('genre boost caps at +0.10', () => {
-    const s = scoreCandidate(c({ subjects: ['Fantasy', 'Horror', 'Poetry'] }), [
+  it('genre boost caps at 4 points and shows in the % match', () => {
+    const plain = scoreCandidate(c({ similarity: 0.85 }), ['Fantasy'])
+    const s = scoreCandidate(c({ similarity: 0.85, subjects: ['Fantasy', 'Horror', 'Poetry'] }), [
       'Fantasy',
       'Horror',
       'Poetry',
     ])
-    expect(s.score).toBeCloseTo(0.9)
+    expect(s.score).toBeCloseTo(0.858)
+    expect(s.fit - plain.fit).toBe(4)
   })
   it('followees boost needs two people', () => {
     expect(scoreCandidate(c({ followeesLoved: 1 }), []).score).toBeCloseTo(0.8)
-    expect(scoreCandidate(c({ followeesLoved: 2 }), []).score).toBeCloseTo(0.85)
+    expect(scoreCandidate(c({ followeesLoved: 2 }), []).score).toBeCloseTo(0.806)
   })
-  it('caps any author at 2 in the top 20', () => {
+  it('a friend rec ranks first but its % match is its real fit', () => {
+    const rec = scoreCandidate(c({ similarity: 0.82, fromFriend: true }), [])
+    expect(rec.fit).toBe(fitPercent(0.82))
+  })
+  it('Picks never put a lower % match above a higher one', () => {
+    // Live case: 92% books with a genre hit used to outrank 96% books without one.
+    const items = [
+      scoreCandidate(c({ id: 'genre', similarity: 0.904, subjects: ['Fantasy'] }), ['Fantasy']),
+      scoreCandidate(c({ id: 'close', similarity: 0.912 }), ['Fantasy']),
+    ]
+    const ranked = rankWithAuthorCap(items)
+    expect(ranked.map((r) => r.id)).toEqual(['close', 'genre'])
+    for (let i = 1; i < ranked.length; i++) expect(ranked[i].fit).toBeLessThanOrEqual(ranked[i - 1].fit)
+  })
+  it('leaves out a third book by the same author', () => {
     const items = [0.99, 0.98, 0.97, 0.5].map((s, i) =>
       scoreCandidate(c({ id: `b${i}`, authors: [i < 3 ? 'Same' : 'Other'], similarity: s }), []),
     )
-    const ranked = rankWithAuthorCap(items, 3, 2)
-    expect(ranked.slice(0, 3).map((r) => r.id)).toEqual(['b0', 'b1', 'b3'])
-    expect(ranked[3].id).toBe('b2')
+    expect(rankWithAuthorCap(items, 2).map((r) => r.id)).toEqual(['b0', 'b1', 'b3'])
   })
 })
 
 describe('fit and reasons', () => {
   it('maps similarity to 0..100', () => {
     expect(fitPercent(0.5)).toBe(0)
-    expect(fitPercent(0.99)).toBe(100)
+    expect(fitPercent(0.99)).toBe(99)
     expect(fitPercent((RANKING.fit.floor + RANKING.fit.ceiling) / 2)).toBe(50)
   })
   it('template reasons', () => {

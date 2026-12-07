@@ -16,14 +16,15 @@ export const RANKING = {
   boosts: {
     friendRec: 0.15,
     videoImport: 0.1,
-    perGenreMatch: 0.05,
-    maxGenreBoost: 0.1,
-    followeesLoved: 0.05, // two or more people you follow rated it 4+
+    // Taste boosts are part of the % match the reader sees (0.01 is 5 points), so keep them
+    // small: a big one let a 92% book outrank a 96% one.
+    perGenreMatch: 0.004, // 2 points for each of your genres it matches
+    maxGenreBoost: 0.008,
+    followeesLoved: 0.006, // 3 points when two or more people you follow rated it 4+
     followeesLovedMin: 2,
   },
   candidates: 200,
-  topN: 20,
-  maxPerAuthor: 2, // within the top 20
+  maxPerAuthor: 2, // in Picks; more by the same author are left out
   reasonsFor: 10,
   /** gte-small cosine similarities sit roughly between 0.7 and 0.95; map that to 0..100. */
   fit: { floor: 0.72, ceiling: 0.92 },
