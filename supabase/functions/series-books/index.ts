@@ -7,6 +7,7 @@ import { serviceClient, userClient } from '../_shared/db.ts'
 import { geminiConfigured, geminiJson } from '../_shared/gemini.ts'
 import {
   googleBooksSearch,
+  newSeriesWorks,
   searchByTitleAuthor,
   searchPool,
   type CatalogBook,
@@ -183,6 +184,51 @@ async function fillGaps(
   return changed
 }
 
+/**
+ * Volumes published after the last one listed: Gemini's knowledge stops at its training date
+ * (The Secret of Secrets, Robert Langdon 6, came out in 2025). Appends them in year order.
+ */
+async function appendNewer(
+  db: Db,
+  series: string,
+  author: string | null | undefined,
+  rows: Volume[],
+  byPerson: (authors: string[]) => boolean,
+): Promise<boolean> {
+  const last = [...rows].reverse().find((r) => r.book_id)
+  if (!author || !last) return false
+  const { data } = await db.from('books').select('first_published').eq('id', last.book_id!).maybeSingle()
+  let works: CatalogBook[]
+  try {
+    works = await newSeriesWorks(author, series)
+  } catch (e) {
+    console.warn('newer volumes lookup failed', e)
+    return false
+  }
+  const lastYear =
+    data?.first_published ?? works.find((w) => sameBookTitle(w.title, last.title))?.first_published ?? null
+  if (!lastYear) return false
+  const newer = works
+    .filter(
+      (w) =>
+        w.first_published &&
+        w.first_published > lastYear &&
+        byPerson(w.authors) &&
+        !isJunk(w.title, w.authors) &&
+        !keyOf(w.title).includes(keyOf(series)) &&
+        !rows.some((r) => sameBookTitle(r.title, w.title)),
+    )
+    .sort((a, b) => a.first_published! - b.first_published!)
+  // One record per title (several editions of a new book can each be a work).
+  const unique = newer.filter((w, i) => newer.findIndex((o) => sameBookTitle(o.title, w.title)) === i)
+  let position = Math.max(...rows.map((r) => r.position))
+  for (const w of unique.slice(0, 5)) {
+    const [saved] = (await upsertBooks(db, [w], 0)) as { id: string }[]
+    if (saved?.id) rows.push({ position: ++position, title: w.title, book_id: saved.id })
+  }
+  return unique.length > 0
+}
+
 const surnameMatch = (names: (string | null | undefined)[]) => {
   const surnames = names
     .filter((n): n is string => Boolean(n))
@@ -282,7 +328,13 @@ Deno.serve(async (req) => {
         for (let i = 0; i < books.length; i += 4)
           rows.push(...(await Promise.all(books.slice(i, i + 4).map(match))))
         await fillGaps(db, listed.series, rows, byPerson, pool)
-        const record = { name: listed.series, author: listed.author ?? null, books: rows }
+        await appendNewer(db, listed.series, listed.catalog_author || listed.author, rows, byPerson)
+        const record = {
+          name: listed.series,
+          author: listed.author ?? null,
+          books: rows,
+          newer_checked_at: new Date().toISOString(),
+        }
         // Only cache a decent match; a bad run (Open Library down) should be retried next time.
         // Never replace an earlier lookup that matched more volumes (Gemini's lists vary).
         const matched = rows.filter((r) => r.book_id).length
@@ -312,6 +364,21 @@ Deno.serve(async (req) => {
       }
       if (await fillGaps(db, cached.name, cachedBooks, byPerson)) changed = true
       if (changed) await db.from('series_cache').update({ books: cachedBooks }).eq('name', cached.name)
+    }
+    // Once a month, look for volumes published since the list was made.
+    const checked = cached.newer_checked_at ? Date.parse(cached.newer_checked_at) : 0
+    if (Date.now() - checked > 30 * 86_400_000) {
+      const added = await appendNewer(
+        db,
+        cached.name,
+        cached.author,
+        cachedBooks,
+        surnameMatch([cached.author]),
+      )
+      await db
+        .from('series_cache')
+        .update({ newer_checked_at: new Date().toISOString(), ...(added ? { books: cachedBooks } : {}) })
+        .eq('name', cached.name)
     }
 
     const ids = (cached.books as { book_id: string | null }[]).map((b) => b.book_id).filter(Boolean)

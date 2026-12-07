@@ -126,6 +126,32 @@ export async function searchByAuthor(author: string, limit = 40): Promise<Catalo
   return body.docs.filter((d) => d.key && d.title).map(fromSearchDoc)
 }
 
+/**
+ * An author's newest works that name a series character or the series in their people or
+ * subjects ("Robert Langdon (fictional character)"): volumes too new for Gemini to know.
+ */
+export async function newSeriesWorks(author: string, series: string, limit = 40): Promise<CatalogBook[]> {
+  const params = new URLSearchParams({
+    author,
+    sort: 'new',
+    limit: String(limit),
+    fields: `${FIELDS},person`,
+    lang: 'en',
+  })
+  const res = await olFetch(`https://openlibrary.org/search.json?${params}`, 15_000)
+  if (!res.ok) throw new Error(`Open Library author search ${res.status}`)
+  const body = (await res.json()) as { docs: (SearchDoc & { person?: string[] })[] }
+  const want = series
+    .toLowerCase()
+    .replace(/\s*series$/, '')
+    .trim()
+  return body.docs
+    .filter((d) => d.key && d.title)
+    .filter((d) => [...(d.person ?? []), ...(d.subject ?? [])].some((p) => p.toLowerCase().includes(want)))
+    .map(fromSearchDoc)
+    .filter((b) => !b.foreign_only)
+}
+
 /** A wide, light search (no subjects) for matching many titles at once, e.g. a whole series. */
 export async function searchPool(q: string, limit = 100): Promise<CatalogBook[]> {
   const fields =
