@@ -96,12 +96,17 @@ async function pageAll<T>(table: string, columns: string): Promise<T[]> {
 }
 
 async function load() {
-  // 1. Votes: series key -> work -> number -> editions saying so.
+  // 1. Our books (only their editions count) and their authors.
+  const books = await pageAll<Book>('books', 'ol_work_key,dup_of,junk,title,first_published')
+  const byWork = new Map(books.filter((b) => b.ol_work_key).map((b) => [b.ol_work_key!, b]))
+  const byId = new Map(books.map((b) => [b.id, b]))
+  // 2. Votes: series key -> work -> number -> editions saying so.
   type Votes = { names: Map<string, number>; works: Map<string, Map<number, number>>; english: number }
   const bySeries = new Map<string, Votes>()
   for await (const line of createInterface({ input: createReadStream(join(dir, 'edition-series.tsv')) })) {
     if (!line) continue
     const [work, lang, rest] = line.split('\t')
+    if (!byWork.has(work)) continue
     for (const raw of rest.split('\u001f')) {
       const p = parseSeries(raw)
       if (!p) continue
@@ -118,10 +123,6 @@ async function load() {
   }
   console.log(`series names in editions: ${bySeries.size}`)
 
-  // 2. Our books and their authors.
-  const books = await pageAll<Book>('books', 'ol_work_key,dup_of,junk,title,first_published')
-  const byWork = new Map(books.filter((b) => b.ol_work_key).map((b) => [b.ol_work_key!, b]))
-  const byId = new Map(books.map((b) => [b.id, b]))
   const links = await pageAll<{ id: string; book_id: string; author_id: string; role: string }>(
     'book_authors',
     'book_id,author_id,role',
@@ -215,7 +216,7 @@ async function load() {
       .eq('series_id', seriesId)
       .eq('is_main', true)
       .order('position')
-    return (data ?? []).map((r) => r.book_id as string)
+    return (data ?? []).map((r) => ({ id: r.book_id as string, n: Number(r.position) }))
   }
   /** Same books in the same order where both lists have them, covering most of each. */
   const agree = (a: string[], b: string[]) => {
@@ -226,15 +227,34 @@ async function load() {
   }
   let verified = 0
   const rows: { s: (typeof accepted)[number]; verified: boolean; agreedWith: string[] }[] = []
+  let filled = 0
   for (const s of accepted) {
     const ours = s.vols.map((v) => v.book_id)
     const agreedWith: string[] = []
-    for (const o of (others.get(s.key) ?? []).filter((o) => o.source !== 'openlibrary'))
-      if (agree(ours, await order(o.id))) agreedWith.push(o.source)
+    for (const o of (others.get(s.key) ?? []).filter((o) => o.source !== 'openlibrary')) {
+      const theirs = await order(o.id)
+      if (
+        !agree(
+          ours,
+          theirs.map((t) => t.id),
+        )
+      )
+        continue
+      agreedWith.push(o.source)
+      // Lists that agree fill each other's gaps: a place the editions don't give, taken from the
+      // other list when its book isn't already placed.
+      for (const t of theirs)
+        if (!s.vols.some((v) => v.n === t.n || v.book_id === t.id)) {
+          s.vols.push({ book_id: t.id, n: t.n, votes: 0 })
+          filled++
+        }
+    }
+    s.vols.sort((a, c) => a.n - c.n)
     const ok = agreedWith.length > 0
     if (ok) verified++
     rows.push({ s, verified: ok, agreedWith })
   }
+  console.log(`places filled from an agreeing Wikidata or Gemini list: ${filled}`)
   console.log(`agree with Wikidata or Gemini (verified): ${verified}; unverified: ${rows.length - verified}`)
   for (const want of show) {
     const r = rows.find((x) => x.s.key === keyOf(want) || x.s.key.includes(keyOf(want)))
@@ -261,7 +281,7 @@ async function load() {
           source: 'openlibrary',
           verified: r.verified,
           primary_author_id: r.s.author,
-          planned_volumes: Math.max(...r.s.vols.map((v) => v.n)),
+          planned_volumes: Math.ceil(Math.max(...r.s.vols.map((v) => v.n))),
           updated_at: new Date().toISOString(),
         })),
         { onConflict: 'slug' },

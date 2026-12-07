@@ -65,10 +65,14 @@ type Cand = {
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
-async function retry<T>(fn: () => Promise<T>, tries = 8): Promise<T> {
+async function retry<T>(fn: () => PromiseLike<T>, tries = 8): Promise<T> {
   for (let attempt = 1; ; attempt++) {
     try {
-      return await fn()
+      const r = await fn()
+      // Supabase calls report errors (like a statement timeout) in the result: retry those too.
+      const err = (r as { error?: { message?: string } | null } | null)?.error
+      if (err) throw new Error(err.message ?? String(err))
+      return r
     } catch (e) {
       if (attempt >= tries) throw e
       console.warn(`\n${(e as Error).message ?? e}; retrying`)
@@ -251,12 +255,78 @@ async function load() {
     `candidates: ${all.length}; usable: ${usable.length} (priority authors ${usable.filter((c) => tier(c) === 0).length}, series volumes ${usable.filter((c) => tier(c) === 1).length})`,
   )
 
+  const log = join(dir, 'inserted-ids.txt')
+  const candByKey = new Map(all.map((c) => [c.k, c]))
+  /** book_authors and book_series rows for inserted books (idempotent). */
+  async function linkBooks(added: { id: string; ol_work_key: string }[]) {
+    const byKey = candByKey
+    // Links: authors in credit order, series volumes with their place.
+    const links = added.flatMap((r) => {
+      const seen = new Set<string>()
+      return byKey
+        .get(r.ol_work_key)!
+        .a.map((k) => authorByKey.get(k))
+        .filter((a): a is NonNullable<typeof a> => Boolean(a) && !seen.has(a!.id) && Boolean(seen.add(a!.id)))
+        .map((a, n) => ({
+          book_id: r.id,
+          author_id: a.id,
+          role: n === 0 ? 'author' : 'co_author',
+          ord: n + 1,
+        }))
+    })
+    if (links.length) {
+      const { error } = await retry(async () =>
+        db
+          .from('book_authors')
+          .upsert(links, { onConflict: 'book_id,author_id,role', ignoreDuplicates: true }),
+      )
+      if (error) throw error
+    }
+    const vols = added.flatMap((r) =>
+      (seriesOf.get(r.ol_work_key) ?? [])
+        .filter((s) => seriesId.has(s.qid))
+        .map((s) => {
+          const n = /^\d{1,4}(\.\d{1,2})?$/.test(s.ord.trim()) ? Number(s.ord) : null
+          return {
+            series_id: seriesId.get(s.qid)!,
+            book_id: r.id,
+            position: n,
+            position_label: n === null ? s.ord.slice(0, 40) : null,
+            is_main: n !== null,
+            source: 'wikidata',
+          }
+        }),
+    )
+    if (vols.length) {
+      const { error } = await retry(async () =>
+        db.from('book_series').upsert(vols, { onConflict: 'series_id,book_id', ignoreDuplicates: true }),
+      )
+      if (error) throw error
+    }
+
+    return { authors: links.length, series: vols.length }
+  }
+  // Books a stopped run inserted but didn't link yet.
+  if (existsSync(log) && args.includes('--relink')) {
+    const ids = [...new Set(readFileSync(log, 'utf8').split('\n').filter(Boolean))]
+    let n = 0
+    for (let i = 0; i < ids.length; i += 200) {
+      const { data } = await retry(async () =>
+        db
+          .from('books')
+          .select('id, ol_work_key')
+          .in('id', ids.slice(i, i + 200)),
+      )
+      const r = await linkBooks((data ?? []) as { id: string; ol_work_key: string }[])
+      n += r.authors
+    }
+    console.log(`relinked ${ids.length} logged books (${n} author links, existing ones kept)`)
+  }
   let size = await dbSizeMb()
   console.log(`database: ${size} MB, budget ${maxMb} MB`)
   let inserted = 0
   let foreign = 0
   let dupes = 0
-  const log = join(dir, 'inserted-ids.txt')
   for (let i = 0; i < usable.length; i += batchSize) {
     // Room for the batch: about 3.5 KB a book with its vector and index entry, plus a margin.
     if (maxBatches && i / batchSize >= maxBatches) break
@@ -343,11 +413,11 @@ async function load() {
       continue
     }
     const added: { id: string; ol_work_key: string }[] = []
-    for (let j = 0; j < rows.length; j += 250) {
+    for (let j = 0; j < rows.length; j += 100) {
       const { data, error } = await retry(async () =>
         db
           .from('books')
-          .upsert(rows.slice(j, j + 250), { onConflict: 'ol_work_key', ignoreDuplicates: true })
+          .upsert(rows.slice(j, j + 100), { onConflict: 'ol_work_key', ignoreDuplicates: true })
           .select('id, ol_work_key'),
       )
       if (error) throw error
@@ -356,50 +426,7 @@ async function load() {
     appendFileSync(log, added.map((r) => r.id).join('\n') + (added.length ? '\n' : ''))
     inserted += added.length
 
-    // Links: authors in credit order, series volumes with their place.
-    const byKey = new Map(batch.map((c) => [c.k, c]))
-    const links = added.flatMap((r) => {
-      const seen = new Set<string>()
-      return byKey
-        .get(r.ol_work_key)!
-        .a.map((k) => authorByKey.get(k))
-        .filter((a): a is NonNullable<typeof a> => Boolean(a) && !seen.has(a!.id) && Boolean(seen.add(a!.id)))
-        .map((a, n) => ({
-          book_id: r.id,
-          author_id: a.id,
-          role: n === 0 ? 'author' : 'co_author',
-          ord: n + 1,
-        }))
-    })
-    if (links.length) {
-      const { error } = await retry(async () =>
-        db
-          .from('book_authors')
-          .upsert(links, { onConflict: 'book_id,author_id,role', ignoreDuplicates: true }),
-      )
-      if (error) throw error
-    }
-    const vols = added.flatMap((r) =>
-      (seriesOf.get(r.ol_work_key) ?? [])
-        .filter((s) => seriesId.has(s.qid))
-        .map((s) => {
-          const n = /^\d{1,4}(\.\d{1,2})?$/.test(s.ord.trim()) ? Number(s.ord) : null
-          return {
-            series_id: seriesId.get(s.qid)!,
-            book_id: r.id,
-            position: n,
-            position_label: n === null ? s.ord.slice(0, 40) : null,
-            is_main: n !== null,
-            source: 'wikidata',
-          }
-        }),
-    )
-    if (vols.length) {
-      const { error } = await retry(async () =>
-        db.from('book_series').upsert(vols, { onConflict: 'series_id,book_id', ignoreDuplicates: true }),
-      )
-      if (error) throw error
-    }
+    const linked = await linkBooks(added)
 
     // Vectors for the new books (the most-read books without one go first).
     const r = spawnSync(
@@ -410,7 +437,7 @@ async function load() {
     if (r.status !== 0) throw new Error('embed-local failed')
     size = await dbSizeMb()
     console.log(
-      `batch ${i / batchSize + 1}: added ${added.length} (${links.length} author links, ${vols.length} series links); total ${inserted}; database ${size} MB`,
+      `batch ${i / batchSize + 1}: added ${added.length} (${linked.authors} author links, ${linked.series} series links); total ${inserted}; database ${size} MB`,
     )
   }
   console.log(`added ${inserted}; skipped ${foreign} without an English edition, ${dupes} we already have`)
