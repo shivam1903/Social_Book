@@ -28,7 +28,7 @@ import { join } from 'node:path'
 import { createInterface } from 'node:readline'
 import { Readable } from 'node:stream'
 import { createGunzip } from 'node:zlib'
-import { englishTitle, mayBeForeign, type EditionDoc } from '../supabase/functions/_shared/english.ts'
+import { mayBeForeign, type EditionDoc } from '../supabase/functions/_shared/english.ts'
 import { dedupeKey, isJunk } from '../supabase/functions/_shared/dedupe.ts'
 
 const args = process.argv.slice(2)
@@ -42,6 +42,7 @@ const seriesDir = flag('series', '/tmp/series')!
 const maxMb = Number(flag('max-mb', '420'))
 const batchSize = Number(flag('batch', '1000'))
 const dry = args.includes('--dry-run')
+const maxBatches = Number(flag('batches', '0'))
 const DUMP = flag('dump', 'https://openlibrary.org/data')
 const UA = process.env.OPENLIBRARY_USER_AGENT ?? 'SocialBook/0.1 (catalogue script)'
 // Authors whose missing books come first (names as in `authors`).
@@ -191,6 +192,13 @@ async function editions(keys: string[]): Promise<Map<string, EditionDoc>> {
   return new Map(body.docs.flatMap((d) => (d.editions?.docs?.[0] ? [[d.key, d.editions.docs[0]]] : [])))
 }
 
+// Omnibus and bundle records that isJunk misses: "A Matter of Honour; Shall We Tell the
+// President?", "Series 1-5 Collection", "Select Editions", "Three Jack Reacher Novellas".
+const isCollection = (t: string) =>
+  /;|\b(omnibus|collections?|bundle|box(ed)? set|select ?editions|condensed|reader'?s digest|novellas|cd|audio ?book|books? \d+ ?[-–&] ?\d+|\d+ books|best .* of (the year )?\d{4})\b/i.test(
+    t,
+  ) || /\w{3,}\. [A-Z][a-z]+/.test(t) // "A matter of honour. Twelve red herrings"
+
 async function load() {
   const authors = await pageAll<{ id: string; ol_author_key: string | null; name: string }>(
     'authors',
@@ -228,8 +236,16 @@ async function load() {
   // Recognisable records only, as in import-openlibrary.ts: an author name, and a cover or a
   // following. Priority authors' and series volumes need any reader at all, others at least two.
   const usable = all
-    .filter((c) => names(c).length && (c.c || c.p >= 50) && c.p >= (tier(c) < 2 ? 1 : 2))
-    .filter((c) => !isJunk(c.t, names(c)))
+    // Priority authors' books and series volumes may be brand new: no readers or cover yet.
+    .filter((c) => names(c).length && names(c).length <= 2) // 3+ credited authors: an anthology
+    .filter((c) => tier(c) < 2 || (c.p >= 2 && (c.c || c.p >= 50)))
+    .filter((c) => !isJunk(c.t, names(c)) && !isCollection(c.t))
+    // Announcements, not books yet: "Untitled", "Reacher 30", "Untitled Expanse Novella 3".
+    .filter(
+      (c) =>
+        !/^(untitled|tba|tbc)\b/i.test(c.t) &&
+        !((c.p === 0 || tier(c) < 2) && /^(\S+ ){0,2}(book )?\d{1,2}$/i.test(c.t)),
+    )
     .sort((a, b) => tier(a) - tier(b) || b.p - a.p)
   console.log(
     `candidates: ${all.length}; usable: ${usable.length} (priority authors ${usable.filter((c) => tier(c) === 0).length}, series volumes ${usable.filter((c) => tier(c) === 1).length})`,
@@ -243,11 +259,20 @@ async function load() {
   const log = join(dir, 'inserted-ids.txt')
   for (let i = 0; i < usable.length; i += batchSize) {
     // Room for the batch: about 3.5 KB a book with its vector and index entry, plus a margin.
+    if (maxBatches && i / batchSize >= maxBatches) break
     if (size + (batchSize * 3.5) / 1024 + 5 > maxMb) {
       console.log(`stopping: ${size} MB now, the next batch could pass ${maxMb} MB`)
       break
     }
-    const batch = usable.slice(i, i + batchSize)
+    // Records of books we already have are skipped here, before asking Open Library anything.
+    const batch = usable.slice(i, i + batchSize).filter((c) => {
+      const k = dedupeKey(c.t, names(c))
+      if (k && keys.has(k)) {
+        dupes++
+        return false
+      }
+      return true
+    })
     const rows: Record<string, unknown>[] = []
     for (let j = 0; j < batch.length; j += 100) {
       const part = batch.slice(j, j + 100)
@@ -255,13 +280,35 @@ async function load() {
       for (const c of part) {
         const ed = eds.get(c.k)
         const n = names(c)
-        // Keep works with an English edition, or with no language data and an English-looking title.
-        const english = ed?.language?.includes('eng') ?? false
-        if (!english && (ed?.language?.length || mayBeForeign(c.t))) {
+        // Only works with an English edition. Translations recorded as their own work
+        // ("Leviathan erwacht") have none, or carry the English title on their English edition:
+        // the book is then known by that title, and is often one we already have.
+        if (!ed?.language?.includes('eng')) {
           foreign++
           continue
         }
-        const en = englishTitle(c.t, ed)
+        // A foreign-looking work title gets its English edition's title. Either way, a record
+        // whose English edition is a book we have is a duplicate.
+        const edTitle = ed.title?.trim()
+        const edKey = edTitle ? dedupeKey(edTitle, n) : null
+        if (edKey && keys.has(edKey)) {
+          dupes++
+          continue
+        }
+        const en =
+          edTitle && edTitle.length < 200 && mayBeForeign(c.t)
+            ? { title: edTitle, original_title: c.t }
+            : { title: c.t, original_title: null }
+        // Two of the author's books in one volume: "First Among Equals & Cat O Nine Tales".
+        const parts = en.title.split(/\s*(?:&|\/|\band\b|\+)\s*/i).filter((x) => x.length > 3)
+        if (parts.length >= 2 && parts.filter((x) => keys.has(dedupeKey(x, n) ?? '')).length >= 1) {
+          dupes++
+          continue
+        }
+        if (isCollection(en.title) || isJunk(en.title, n) || mayBeForeign(en.title)) {
+          foreign++
+          continue
+        }
         const k = dedupeKey(en.title, n)
         if (k && keys.has(k)) {
           dupes++
@@ -283,8 +330,16 @@ async function load() {
       await sleep(500)
     }
     if (dry) {
+      if (args.includes('--show'))
+        for (const r of rows.slice(0, 40))
+          console.log(
+            `  + ${r.title} [${(r.authors as string[]).join('; ')}] ${r.first_published ?? ''}${r.original_title ? ` (was ${r.original_title})` : ''}`,
+          )
       inserted += rows.length
-      console.log(`batch ${i / batchSize + 1}: would add ${rows.length}`)
+      console.log(
+        `batch ${i / batchSize + 1}: would add ${rows.length} (so far skipped ${foreign} not English, ${dupes} already here)`,
+      )
+      if (maxBatches && i / batchSize + 1 >= maxBatches) break
       continue
     }
     const added: { id: string; ol_work_key: string }[] = []
