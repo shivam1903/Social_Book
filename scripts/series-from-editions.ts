@@ -19,6 +19,7 @@ import { join } from 'node:path'
 import { createInterface } from 'node:readline'
 import { Readable } from 'node:stream'
 import { createGunzip } from 'node:zlib'
+import { parseSeries, seriesKey as keyOf } from '../supabase/functions/_shared/series-name.ts'
 
 const args = process.argv.slice(2)
 const cmd = args[0]
@@ -67,49 +68,6 @@ async function prepare() {
   await new Promise((r) => out.end(r))
   console.log(`\reditions scanned: ${scanned}; with a series and a work: ${kept}`)
 }
-
-/**
- * "William Warwick novel ; 3" -> { name: 'William Warwick', n: 3 }. Returns null without a
- * number: an edition that only names the series doesn't place the book.
- */
-export function parseSeries(raw: string): { name: string; n: number } | null {
-  let s = raw
-    .replace(/\s+/g, ' ')
-    .replace(/[()[\]]/g, ' ')
-    .trim()
-  const m =
-    s.match(
-      /^(.*?)(?:[;,:.\-–—#]|\s)\s*(?:(?:v|vol|volume|bk|book|no|nr|number|pt|part|tome|t)\.?\s*)?#?\s*(\d{1,3}(?:\.\d)?)\s*\.?$/i,
-    ) ??
-    s
-      .match(/^(?:(?:book|bk|vol|volume|no)\.?\s*)(\d{1,3})\s*(?:of|in|[:;,\-–—])\s*(?:the\s+)?(.*)$/i)
-      ?.slice(0, 3)
-      .reverse() ??
-    null
-  if (!m) return null
-  const [name, num] = m.length === 3 && /^\d/.test(m[2] ?? '') ? [m[1], m[2]] : [m[2], m[1]]
-  if (!name || !num) return null
-  s = name
-    .replace(/[;,:.\-–—#\s]+$/g, '')
-    .replace(
-      /\b(novels?|series|saga|books?|mysteries|mystery|thrillers?|thriller|sequence|trilogy|chronicles?)$/i,
-      (w) => (/^(chronicles?|trilogy|saga)$/i.test(w) ? w : ''),
-    )
-    .replace(/^(the|a)\s+/i, '')
-    .trim()
-  const n = Number(num)
-  if (!s || s.length < 3 || !n || n > 300) return null
-  return { name: s, n }
-}
-
-const keyOf = (s: string) =>
-  s
-    .toLowerCase()
-    .normalize('NFKD')
-    .replace(/[^a-z0-9]+/g, ' ')
-    .replace(/^(the )/, '')
-    .replace(/ (series|books|novels|saga|sequence|chronicles|chronicle|trilogy)$/, '')
-    .trim()
 
 type Book = {
   id: string

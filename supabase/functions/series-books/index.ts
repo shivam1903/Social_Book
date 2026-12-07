@@ -249,8 +249,10 @@ type SeriesRow = {
 async function verifiedSeries(db: Db, name: string) {
   const { data } = await db
     .rpc('find_series', { p_name: name })
-    .maybeSingle<SeriesRow & { verified: boolean }>()
-  if (!data?.verified) return null
+    .maybeSingle<SeriesRow & { verified: boolean; source: string }>()
+  // Verified (Wikidata, or Open Library confirmed by another source), or Open Library's own
+  // list, which comes from the series numbers printed on the editions.
+  if (!data || !(data.verified || data.source === 'openlibrary')) return null
   const { data: vols } = await db
     .from('book_series')
     .select('position, position_label, book_id')
