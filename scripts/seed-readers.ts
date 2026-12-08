@@ -683,21 +683,28 @@ async function findTitle(title: string): Promise<Book | null> {
   return found
 }
 
+// Genre pools come from the most popular books, filtered here: a subjects filter in the
+// database is slow for rare genres (no index on subjects) and hits the statement timeout.
+let popular: (Book & { subjects: string[] | null })[] | null = null
 const pools = new Map<string, Book[]>()
 async function pool(genre: string): Promise<Book[]> {
-  if (!pools.has(genre)) {
-    const { data, error } = await db
-      .from('books')
-      .select('id,title,page_count')
-      .contains('subjects', [genre])
-      .is('dup_of', null)
-      .eq('junk', false)
-      .not('cover_url', 'is', null)
-      .order('popularity', { ascending: false })
-      .limit(150)
-    if (error) throw error
-    pools.set(genre, shuffle(data ?? []))
+  if (!popular) {
+    popular = []
+    for (let page = 0; page < 5; page++) {
+      const { data, error } = await db
+        .from('books')
+        .select('id,title,page_count,subjects')
+        .is('dup_of', null)
+        .eq('junk', false)
+        .not('cover_url', 'is', null)
+        .order('popularity', { ascending: false })
+        .range(page * 1000, page * 1000 + 999)
+      if (error) throw error
+      popular.push(...(data ?? []))
+      await sleep(300)
+    }
   }
+  if (!pools.has(genre)) pools.set(genre, shuffle(popular.filter((b) => b.subjects?.includes(genre))))
   return pools.get(genre)!
 }
 
@@ -788,9 +795,9 @@ async function seedReader(r: Reader, id: string): Promise<Seeded> {
     user_id: string
     book_id: string
     log_date: string
-    pages?: number
-    minutes?: number
-    note?: string
+    pages: number | null
+    minutes: number | null
+    note: string | null
     created_at: string
   }[] = []
   for (let n = runEnd; n <= runStart; n++) {
@@ -802,8 +809,8 @@ async function seedReader(r: Reader, id: string): Promise<Seeded> {
       user_id: id,
       book_id: book.id,
       log_date: date,
-      ...(byTime ? { minutes: int(15, 75) } : { pages: int(8, 70) }),
-      ...(rand() < 0.12 || n === runEnd ? { note: pickOne(NOTES) } : {}),
+      ...(byTime ? { minutes: int(15, 75), pages: null } : { pages: int(8, 70), minutes: null }),
+      note: rand() < 0.12 || n === runEnd ? pickOne(NOTES) : null,
       created_at: at(date, int(19, 23)),
     })
   }
@@ -843,7 +850,9 @@ async function seedReader(r: Reader, id: string): Promise<Seeded> {
     favourite: favs.some((f) => f.book.id === d.book.id),
     read_precision: d.precision,
     finished_at: d.precision === 'day' ? at(d.date, int(20, 23)) : `${d.date.slice(0, 8)}15T12:00:00Z`,
-    ...(reviewed.has(d.book.id) ? { review: pickOne(REVIEWS), review_shared: true } : {}),
+    ...(reviewed.has(d.book.id)
+      ? { review: pickOne(REVIEWS), review_shared: true }
+      : { review: null, review_shared: false }),
   }))
   // The milestone book goes in on its own, last.
   const last = r.booksMilestone ? readRows.pop() : undefined
@@ -855,11 +864,12 @@ async function seedReader(r: Reader, id: string): Promise<Seeded> {
     'read_throughs',
     favs.map((f) => {
       const y = int(2021, 2024)
+      const m = int(1, 7)
       return {
         user_id: id,
         book_id: f.book.id,
-        started_on: `${y}-0${int(1, 9)}-01`,
-        finished_on: `${y}-0${int(1, 9)}-2${int(0, 8)}`,
+        started_on: `${y}-0${m}-01`,
+        finished_on: `${y}-0${m + int(0, 2)}-2${int(0, 8)}`,
       }
     }),
   )
@@ -988,21 +998,20 @@ async function seedReader(r: Reader, id: string): Promise<Seeded> {
       .eq('kind', 'milestone')
       .like('caption', 'books:%')
   }
+  // Row triggers in one bulk insert all see the whole batch, so the trigger can pick an early
+  // book; point the goal post at the book that really reached the goal, on its day.
   const { data: goalPost } = await db
     .from('posts')
-    .select('id,book_id')
+    .select('id')
     .eq('user_id', id)
     .eq('kind', 'goal')
     .maybeSingle()
-  if (goalPost) {
-    const d = dated.find((x) => x.book.id === goalPost.book_id)
-    if (d)
-      await db
-        .from('posts')
-        .update({ created_at: at(d.date, 23, 50) })
-        .eq('id', goalPost.id)
-  }
-
+  const reached = dated.filter((x) => x.date >= '2026-01-01')[r.goal - 1]
+  if (goalPost && reached)
+    await db
+      .from('posts')
+      .update({ book_id: reached.book.id, created_at: at(reached.date, 23, 50) })
+      .eq('id', goalPost.id)
   const { data: prof } = await db.from('profiles').select('streak_days,best_streak').eq('id', id).single()
   console.log(
     `  ${r.username}: ${dated.length} read, ${logs.length} reading days, streak ${prof?.streak_days} (best ${prof?.best_streak}), ${posts.length} posts`,
