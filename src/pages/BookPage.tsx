@@ -94,7 +94,7 @@ export function BookPage() {
 
       <ShelfMenu
         status={entry?.status ?? null}
-        visibility={entry?.visibility ?? 'followers'}
+        visibility={entry?.visibility ?? 'public'}
         onStatus={(status) => setShelf.mutate({ bookId: book.id, status })}
         onVisibility={(visibility) => setShelf.mutate({ bookId: book.id, visibility })}
         onRemove={() => remove.mutate(book.id)}
