@@ -27,7 +27,7 @@ const deskMenu = [
   { to: '/', label: 'Feed', icon: Home },
   { to: '/for-you', label: 'For you', icon: Sparkles },
   { to: '/shelves', label: 'Shelves', icon: BookOpen },
-  { to: '/for-you?tab=lists', label: 'Lists', icon: ListOrdered },
+  { to: '/lists', label: 'Lists', icon: ListOrdered },
   { to: '/people', label: 'Friends', icon: Users },
   { to: '/notifications', label: 'Notifications', icon: Bell },
   { to: '/profile', label: 'Profile', icon: User },

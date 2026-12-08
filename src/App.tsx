@@ -23,6 +23,8 @@ import { SearchPage } from '@/pages/SearchPage'
 import { SeriesPage } from '@/pages/SeriesPage'
 import { SentRecs } from '@/pages/SentRecs'
 import { Shelves } from '@/pages/Shelves'
+import { MyLists } from '@/pages/MyLists'
+import { ListPage } from '@/pages/ListPage'
 import { SignIn } from '@/pages/SignIn'
 import { Taste } from '@/pages/Taste'
 import { UserProfile } from '@/pages/UserProfile'
@@ -60,6 +62,8 @@ export function AppRoutes() {
             }
           />
           <Route path="shelves" element={<Shelves />} />
+          <Route path="lists" element={<MyLists />} />
+          <Route path="lists/:id" element={<ListPage />} />
           <Route
             path="add-past"
             element={

@@ -15,6 +15,7 @@ import { MarginNotes } from '@/features/books/MarginNotes'
 import { ReadThroughs } from '@/features/books/ReadThroughs'
 import { cleanDescription } from '@/features/books/description'
 import { useRecs } from '@/features/recs/api'
+import { ListPicker } from '@/features/lists/ListPicker'
 
 export function BookPage() {
   const { id } = useParams()
@@ -28,6 +29,7 @@ export function BookPage() {
   const { data: recs = [] } = useRecs()
   const rec = recs.find((r) => r.book_id === id && r.reason)
   const [recOpen, setRecOpen] = useState(false)
+  const [listOpen, setListOpen] = useState(false)
   const [sent, setSent] = useState<number | null>(null)
 
   if (isPending) return <p className="text-stone-500">{copy.loading.book}</p>
@@ -106,6 +108,7 @@ export function BookPage() {
             onStatus={(status) => setShelf.mutate({ bookId: book.id, status })}
             onVisibility={(visibility) => setShelf.mutate({ bookId: book.id, visibility })}
             onRemove={() => remove.mutate(book.id)}
+            onAddToList={() => setListOpen(true)}
           />
         </div>
         <button
@@ -146,6 +149,7 @@ export function BookPage() {
           Sent to {sent} {sent === 1 ? 'friend' : 'friends'}.
         </p>
       )}
+      {listOpen && <ListPicker bookId={book.id} onClose={() => setListOpen(false)} />}
       {recOpen && (
         <RecommendSheet
           bookId={book.id}

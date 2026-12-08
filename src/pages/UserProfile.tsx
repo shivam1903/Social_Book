@@ -8,6 +8,8 @@ import { StatGrid } from '@/features/friends/StatGrid'
 import { FollowCounts } from '@/features/friends/FollowCounts'
 import { useFriendShelf } from '@/features/friends/api'
 import { FriendShelves } from '@/features/friends/FriendShelves'
+import { useLists } from '@/features/lists/api'
+import { ListCard } from '@/features/lists/ListCard'
 import { SocialLinks } from '@/features/profile/socials'
 import { copy } from '@/copy'
 
@@ -42,6 +44,7 @@ export function UserProfile() {
       {canSee ? (
         <>
           <FriendShelves userId={person.id} name={name} />
+          <TheirLists userId={person.id} />
           <h2 className="-mb-2 font-extrabold">Activity</h2>
           <FeedList
             authorId={person.id}
@@ -55,6 +58,7 @@ export function UserProfile() {
           </p>
           {/* Books they share with everyone. */}
           <PublicShelves userId={person.id} name={name} />
+          <TheirLists userId={person.id} />
         </>
       )}
     </section>
@@ -65,4 +69,20 @@ export function UserProfile() {
 function PublicShelves({ userId, name }: { userId: string; name: string }) {
   const { data = [] } = useFriendShelf(userId)
   return data.length ? <FriendShelves userId={userId} name={name} /> : null
+}
+
+/** The lists they share with you; nothing when there are none. */
+function TheirLists({ userId }: { userId: string }) {
+  const { data = [] } = useLists(userId)
+  if (data.length === 0) return null
+  return (
+    <>
+      <h2 className="-mb-2 font-extrabold">Lists</h2>
+      <ul className="flex flex-col gap-3 mid:grid mid:grid-cols-2">
+        {data.map((l) => (
+          <ListCard key={l.id} list={l} />
+        ))}
+      </ul>
+    </>
+  )
 }

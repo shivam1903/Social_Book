@@ -197,8 +197,19 @@ export const copy = {
     tasteTwins: 'Taste twins',
     bookClub: 'Find your book club',
   },
+  lists: {
+    title: 'Your lists',
+    hint: 'Shelves sort books by status. Lists sort them by whatever you like.',
+    pickerTitle: 'Add to a list',
+    pickerEmpty: 'No lists yet. Name your first one below.',
+    namePlaceholder: 'Books that made me cry',
+    empty: 'Not a single list yet. Every great library starts with one odd category.',
+    emptyList: 'An empty list, waiting for its first book. Add one from any book page.',
+    theirEmpty: 'No lists here yet.',
+  },
   errors: {
     feed: 'The feed slipped behind the shelf. Pull to try again.',
+    generic: 'That page got stuck. Try once more.',
   },
   /** Helper text and hints under headings and in fields. */
   hints: {

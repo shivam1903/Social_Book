@@ -1,4 +1,4 @@
-import { BookPlus, Search } from 'lucide-react'
+import { BookPlus, ListOrdered, Search } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { countByStatus, useSetShelf, useShelf } from '@/features/books/api'
@@ -32,6 +32,9 @@ export function Shelves() {
       <div className="flex items-center justify-between">
         <h1 className="text-[1.9rem] leading-tight font-extrabold">Shelves</h1>
         <div className="flex items-center gap-3">
+          <Link to="/lists" className="flex items-center gap-1 text-sm font-medium text-brand-600">
+            <ListOrdered className="size-4" aria-hidden /> Lists
+          </Link>
           <Link to="/add-past" className="flex items-center gap-1 text-sm font-medium text-brand-600">
             <BookPlus className="size-4" aria-hidden /> Add past reads
           </Link>

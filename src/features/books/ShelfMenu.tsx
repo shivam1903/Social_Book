@@ -11,6 +11,7 @@ import {
   Trash2,
   Users,
   X,
+  ListPlus,
 } from 'lucide-react'
 import { useState } from 'react'
 import { cn } from '@/lib/utils'
@@ -49,12 +50,14 @@ export function ShelfMenu({
   onStatus,
   onVisibility,
   onRemove,
+  onAddToList,
 }: {
   status: ShelfStatus | null
   visibility: Visibility
   onStatus: (s: ShelfStatus) => void
   onVisibility: (v: Visibility) => void
   onRemove: () => void
+  onAddToList?: () => void
 }) {
   const [open, setOpen] = useState(false)
   const Icon = status ? ICON[status] : BookMarked
@@ -134,6 +137,19 @@ export function ShelfMenu({
                 )
               })}
             </ul>
+
+            {onAddToList && (
+              <button
+                type="button"
+                onClick={() => {
+                  setOpen(false)
+                  onAddToList()
+                }}
+                className="flex items-center gap-3 rounded-xl px-3 py-2 text-left font-medium hover:bg-stone-50"
+              >
+                <ListPlus className="size-5 shrink-0 text-brand-700" aria-hidden /> Add to a list
+              </button>
+            )}
 
             {status && (
               <>
