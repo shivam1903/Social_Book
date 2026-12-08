@@ -19,16 +19,22 @@ import { cn } from '@/lib/utils'
 import type { Profile } from '@/types/app'
 
 const FORMATS = [
-  { value: 'print', label: 'Print books', icon: BookOpen },
-  { value: 'ebook', label: 'Ebooks', icon: Tablet },
-  { value: 'audio', label: 'Audiobooks', icon: Headphones },
+  { value: 'print', label: 'Paper and ink', icon: BookOpen },
+  { value: 'ebook', label: 'On a screen', icon: Tablet },
+  { value: 'audio', label: 'Through my ears', icon: Headphones },
 ] as const
 const FREQUENCY: { value: NonNullable<Profile['reading_frequency']>; label: string }[] = [
-  { value: 'daily', label: 'Every day' },
+  { value: 'daily', label: 'Every day, like breakfast' },
   { value: 'weekly', label: 'A few times a week' },
-  { value: 'sometimes', label: 'Now and then' },
+  { value: 'sometimes', label: 'When the mood strikes' },
 ]
 const GOAL_PRESETS = [6, 12, 24, 52]
+const GOAL_NOTE: Record<number, string> = {
+  6: 'a cosy shelf',
+  12: 'one a month',
+  24: 'two a month',
+  52: 'one a week, legend',
+}
 const STEPS = 6
 
 export function Onboarding() {
@@ -106,15 +112,27 @@ export function Onboarding() {
   }
 
   const steps = [
-    { title: 'Make your reader card', sub: 'This is how friends will find you.' },
-    { title: 'How do you read?', sub: 'Genres, moods and habits. You can change them any time.' },
-    { title: `Your ${year} reading goal`, sub: 'How many books do you want to finish this year?' },
     {
-      title: 'Your books',
-      sub: 'Bring your library over, or pick three books you loved. They shape your first picks.',
+      title: 'Every reader needs a bookplate',
+      sub: 'Your name goes on the inside cover. It’s how friends will find you.',
     },
-    { title: 'Link your socials', sub: 'Optional. Readers can tap these on your profile to find you.' },
-    { title: 'Follow some readers', sub: 'Their reading fills your feed. Follow as many as you like.' },
+    {
+      title: 'What’s your reading flavour?',
+      sub: 'The genres you devour, the moods you crave, and how the pages reach you.',
+    },
+    { title: `How many books will ${year} hold?`, sub: 'Pick a shelf to fill. No late fines if you miss.' },
+    {
+      title: 'Bring your bookshelf',
+      sub: 'Haul your library over, or name three books that stole your heart. They shape your first picks.',
+    },
+    {
+      title: 'Where else do you hang out?',
+      sub: 'Optional. Link your socials so readers can follow you off the page too.',
+    },
+    {
+      title: 'Find your reading crew',
+      sub: 'Follow a few readers and your feed fills up with their pages, quotes and streaks.',
+    },
   ]
   const current = steps[step - 1]
 
@@ -123,7 +141,7 @@ export function Onboarding() {
       <div className="flex items-center justify-between text-sm">
         <span className="font-book text-lg font-semibold text-brand-700">Social Book</span>
         <span className="text-stone-500">
-          Step {step} of {STEPS}
+          Chapter {step} of {STEPS}
         </span>
       </div>
       <div className="mt-3 grid grid-cols-6 gap-1" aria-hidden>
@@ -171,7 +189,9 @@ export function Onboarding() {
               autoComplete="username"
               required
             />
-            <span className="font-normal text-stone-500">Letters, numbers and underscores.</span>
+            <span className="font-normal text-stone-500">
+              Your @handle. Letters, numbers and underscores.
+            </span>
           </label>
           {error && <p className="text-sm text-red-700">{error}</p>}
         </form>
@@ -187,7 +207,7 @@ export function Onboarding() {
             }}
           />
           <fieldset className="flex flex-col gap-2">
-            <legend className="mb-2 font-semibold">You read</legend>
+            <legend className="mb-2 font-semibold">Pages reach you</legend>
             <div className="flex flex-wrap gap-2">
               {FORMATS.map((f) => (
                 <button
@@ -209,7 +229,7 @@ export function Onboarding() {
             </div>
           </fieldset>
           <fieldset className="flex flex-col gap-2">
-            <legend className="mb-2 font-semibold">How often</legend>
+            <legend className="mb-2 font-semibold">You open a book</legend>
             <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="How often you read">
               {FREQUENCY.map((f) => (
                 <button
@@ -240,12 +260,12 @@ export function Onboarding() {
                 onClick={() => setGoal(String(n))}
                 className={chip(goal === String(n))}
               >
-                {n} books{n === 52 ? ' (one a week)' : n === 12 ? ' (one a month)' : ''}
+                {n} books · {GOAL_NOTE[n]}
               </button>
             ))}
           </div>
           <label className="flex items-center gap-3 text-sm font-medium">
-            Or exactly
+            Or your own number
             <Input
               type="number"
               inputMode="numeric"
@@ -258,7 +278,9 @@ export function Onboarding() {
             />
             books in {year}
           </label>
-          <p className="text-sm text-stone-500">Your profile shows how close you are. Change it any time.</p>
+          <p className="text-sm text-stone-500">
+            We’ll track it on your profile. Change it any time, no one’s judging.
+          </p>
           {error && <p className="text-sm text-red-700">{error}</p>}
         </div>
       )}
@@ -268,16 +290,18 @@ export function Onboarding() {
             className="rounded-2xl border border-brand-200 bg-brand-50 p-4"
             data-testid="onboarding-import"
           >
-            <summary className="cursor-pointer font-semibold">Coming from Goodreads or StoryGraph?</summary>
+            <summary className="cursor-pointer font-semibold">
+              Moving in from Goodreads or StoryGraph?
+            </summary>
             <p className="mt-1 text-sm text-stone-600">
-              Import your whole library: shelves, ratings, dates and reviews (reviews stay private).
+              Bring every box: shelves, ratings, dates and reviews (reviews stay private).
             </p>
             <div className="mt-3">
               <LibraryImporter inOnboarding />
             </div>
           </details>
           <div className="flex flex-col gap-3">
-            <h2 className="font-semibold">Or pick three books you loved</h2>
+            <h2 className="font-semibold">Or name three books that stole your heart</h2>
             <FavouritesPicker />
           </div>
         </div>
@@ -298,13 +322,15 @@ export function Onboarding() {
       {step === 6 && (
         <ul className="mt-6 flex flex-col gap-3">
           {readers.isPending ? (
-            <li className="text-stone-500">Finding readers…</li>
+            <li className="text-stone-500">Rounding up readers…</li>
           ) : people.length ? (
             byShelfShown(people, cards.data).map((p) => (
               <ReaderCard key={p.id} person={p} stats={cards.data?.get(p.id)} />
             ))
           ) : (
-            <li className="text-stone-500">No one to suggest yet. Find friends later from your feed.</li>
+            <li className="text-stone-500">
+              The reading room is quiet for now. Find friends later from your feed.
+            </li>
           )}
         </ul>
       )}
@@ -319,12 +345,12 @@ export function Onboarding() {
           )}
           {step === 1 && (
             <Button type="submit" form="name-form" className="flex-1" disabled={update.isPending}>
-              Next
+              Turn the page
             </Button>
           )}
           {step === 2 && (
             <Button onClick={saveTaste} className="flex-1" disabled={update.isPending}>
-              Next
+              Turn the page
             </Button>
           )}
           {step === 3 && (
@@ -333,23 +359,23 @@ export function Onboarding() {
                 Skip
               </Button>
               <Button onClick={() => saveGoal()} className="flex-1" disabled={update.isPending}>
-                Next
+                Turn the page
               </Button>
             </>
           )}
           {step === 4 && (
             <Button onClick={() => setStep(5)} className="flex-1" disabled={booksIn < MIN_FAVS}>
-              {booksIn < MIN_FAVS ? `Add ${MIN_FAVS - booksIn} more` : 'Next'}
+              {booksIn < MIN_FAVS ? `${MIN_FAVS - booksIn} more to go` : 'Turn the page'}
             </Button>
           )}
           {step === 5 && (
             <Button onClick={saveSocials} className="flex-1" disabled={update.isPending}>
-              {NETWORKS.some((n) => socials[n.key]) ? 'Next' : 'Skip for now'}
+              {NETWORKS.some((n) => socials[n.key]) ? 'Turn the page' : 'Skip for now'}
             </Button>
           )}
           {step === 6 && (
             <Button onClick={finish} className="flex-1" disabled={update.isPending}>
-              Start reading
+              Open the first page
             </Button>
           )}
         </div>
