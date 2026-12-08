@@ -154,6 +154,11 @@ export const copy = {
     vibe: 'Vibe check',
     note: 'Margin note',
     quote: 'Caught a line worth stealing?',
+    quoteHelper: 'Snap it, highlight it, turn it into a quote card',
+    preview: (day: number) => `Save it and it’s Day ${day}.`,
+    record: (best: number) =>
+      best > 0 ? `Your record is ${best}. No pressure.` : 'Every streak starts somewhere.',
+    saveFor: (day: string) => `Bookmark ${day}`,
     save: 'Bookmark today',
     finished: (title: string) => `That’s a wrap on ${title}!`,
     brag: 'Brag a little',

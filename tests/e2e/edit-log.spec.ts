@@ -16,7 +16,7 @@ test('edit a log from the feed and the profile, then delete it', async ({ page, 
   try {
     await page.goto('/log')
     await page.getByLabel('Pages read').fill('25')
-    await page.getByRole('button', { name: 'Save log' }).click()
+    await page.getByRole('button', { name: 'Bookmark today' }).click()
     await expect(page.getByRole('status')).toContainText('1-day streak')
 
     // From the feed: Edit opens that log on Your logs.

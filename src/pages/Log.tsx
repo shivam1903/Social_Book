@@ -1,4 +1,4 @@
-import { BookPlus, Camera, Check, ChevronRight, Link2 } from 'lucide-react'
+import { Flame, BookPlus, Camera, Check, ChevronRight, Link2 } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { Button } from '@/components/ui/button'
@@ -89,7 +89,7 @@ export function Log() {
       {wrapped && <FinishedCelebration book={wrapped} onClose={() => setWrapped(null)} />}
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h1 className="text-[1.9rem] leading-tight font-extrabold">Log reading</h1>
+          <h1 className="text-[1.9rem] leading-tight font-extrabold">{copy.log.title}</h1>
           <p className="text-sm text-stone-600">{copy.hints.log}</p>
         </div>
         <p aria-label="Current streak" className="mt-1">
@@ -254,27 +254,47 @@ export function Log() {
                 />
               )}
             </div>
+            {day === today && !logs.some((l) => l.log_date === today) && (
+              <div
+                className="flex items-center gap-3 rounded-2xl bg-coral/15 p-3"
+                data-testid="streak-preview"
+              >
+                <span className="flex size-10 shrink-0 -rotate-6 items-center justify-center rounded-xl bg-coral text-ink">
+                  <Flame className="size-5 fill-ink/15" aria-hidden />
+                </span>
+                <p className="text-sm text-stone-700">
+                  <span className="font-bold text-stone-900">
+                    {copy.log.preview((streak?.current_streak ?? 0) + 1)}
+                  </span>{' '}
+                  {copy.log.record(streak?.best_streak ?? 0)}
+                </p>
+              </div>
+            )}
             <Button type="submit" size="lg" disabled={!amount || logReading.isPending}>
               {logReading.isPending
                 ? copy.saving.log
                 : day === today
-                  ? 'Save log'
-                  : `Save log for ${dayLabel(day)}`}
+                  ? copy.log.save
+                  : copy.log.saveFor(dayLabel(day))}
             </Button>
             {logReading.error && <p className="text-sm text-red-700">{logReading.error.message}</p>}
           </form>
 
-          <div className="grid grid-cols-2 gap-2">
-            <Link
-              to={`/quote/new?book=${selected}`}
-              className="flex items-center justify-center gap-2 rounded-full border border-stone-300 py-2 font-medium"
-            >
-              <Camera className="size-5" aria-hidden /> Add quote
-            </Link>
-            <Button variant="outline" onClick={() => setFinishing((f) => !f)}>
-              Finished it
-            </Button>
-          </div>
+          <Link
+            to={`/quote/new?book=${selected}`}
+            className="flex items-center gap-3 rounded-2xl border border-stone-200 bg-surface p-3"
+          >
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
+              <Camera className="size-5" aria-hidden />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-bold">{copy.log.quote}</span>
+              <span className="block text-xs text-stone-500">{copy.log.quoteHelper}</span>
+            </span>
+          </Link>
+          <Button variant="outline" onClick={() => setFinishing((f) => !f)}>
+            Finished it
+          </Button>
 
           {book && finishing && (
             <div className="flex flex-col items-center gap-3 rounded-2xl border border-stone-200 bg-surface p-4">
