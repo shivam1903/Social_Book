@@ -13,6 +13,7 @@ import { useReceivedRecs } from '@/features/friends/recs'
 import { copy } from '@/copy'
 import { MarginNotes } from '@/features/books/MarginNotes'
 import { ReadThroughs } from '@/features/books/ReadThroughs'
+import { cleanDescription } from '@/features/books/description'
 import { useRecs } from '@/features/recs/api'
 
 export function BookPage() {
@@ -160,9 +161,7 @@ export function BookPage() {
 
       <h2 className="-mb-3 text-lg font-extrabold">About this book</h2>
       {book.description ? (
-        <p className="whitespace-pre-line leading-relaxed text-stone-700">
-          {book.description.replace(/\*{1,2}/g, '')}
-        </p>
+        <About text={cleanDescription(book.description)} />
       ) : (
         <p className="text-sm text-stone-500">
           {book.details_fetched_at ? copy.empty.description : copy.loading.description}
@@ -178,5 +177,32 @@ export function BookPage() {
         </ul>
       )}
     </article>
+  )
+}
+
+/** About four lines of the blurb, with Read more to open the rest. */
+function About({ text }: { text: string }) {
+  const [open, setOpen] = useState(false)
+  const long = text.length > 320
+  return (
+    <div>
+      <p
+        id="book-about"
+        className={`whitespace-pre-line leading-relaxed text-stone-700 ${long && !open ? 'line-clamp-4' : ''}`}
+      >
+        {text}
+      </p>
+      {long && (
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls="book-about"
+          onClick={() => setOpen((o) => !o)}
+          className="mt-1 text-sm font-semibold text-brand-700"
+        >
+          {open ? 'Show less' : 'Read more'}
+        </button>
+      )}
+    </div>
   )
 }
