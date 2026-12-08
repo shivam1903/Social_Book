@@ -3,7 +3,8 @@ import { useAuth } from '@/features/auth/AuthProvider'
 import { supabase } from '@/lib/supabase'
 import type { PublicProfile } from '@/types/app'
 
-const PROFILE_COLS = 'id,username,display_name,avatar_url,streak_days,best_streak'
+const PROFILE_COLS =
+  'id,username,display_name,avatar_url,streak_days,best_streak,bio,x_handle,instagram_handle,linkedin_handle'
 
 export function usePeopleSearch(q: string) {
   const { session } = useAuth()

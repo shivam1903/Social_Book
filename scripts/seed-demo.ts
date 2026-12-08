@@ -81,16 +81,19 @@ for (const [i, d] of DEMO.entries()) {
   pool.forEach((b) => taken.add(b.id))
   const [reading, ...rest] = pool
   await db.from('user_books').upsert([
-    { user_id: uid, book_id: reading.id, status: 'reading', source: 'self' },
+    { user_id: uid, book_id: reading.id, status: 'reading', source: 'self', visibility: 'public' },
     ...rest.slice(0, 3).map((b, k) => ({
       user_id: uid,
       book_id: b.id,
       status: 'read',
       rating: 5 - (k % 2),
       source: 'self',
+      visibility: 'public',
       finished_at: new Date().toISOString(),
     })),
-    ...rest.slice(3).map((b) => ({ user_id: uid, book_id: b.id, status: 'want', source: 'self' })),
+    ...rest
+      .slice(3)
+      .map((b) => ({ user_id: uid, book_id: b.id, status: 'want', source: 'self', visibility: 'public' })),
   ])
   for (const n of [3, 2, 1]) {
     const { data: log } = await db
