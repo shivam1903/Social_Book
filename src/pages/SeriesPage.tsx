@@ -5,6 +5,7 @@ import { BookCover } from '@/features/books/BookCover'
 import { positionText, useSeriesDetail } from '@/features/books/series'
 import { SHELF_LABELS } from '@/features/books/ShelfButtons'
 import { cn } from '@/lib/utils'
+import { copy } from '@/copy'
 
 /** A series in reading order, with where you are in it. */
 export function SeriesPage() {
@@ -30,9 +31,9 @@ export function SeriesPage() {
         <h1 className="truncate text-xl font-bold">{name ?? 'Series'}</h1>
       </div>
       {isPending ? (
-        <p className="text-stone-500">Lining up the volumes…</p>
+        <p className="text-stone-500">{copy.loading.series}</p>
       ) : !data.length ? (
-        <p className="text-stone-500">The volumes of this saga are still hiding from our catalogue.</p>
+        <p className="text-stone-500">{copy.empty.series}</p>
       ) : (
         <>
           <p className="-mt-2 text-sm text-stone-600">

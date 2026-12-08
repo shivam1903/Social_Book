@@ -4,6 +4,7 @@ import { useAuth } from '@/features/auth/AuthProvider'
 import { useUpdateProfile } from '@/features/profile/api'
 import { setThemeChoice, themeChoice, type ThemeChoice } from '@/lib/theme'
 import { cn } from '@/lib/utils'
+import { copy } from '@/copy'
 
 const OPTIONS = [
   { value: 'device', label: 'Match device', icon: Monitor },
@@ -35,7 +36,7 @@ export function Appearance() {
       <h2 className="font-semibold" id="appearance">
         Appearance
       </h2>
-      <p className="-mt-1 text-sm text-stone-500">Paper & Pine by day, Night Shelf by night, or your pick.</p>
+      <p className="-mt-1 text-sm text-stone-500">{copy.hints.appearance}</p>
       <div role="radiogroup" aria-labelledby="appearance" className="grid grid-cols-3 gap-2">
         {OPTIONS.map(({ value, label, icon: Icon }) => (
           <button

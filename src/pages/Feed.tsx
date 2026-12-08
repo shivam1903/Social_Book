@@ -2,6 +2,7 @@ import { UserPlus } from 'lucide-react'
 import { Link } from 'react-router'
 import { Discover } from '@/features/feed/Discover'
 import { FeedList } from '@/features/feed/FeedList'
+import { copy } from '@/copy'
 
 export function Feed() {
   return (
@@ -17,7 +18,7 @@ export function Feed() {
         empty={
           <div className="flex flex-col gap-6">
             <div className="rounded-2xl border border-stone-200 bg-surface p-4 text-stone-600">
-              <p className="font-medium text-stone-800">The reading room is quiet. Too quiet.</p>
+              <p className="font-medium text-stone-800">{copy.empty.feed}</p>
               <p className="mt-1 text-sm">
                 <Link to="/people" className="font-medium text-brand-600">
                   Follow readers

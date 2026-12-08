@@ -5,6 +5,7 @@ import { BookCover } from '@/features/books/BookCover'
 import { cn } from '@/lib/utils'
 import type { ReadingLog, ShelfItem } from '@/types/app'
 import { buildHeatmap, datedReadDays, heatLevel, localDateString } from './heatmapData'
+import { copy } from '@/copy'
 
 const LEVEL = ['bg-stone-200', 'bg-brand-100', 'bg-mark-300', 'bg-brand-500', 'bg-brand-700']
 
@@ -120,7 +121,7 @@ export function Heatmap({
           </div>
           {dayLogs.length === 0 && dayFinished.length === 0 ? (
             <p className="mt-1 text-sm text-stone-500">
-              A blank page this day.{' '}
+              {copy.empty.heatmapDay}{' '}
               <Link to="/log" className="font-medium text-brand-600">
                 Log a session
               </Link>

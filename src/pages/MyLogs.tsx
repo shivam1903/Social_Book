@@ -4,6 +4,7 @@ import { Link, useSearchParams } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { useMyLogs } from '@/features/logs/api'
 import { LogList } from '@/features/logs/LogList'
+import { copy } from '@/copy'
 
 /** Every log you've made, to look back on and fix. `?edit=<log id>` opens one for editing. */
 export function MyLogs() {
@@ -17,11 +18,9 @@ export function MyLogs() {
         <ArrowLeft className="size-4" aria-hidden /> Profile
       </Link>
       <h1 className="text-2xl font-semibold">Your logs</h1>
-      <p className="-mt-2 text-sm text-stone-600">
-        Your reading diary. Fix a day, the pages or the note, or add a quote from that sitting.
-      </p>
+      <p className="-mt-2 text-sm text-stone-600">{copy.hints.diary}</p>
       {isPending ? (
-        <p className="text-stone-500">Opening the diary…</p>
+        <p className="text-stone-500">{copy.loading.diary}</p>
       ) : (
         <LogList logs={data?.logs ?? []} editId={editId} />
       )}

@@ -4,6 +4,7 @@ import { Input } from '@/components/ui/input'
 import type { Book } from '@/types/app'
 import { mergeResults, useAuthorBooks, useLocalSearch, useRemoteSearch } from './api'
 import { BookCover } from './BookCover'
+import { copy } from '@/copy'
 
 export function useDebounced<T>(value: T, ms = 300): T {
   const [v, setV] = useState(value)
@@ -51,7 +52,7 @@ export function BookSearch({
         <Input
           type="search"
           aria-label="Search books"
-          placeholder="A title, an author, a half-remembered name"
+          placeholder={copy.hints.bookSearch}
           className="pl-10"
           value={text}
           autoFocus={autoFocus}

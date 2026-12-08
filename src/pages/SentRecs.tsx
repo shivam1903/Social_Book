@@ -2,18 +2,15 @@ import { Link } from 'react-router'
 import { BookCover } from '@/features/books/BookCover'
 import { timeAgo } from '@/features/feed/api'
 import { REC_STATUS_LABEL, useSentRecs } from '@/features/friends/recs'
+import { copy } from '@/copy'
 
 export function SentRecs() {
   const { data = [], isPending } = useSentRecs()
   return (
     <section className="flex flex-col gap-4">
       <h1 className="text-2xl font-bold">Sent recommendations</h1>
-      {isPending && <p className="text-stone-500">Checking the outgoing post…</p>}
-      {!isPending && data.length === 0 && (
-        <p className="text-stone-500">
-          No books passed along yet. Open any book and tap Recommend to slip it to a friend.
-        </p>
-      )}
+      {isPending && <p className="text-stone-500">{copy.loading.sentRecs}</p>}
+      {!isPending && data.length === 0 && <p className="text-stone-500">{copy.empty.sentRecs}</p>}
       <ul className="flex flex-col gap-3">
         {data.map((r) => (
           <li

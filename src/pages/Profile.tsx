@@ -12,6 +12,7 @@ import { useShelf } from '@/features/books/api'
 import { Heatmap } from '@/features/logs/Heatmap'
 import { FollowCounts } from '@/features/friends/FollowCounts'
 import { SocialLinks } from '@/features/profile/socials'
+import { copy } from '@/copy'
 
 export function Profile() {
   const { profile, session, signOut } = useAuth()
@@ -54,7 +55,7 @@ export function Profile() {
         <div className="mt-3">
           <Heatmap logs={logs} timeZone={profile?.time_zone ?? 'UTC'} finished={shelf} />
         </div>
-        <p className="mt-2 text-center text-xs text-stone-500">Tap a day to flip back to what you read.</p>
+        <p className="mt-2 text-center text-xs text-stone-500">{copy.hints.heatmap}</p>
       </div>
 
       <section aria-labelledby="your-logs" className="flex flex-col gap-2">
@@ -82,7 +83,7 @@ export function Profile() {
             ))}
           </ul>
         ) : (
-          <p className="text-sm text-stone-500">No favourite aisles yet.</p>
+          <p className="text-sm text-stone-500">{copy.empty.genres}</p>
         )}
       </div>
 

@@ -5,6 +5,7 @@ import { useAuth } from '@/features/auth/AuthProvider'
 import { useFollowList, useProfileByUsername, type FollowKind } from '@/features/friends/api'
 import { FollowButton } from '@/features/friends/FollowButton'
 import { cn } from '@/lib/utils'
+import { copy } from '@/copy'
 
 /** Followers or Following for you (/profile/...) or another reader (/u/:username/...). */
 export function FollowList({ kind }: { kind: FollowKind }) {
@@ -43,7 +44,7 @@ export function FollowList({ kind }: { kind: FollowKind }) {
       </nav>
       {/* An empty cached list may be out of date (you just followed someone): wait for the refetch. */}
       {isPending || !person || (isFetching && !people?.length) ? (
-        <p className="text-stone-500">Taking the register…</p>
+        <p className="text-stone-500">{copy.loading.followList}</p>
       ) : people?.length ? (
         <ul
           className="divide-y divide-stone-200 rounded-2xl border border-stone-200 bg-surface px-4"
@@ -70,11 +71,11 @@ export function FollowList({ kind }: { kind: FollowKind }) {
           <p>
             {kind === 'followers'
               ? username
-                ? 'No followers yet. A quiet corner of the library.'
-                : 'No followers yet. Every great author started with zero.'
+                ? copy.empty.theirFollowers
+                : copy.empty.myFollowers
               : username
-                ? 'Not following anyone yet. A lone reader.'
-                : 'You’re not following anyone yet. Reading is better with company.'}
+                ? copy.empty.theirFollowing
+                : copy.empty.myFollowing}
           </p>
           {!username && (
             <Link to="/people" className="font-medium text-brand-700">

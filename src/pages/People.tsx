@@ -7,6 +7,7 @@ import { usePeopleSearch } from '@/features/friends/api'
 import { byShelfShown, ReaderCard, useReaderCards } from '@/features/friends/ReaderCard'
 import { NETWORKS, SocialIcon, type SocialKey } from '@/features/profile/socials'
 import { cn } from '@/lib/utils'
+import { copy } from '@/copy'
 
 export function People() {
   const [text, setText] = useState('')
@@ -23,9 +24,7 @@ export function People() {
     <section className="flex flex-col gap-4">
       <div>
         <h1 className="text-2xl font-bold">Find friends</h1>
-        <p className="mt-1 text-sm text-stone-500">
-          Every good book club starts with one follow. Their reading and quotes land in your feed.
-        </p>
+        <p className="mt-1 text-sm text-stone-500">{copy.hints.people}</p>
       </div>
       <div className="relative">
         <Search className="absolute left-3 top-3 size-5 text-stone-400" aria-hidden />
@@ -71,9 +70,7 @@ export function People() {
             ))}
           </ul>
           {shown.length === 0 && (
-            <p className="text-center text-sm text-stone-500">
-              No one in the reading room has linked that yet.
-            </p>
+            <p className="text-center text-sm text-stone-500">{copy.empty.socialFilter}</p>
           )}
         </>
       )}

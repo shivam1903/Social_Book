@@ -8,6 +8,7 @@ import { BookCover } from '@/features/books/BookCover'
 import type { ReadingLog } from '@/types/app'
 import { useDeleteLog, useEditLog } from './api'
 import { dayLabel, localDateString, shiftDate } from './heatmapData'
+import { copy } from '@/copy'
 
 /** Your reading logs. Each one can be edited (day, pages or minutes, note), deleted, or get a quote. */
 export function LogList({ logs, editId }: { logs: ReadingLog[]; editId?: string | null }) {
@@ -15,12 +16,7 @@ export function LogList({ logs, editId }: { logs: ReadingLog[]; editId?: string 
   useEffect(() => {
     setEditing(editId ?? null)
   }, [editId])
-  if (!logs.length)
-    return (
-      <p className="text-sm text-stone-500">
-        Your reading diary is a fresh notebook. Log a session and the first entry appears here.
-      </p>
-    )
+  if (!logs.length) return <p className="text-sm text-stone-500">{copy.empty.diary}</p>
   return (
     <ul className="flex flex-col divide-y divide-stone-200 rounded-2xl border border-stone-200 bg-surface">
       {logs.map((log) =>
@@ -151,7 +147,7 @@ function LogEditor({ log, onDone }: { log: ReadingLog; onDone: () => void }) {
         {error && <p className="text-sm text-red-700">{error.message}</p>}
         <div className="flex flex-wrap items-center gap-2">
           <Button type="submit" size="sm" disabled={!valid || edit.isPending}>
-            {edit.isPending ? 'Inking it in…' : 'Save'}
+            {edit.isPending ? copy.saving.logEdit : 'Save'}
           </Button>
           <Button type="button" size="sm" variant="ghost" onClick={onDone}>
             Cancel

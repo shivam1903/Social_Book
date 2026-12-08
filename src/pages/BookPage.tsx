@@ -11,6 +11,7 @@ import { StarRating } from '@/features/books/StarRating'
 import { RecommendSheet } from '@/features/friends/RecommendSheet'
 import { useBookOrigin } from '@/features/imports/api'
 import { useReceivedRecs } from '@/features/friends/recs'
+import { copy } from '@/copy'
 
 export function BookPage() {
   const { id } = useParams()
@@ -24,8 +25,8 @@ export function BookPage() {
   const [recOpen, setRecOpen] = useState(false)
   const [sent, setSent] = useState<number | null>(null)
 
-  if (isPending) return <p className="text-stone-500">Fetching it from the stacks…</p>
-  if (error || !book) return <p>This one’s gone missing from the stacks.</p>
+  if (isPending) return <p className="text-stone-500">{copy.loading.book}</p>
+  if (error || !book) return <p>{copy.empty.book}</p>
   // Open Library subjects include catalogue codes like "nyt:series_books=…"; show only readable ones.
   const tags = book.subjects.filter((t) => !/[:=_]/.test(t)).slice(0, 10)
 
@@ -132,7 +133,7 @@ export function BookPage() {
         <p className="whitespace-pre-line leading-relaxed text-stone-700">{book.description}</p>
       ) : (
         <p className="text-sm text-stone-500">
-          {book.details_fetched_at ? 'The back cover is blank on this one.' : 'Reading the back cover…'}
+          {book.details_fetched_at ? copy.empty.description : copy.loading.description}
         </p>
       )}
       {tags.length > 0 && (

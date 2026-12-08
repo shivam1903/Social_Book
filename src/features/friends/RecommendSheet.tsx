@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
 import { useMutualFriends, useSendRecs } from './recs'
+import { copy } from '@/copy'
 
 export function RecommendSheet({
   bookId,
@@ -42,7 +43,7 @@ export function RecommendSheet({
           </button>
         </div>
         {isPending ? (
-          <p className="text-stone-500">Rounding up your book club…</p>
+          <p className="text-stone-500">{copy.loading.bookClub}</p>
         ) : friends.length === 0 ? (
           <p className="text-sm text-stone-600">
             You can recommend to friends who follow you back.{' '}
@@ -97,7 +98,7 @@ export function RecommendSheet({
         </label>
         <Button onClick={submit} disabled={!picked.length || send.isPending}>
           {send.isPending
-            ? 'Sliding it across the table…'
+            ? copy.saving.recommend
             : `Send to ${picked.length || ''} ${picked.length === 1 ? 'friend' : 'friends'}`}
         </Button>
         {send.error && <p className="text-sm text-red-700">{send.error.message}</p>}

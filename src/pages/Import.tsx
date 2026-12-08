@@ -14,6 +14,7 @@ import {
 } from '@/features/imports/api'
 import imageCompression from 'browser-image-compression'
 import { cn } from '@/lib/utils'
+import { copy } from '@/copy'
 
 type Tab = 'link' | 'screenshot' | 'text'
 
@@ -69,9 +70,7 @@ export function Import() {
   return (
     <section className="flex flex-col gap-4">
       <h1 className="text-2xl font-bold">Import books</h1>
-      <p className="-mt-2 text-sm text-stone-600">
-        Spotted a reel or short raving about books? Rescue the titles and see which ones suit your shelf.
-      </p>
+      <p className="-mt-2 text-sm text-stone-600">{copy.hints.importVideoPage}</p>
       <Link
         to="/import/library"
         className="flex items-center gap-3 rounded-2xl border border-brand-200 bg-brand-50 p-3 text-sm"
@@ -79,7 +78,7 @@ export function Import() {
         <FileUp className="size-5 shrink-0 text-brand-700" aria-hidden />
         <span className="flex-1">
           <span className="block font-semibold">Coming from Goodreads or StoryGraph?</span>
-          <span className="text-stone-600">Move your whole library in, boxes and all, in one go.</span>
+          <span className="text-stone-600">{copy.hints.moveIn}</span>
         </span>
         <ChevronRight className="size-4 text-stone-400" aria-hidden />
       </Link>
@@ -182,7 +181,7 @@ export function Import() {
             </div>
           )}
           {result.items.length === 0 && !result.note && (
-            <p className="text-stone-600">Not a single book in there. Plot twist.</p>
+            <p className="text-stone-600">{copy.empty.importNone}</p>
           )}
           <ul className="flex flex-col gap-2" aria-label="Books found">
             {result.items.map((i) => (
@@ -238,7 +237,7 @@ function ImportRow({
         <div className="flex-1">
           <p className="font-medium">{item.title_guess}</p>
           {item.author_guess && <p className="text-stone-500">{item.author_guess}</p>}
-          <p className="text-xs text-stone-500">Not on our shelves yet.</p>
+          <p className="text-xs text-stone-500">{copy.empty.notInCatalogue}</p>
         </div>
         <Link
           to={`/search?q=${encodeURIComponent(item.title_guess)}`}

@@ -1,0 +1,140 @@
+/**
+ * Every line of witty UI copy lives here, so the voice stays consistent and new lines get
+ * reviewed in one place. The voice: a well-read friend with a wink. Warm, quick and bookish,
+ * never snarky about what people read. Shelf names, field labels and destructive actions stay
+ * plain. Keep sentences under 15 words, Indian English spelling, no emoji.
+ */
+export const copy = {
+  /** While something loads: one short line, in the library voice. */
+  loading: {
+    feedMore: 'Fetching the next chapter…',
+    comments: 'Gathering the margin notes…',
+    log: 'Finding your bookmark…',
+    notifications: 'Checking the returns slot…',
+    reader: 'Pulling their library card…',
+    shelves: 'Dusting the shelves…',
+    book: 'Fetching it from the stacks…',
+    description: 'Reading the back cover…',
+    followList: 'Taking the register…',
+    sentRecs: 'Checking the outgoing post…',
+    diary: 'Opening the diary…',
+    series: 'Lining up the volumes…',
+    friendShelves: 'Peeking at their shelves…',
+    bookClub: 'Rounding up your book club…',
+  },
+  /** While something saves or works. */
+  saving: {
+    log: 'Pressing the bookmark in…',
+    logEdit: 'Inking it in…',
+    quote: 'Pinning it to the board…',
+    crop: 'Trimming the margins…',
+    ocr: 'Squinting at the page…',
+    recommend: 'Sliding it across the table…',
+    photo: 'Developing the photo…',
+    shelfPhoto: 'Reading the spines…',
+  },
+  /** Empty shelves, lists and pages. */
+  empty: {
+    feed: 'The reading room is quiet. Too quiet.',
+    comments: 'No margin notes yet. Scribble the first one.',
+    upNext: 'Your to-be-read pile is suspiciously short. Grab a few from Picks or Lists.',
+    notificationsTitle: 'No letters in the book drop',
+    notifications: 'When a reader follows you or a friend slips you a book, you’ll find the note here.',
+    readerActivity: 'Their pages are still blank.',
+    shelf: 'Just dust and possibility.',
+    genres: 'No favourite aisles yet.',
+    book: 'This one’s gone missing from the stacks.',
+    description: 'The back cover is blank on this one.',
+    theirFollowers: 'No followers yet. A quiet corner of the library.',
+    myFollowers: 'No followers yet. Every great author started with zero.',
+    theirFollowing: 'Not following anyone yet. A lone reader.',
+    myFollowing: 'You’re not following anyone yet. Reading is better with company.',
+    sentRecs: 'No books passed along yet. Open any book and tap Recommend to slip it to a friend.',
+    fromFriends: 'No books slipped your way yet.',
+    diary: 'Your reading diary is a fresh notebook. Log a session and the first entry appears here.',
+    series: 'The volumes of this saga are still hiding from our catalogue.',
+    theirRead: 'The Read shelf is still bare.',
+    theirWant: 'Their to-be-read pile is empty, for now.',
+    importNone: 'Not a single book in there. Plot twist.',
+    notInCatalogue: 'Not on our shelves yet.',
+    socialFilter: 'No one in the reading room has linked that yet.',
+    heatmapDay: 'A blank page this day.',
+    nightstand: 'Your nightstand is empty.',
+  },
+  /** When something goes wrong: say what happened and what to do next. */
+  /** Lines from the redesign spec, used as the new components land. */
+  streak: {
+    title: (day: number) => `Day ${day}. Don’t break the spine.`,
+    helper: (next: number) => `One page today and it’s Day ${next}`,
+    sticker: (days: number) => `${days}-day streak`,
+  },
+  feed: {
+    headline: (pages: number) => `Your friends turned ${pages} pages today`,
+    sharedQuote: 'underlined something',
+    sentBook: 'slid a book your way',
+    finished: 'closed the cover',
+    cheers: 'Cheers',
+  },
+  book: {
+    tbrAdded: 'It’s on your TBR pile',
+    verdict: 'Your verdict',
+    reread: '+ Went back for more',
+    whoPeeks: 'Who gets to peek',
+    privateHelper: 'Private books stay secret, but still whisper to your For you picks.',
+    remove: 'Take it off my shelves',
+    marginNotes: 'Your margin notes',
+    dnf: 'Did not finish (no shame)',
+    match: 'Your type.',
+  },
+  log: {
+    title: 'Today’s chapter',
+    bookmark: 'Where’s the bookmark now?',
+    vibe: 'Vibe check',
+    note: 'Margin note',
+    quote: 'Caught a line worth stealing?',
+    save: 'Bookmark today',
+    finished: (title: string) => `That’s a wrap on ${title}!`,
+    brag: 'Brag a little',
+  },
+  social: {
+    tasteTwins: 'Taste twins',
+    bookClub: 'Find your book club',
+  },
+  errors: {
+    feed: 'The feed slipped behind the shelf. Pull to try again.',
+  },
+  /** Helper text and hints under headings and in fields. */
+  hints: {
+    upNext: 'Your to-be-read pile, stacked with the best fit on top.',
+    lists: 'Tell us a mood and our librarian pulls a stack, fresh off the cart.',
+    fromFriends:
+      'Books your friends slipped into your hands. They’re waiting on your Want to read shelf too.',
+    picks:
+      'Hand-picked by our librarian: books that rhyme with the ones you love, plus friends’ and video picks.',
+    log: 'Which pages did you wander through today?',
+    logNote: 'A thought from the margins (optional)',
+    finished: 'The final page! How was it?',
+    addPast: 'Snap your shelf, add a whole series, or search',
+    importVideo: 'Rescue picks from Shorts, Reels or screenshots',
+    comment: 'Leave a note in the margin',
+    bookSearch: 'A title, an author, a half-remembered name',
+    people: 'Every good book club starts with one follow. Their reading and quotes land in your feed.',
+    moveIn: 'Move your whole library in, boxes and all, in one go.',
+    importVideoPage:
+      'Spotted a reel or short raving about books? Rescue the titles and see which ones suit your shelf.',
+    addPastPage:
+      'Every book you’ve loved deserves a spot. Snap your bookshelf, pick a whole series, or search.',
+    importKeepOpen: 'Keep this page open while we unpack the boxes. Big libraries take a few minutes.',
+    importStopped: 'The move stopped partway.',
+    importDone: 'Every box unpacked.',
+    bio: 'Your reading life in a line, like a blurb',
+    socials: 'Leave a trail of breadcrumbs: readers can tap these on your profile to find you.',
+    reviewPrivate: 'A diary entry: only you can see it unless you share it.',
+    heatmap: 'Tap a day to flip back to what you read.',
+    diary: 'Your reading diary. Fix a day, the pages or the note, or add a quote from that sitting.',
+    listsPick: 'Pick a mood, an aisle, or describe it',
+    nextInSeries: 'The saga continues',
+    quoteNoBook: 'Pick a book from the Log tab first, so we know whose words these are.',
+    appearance: 'Paper & Pine by day, Night Shelf by night, or your pick.',
+  },
+} as const

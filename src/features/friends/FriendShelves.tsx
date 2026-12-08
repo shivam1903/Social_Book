@@ -4,6 +4,7 @@ import { Link } from 'react-router'
 import { BookCover } from '@/features/books/BookCover'
 import { cn } from '@/lib/utils'
 import { useFriendShelf, type FriendShelfItem } from './api'
+import { copy } from '@/copy'
 
 const TABS = [
   { status: 'read', label: 'Read' },
@@ -14,7 +15,7 @@ const TABS = [
 export function FriendShelves({ userId, name }: { userId: string; name: string }) {
   const { data = [], isPending } = useFriendShelf(userId)
   const [tab, setTab] = useState<'read' | 'want'>('read')
-  if (isPending) return <p className="text-sm text-stone-500">Peeking at their shelves…</p>
+  if (isPending) return <p className="text-sm text-stone-500">{copy.loading.friendShelves}</p>
   const reading = data.filter((b) => b.status === 'reading')
   const shelf = data.filter((b) => b.status === tab)
   const count = (s: string) => data.filter((b) => b.status === s).length
@@ -66,7 +67,7 @@ export function FriendShelves({ userId, name }: { userId: string; name: string }
           <ShelfGrid items={shelf} showRating={tab === 'read'} />
         ) : (
           <p className="text-center text-sm text-stone-500">
-            {tab === 'read' ? 'The Read shelf is still bare.' : 'Their to-be-read pile is empty, for now.'}
+            {tab === 'read' ? copy.empty.theirRead : copy.empty.theirWant}
           </p>
         )}
       </section>

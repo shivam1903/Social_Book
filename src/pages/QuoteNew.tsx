@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils'
 import { useBook } from '@/features/books/api'
 import { usePostQuote } from '@/features/quotes/api'
 import { compressForUpload, cropImage, ocrImage } from '@/features/quotes/image'
+import { copy } from '@/copy'
 
 const SHAPES = {
   photo: { label: 'Whole photo', aspect: 0 },
@@ -83,7 +84,7 @@ export function QuoteNew() {
     navigate('/')
   }
 
-  if (!bookId) return <p>Pick a book from the Log tab first, so we know whose words these are.</p>
+  if (!bookId) return <p>{copy.hints.quoteNoBook}</p>
 
   return (
     <section className="flex flex-col gap-4">
@@ -142,7 +143,7 @@ export function QuoteNew() {
             ))}
           </div>
           <Button onClick={useCrop} disabled={busy}>
-            {busy ? 'Trimming the margins…' : 'Use this crop'}
+            {busy ? copy.saving.crop : 'Use this crop'}
           </Button>
         </div>
       )}
@@ -158,7 +159,7 @@ export function QuoteNew() {
           <div className="flex gap-2">
             <Button variant="outline" size="sm" onClick={runOcr} disabled={ocrBusy}>
               {ocrBusy ? <Loader2 className="size-4 animate-spin" /> : <ScanText className="size-4" />}
-              {ocrBusy ? 'Squinting at the page…' : 'Read text from photo'}
+              {ocrBusy ? copy.saving.ocr : 'Read text from photo'}
             </Button>
             <Button
               variant="ghost"
@@ -189,7 +190,7 @@ export function QuoteNew() {
         <Input type="number" inputMode="numeric" value={page} onChange={(e) => setPage(e.target.value)} />
       </label>
       <Button size="lg" onClick={submit} disabled={post.isPending || (!image && !text.trim())}>
-        {post.isPending ? 'Pinning it to the board…' : 'Share quote'}
+        {post.isPending ? copy.saving.quote : 'Share quote'}
       </Button>
       {post.error && <p className="text-sm text-red-700">{post.error.message}</p>}
     </section>

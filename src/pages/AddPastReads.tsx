@@ -19,6 +19,7 @@ import { validateReadWhen, type ReadWhen } from '@/features/books/readWhen'
 import { StarRating } from '@/features/books/StarRating'
 import { cn } from '@/lib/utils'
 import type { Book, BookSource, ShelfStatus } from '@/types/app'
+import { copy } from '@/copy'
 
 type Tab = 'photo' | 'series' | 'search'
 type Row = { key: string; title: string; author: string | null; book: Book | null; position?: number }
@@ -67,9 +68,7 @@ export function AddPastReads() {
     <section className="flex flex-col gap-4 pb-16">
       <div>
         <h1 className="text-2xl font-bold">Add books you’ve read</h1>
-        <p className="mt-1 text-sm text-stone-600">
-          Every book you’ve loved deserves a spot. Snap your bookshelf, pick a whole series, or search.
-        </p>
+        <p className="mt-1 text-sm text-stone-600">{copy.hints.addPastPage}</p>
       </div>
       <Link
         to="/import/library"
@@ -78,7 +77,7 @@ export function AddPastReads() {
         <FileUp className="size-5 shrink-0 text-brand-700" aria-hidden />
         <span className="flex-1">
           <span className="block font-semibold">Coming from Goodreads or StoryGraph?</span>
-          <span className="text-stone-600">Move your whole library in, boxes and all, in one go.</span>
+          <span className="text-stone-600">{copy.hints.moveIn}</span>
         </span>
         <ChevronRight className="size-4 text-stone-400" aria-hidden />
       </Link>
@@ -255,7 +254,7 @@ function PhotoTab({ picked, toggle, shelved }: TabProps) {
     const list = [...files].slice(0, 5)
     setNotes([])
     for (const [i, file] of list.entries()) {
-      setProgress(list.length > 1 ? `Reading photo ${i + 1} of ${list.length}…` : 'Reading the spines…')
+      setProgress(list.length > 1 ? `Reading photo ${i + 1} of ${list.length}…` : copy.saving.shelfPhoto)
       try {
         const res = await read.mutateAsync(file)
         if (res.note) setNotes((n) => [...n, res.note!])

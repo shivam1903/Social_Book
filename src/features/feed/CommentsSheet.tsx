@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { timeAgo, useAddComment, useComments } from './api'
+import { copy } from '@/copy'
 
 export function CommentsSheet({ postId, onClose }: { postId: string; onClose: () => void }) {
   const { data = [], isPending } = useComments(postId)
@@ -31,10 +32,8 @@ export function CommentsSheet({ postId, onClose }: { postId: string; onClose: ()
           </button>
         </div>
         <ul className="my-3 flex-1 space-y-3 overflow-y-auto">
-          {isPending && <li className="text-stone-500">Gathering the margin notes…</li>}
-          {!isPending && data.length === 0 && (
-            <li className="text-stone-500">No margin notes yet. Scribble the first one.</li>
-          )}
+          {isPending && <li className="text-stone-500">{copy.loading.comments}</li>}
+          {!isPending && data.length === 0 && <li className="text-stone-500">{copy.empty.comments}</li>}
           {data.map((c) => (
             <li key={c.id} className="text-sm">
               <span className="font-semibold">{c.author?.display_name ?? c.author?.username}</span>{' '}
@@ -46,7 +45,7 @@ export function CommentsSheet({ postId, onClose }: { postId: string; onClose: ()
         <form onSubmit={submit} className="flex gap-2 pb-[env(safe-area-inset-bottom)]">
           <Input
             aria-label="Write a comment"
-            placeholder="Leave a note in the margin"
+            placeholder={copy.hints.comment}
             value={body}
             maxLength={1000}
             onChange={(e) => setBody(e.target.value)}

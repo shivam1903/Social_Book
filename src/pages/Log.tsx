@@ -10,6 +10,7 @@ import { useAuth } from '@/features/auth/AuthProvider'
 import { dayLabel, localDateString, shiftDate } from '@/features/logs/heatmapData'
 import { useFinishBook, useLogReading, useMyStreak, useRecentLogs } from '@/features/logs/api'
 import { cn } from '@/lib/utils'
+import { copy } from '@/copy'
 
 export function Log() {
   const { data: shelf = [], isPending } = useShelf()
@@ -83,7 +84,7 @@ export function Log() {
       <div className="flex items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold">Log reading</h1>
-          <p className="text-sm text-stone-600">Which pages did you wander through today?</p>
+          <p className="text-sm text-stone-600">{copy.hints.log}</p>
         </div>
         <p
           className="flex items-center gap-1 rounded-full bg-mark-100 px-3 py-1 font-semibold tabular-nums text-mark-600"
@@ -100,10 +101,10 @@ export function Log() {
       )}
 
       {isPending ? (
-        <p className="text-stone-500">Finding your bookmark…</p>
+        <p className="text-stone-500">{copy.loading.log}</p>
       ) : reading.length === 0 ? (
         <div className="rounded-2xl border border-stone-200 bg-surface p-4 text-stone-600">
-          <p className="font-medium text-stone-800">Your nightstand is empty.</p>
+          <p className="font-medium text-stone-800">{copy.empty.nightstand}</p>
           <p className="mt-1 text-sm">
             <Link to="/search" className="font-medium text-brand-600">
               Find a book
@@ -203,7 +204,7 @@ export function Log() {
             </div>
             <Input
               aria-label="Note"
-              placeholder="A thought from the margins (optional)"
+              placeholder={copy.hints.logNote}
               value={note}
               maxLength={500}
               onChange={(e) => setNote(e.target.value)}
@@ -251,7 +252,7 @@ export function Log() {
             </div>
             <Button type="submit" size="lg" disabled={!amount || logReading.isPending}>
               {logReading.isPending
-                ? 'Pressing the bookmark in…'
+                ? copy.saving.log
                 : day === today
                   ? 'Save log'
                   : `Save log for ${dayLabel(day)}`}
@@ -273,7 +274,7 @@ export function Log() {
 
           {book && finishing && (
             <div className="flex flex-col items-center gap-3 rounded-2xl border border-stone-200 bg-surface p-4">
-              <p className="font-medium">The final page! How was it?</p>
+              <p className="font-medium">{copy.hints.finished}</p>
               <StarRating value={rating} onChange={setRating} />
               <Button onClick={markFinished} disabled={finish.isPending}>
                 Mark as read
@@ -292,13 +293,13 @@ export function Log() {
             to: '/add-past',
             icon: BookPlus,
             title: 'Add books you’ve read',
-            text: 'Snap your shelf, add a whole series, or search',
+            text: copy.hints.addPast,
           },
           {
             to: '/import',
             icon: Link2,
             title: 'Import from a video or post',
-            text: 'Rescue picks from Shorts, Reels or screenshots',
+            text: copy.hints.importVideo,
           },
         ].map(({ to, icon: Icon, title, text }) => (
           <Link key={to} to={to} className="flex items-center gap-3 p-3">

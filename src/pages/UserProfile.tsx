@@ -9,6 +9,7 @@ import { FollowCounts } from '@/features/friends/FollowCounts'
 import { useFriendShelf } from '@/features/friends/api'
 import { FriendShelves } from '@/features/friends/FriendShelves'
 import { SocialLinks } from '@/features/profile/socials'
+import { copy } from '@/copy'
 
 export function UserProfile() {
   const { username } = useParams()
@@ -17,7 +18,7 @@ export function UserProfile() {
   const { data: stats } = useProfileStats(person?.id)
   const { data: follows } = useMyFollows()
 
-  if (isPending) return <p className="text-stone-500">Pulling their library card…</p>
+  if (isPending) return <p className="text-stone-500">{copy.loading.reader}</p>
   if (!person) return <p>No reader called @{username}.</p>
   if (person.id === session?.user.id) return <Navigate to="/profile" replace />
 
@@ -44,7 +45,7 @@ export function UserProfile() {
           <h2 className="-mb-2 font-semibold">Activity</h2>
           <FeedList
             authorId={person.id}
-            empty={<p className="text-center text-stone-500">Their pages are still blank.</p>}
+            empty={<p className="text-center text-stone-500">{copy.empty.readerActivity}</p>}
           />
         </>
       ) : (

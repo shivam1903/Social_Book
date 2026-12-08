@@ -6,6 +6,7 @@ import { BookCover } from '@/features/books/BookCover'
 import { SHELF_LABELS } from '@/features/books/ShelfButtons'
 import { timeAgo } from '@/features/feed/api'
 import { useMarkRecsSeen, useReceivedRecs } from './recs'
+import { copy } from '@/copy'
 
 /** Books your friends recommended to you, newest first, with their note and where the book is now. */
 export function FromFriends() {
@@ -32,7 +33,7 @@ export function FromFriends() {
     return (
       <div className="flex flex-col items-center gap-2 rounded-2xl border border-stone-200 bg-surface p-6 text-center text-stone-600">
         <Users className="size-6 text-brand-600" aria-hidden />
-        <p>No books slipped your way yet.</p>
+        <p>{copy.empty.fromFriends}</p>
         <p className="text-sm">
           When a friend passes you a book, it lands here and on your Want to read shelf.{' '}
           <Link to="/people" className="font-medium text-brand-600">

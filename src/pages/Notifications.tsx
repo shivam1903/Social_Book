@@ -6,6 +6,7 @@ import { FollowButton } from '@/features/friends/FollowButton'
 import { timeAgo } from '@/features/feed/api'
 import { useMarkRecsSeen, useNewFollowers, useReceivedRecs } from '@/features/friends/recs'
 import { cn } from '@/lib/utils'
+import { copy } from '@/copy'
 
 export function Notifications() {
   const { data = [], isPending: recsPending } = useReceivedRecs()
@@ -29,13 +30,11 @@ export function Notifications() {
   return (
     <section className="flex flex-col gap-4">
       <h1 className="text-2xl font-bold">Notifications</h1>
-      {isPending && <p className="text-stone-500">Checking the returns slot…</p>}
+      {isPending && <p className="text-stone-500">{copy.loading.notifications}</p>}
       {!isPending && items.length === 0 && (
         <div className="rounded-2xl border border-stone-200 bg-surface p-6 text-center">
-          <p className="font-book text-lg font-semibold">No letters in the book drop</p>
-          <p className="mt-1 text-sm text-stone-500">
-            When a reader follows you or a friend slips you a book, you’ll find the note here.
-          </p>
+          <p className="font-book text-lg font-semibold">{copy.empty.notificationsTitle}</p>
+          <p className="mt-1 text-sm text-stone-500">{copy.empty.notifications}</p>
           <Link to="/people" className="mt-3 inline-block text-sm font-medium text-brand-600">
             Find friends
           </Link>

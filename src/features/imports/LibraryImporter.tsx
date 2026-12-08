@@ -6,6 +6,7 @@ import { SHELF_LABELS } from '@/features/books/ShelfButtons'
 import { countLibrary, parseLibrary, type LibraryRow, type LibrarySource } from '@/features/imports/library'
 import { useLibraryImport } from '@/features/imports/libraryImport'
 import type { ShelfStatus } from '@/types/app'
+import { copy } from '@/copy'
 
 const NAME: Record<LibrarySource, string> = { goodreads: 'Goodreads', storygraph: 'StoryGraph' }
 const ORDER: ShelfStatus[] = ['read', 'reading', 'want', 'paused', 'dnf']
@@ -127,12 +128,10 @@ export function LibraryImporter({ inOnboarding = false }: { inOnboarding?: boole
                   style={{ width: `${(progress.done / progress.total) * 100}%` }}
                 />
               </div>
-              <p className="text-xs text-stone-500">
-                Keep this page open while we unpack the boxes. Big libraries take a few minutes.
-              </p>
+              <p className="text-xs text-stone-500">{copy.hints.importKeepOpen}</p>
             </>
           ) : (
-            <p className="font-semibold">{error ? 'The move stopped partway.' : 'Every box unpacked.'}</p>
+            <p className="font-semibold">{error ? copy.hints.importStopped : copy.hints.importDone}</p>
           )}
           <p className="text-sm text-stone-700" data-testid="library-result">
             Added {progress.added} to your shelves

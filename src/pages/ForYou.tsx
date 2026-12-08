@@ -9,6 +9,7 @@ import { NextInSeries } from '@/features/recs/NextInSeries'
 import { FromFriends } from '@/features/friends/FromFriends'
 import { useReceivedRecs } from '@/features/friends/recs'
 import { cn } from '@/lib/utils'
+import { copy } from '@/copy'
 
 const SOURCE_LABEL: Record<Rec['source'], string> = {
   friend: 'From a friend',
@@ -165,12 +166,12 @@ export function ForYou() {
       </div>
       <p className="-mt-1 text-sm text-stone-500">
         {tab === 'up_next'
-          ? 'Your to-be-read pile, stacked with the best fit on top.'
+          ? copy.hints.upNext
           : tab === 'lists'
-            ? 'Tell us a mood and our librarian pulls a stack, fresh off the cart.'
+            ? copy.hints.lists
             : tab === 'friends'
-              ? 'Books your friends slipped into your hands. They’re waiting on your Want to read shelf too.'
-              : 'Hand-picked by our librarian: books that rhyme with the ones you love, plus friends’ and video picks.'}
+              ? copy.hints.fromFriends
+              : copy.hints.picks}
       </p>
       {tab === 'discover' && <NextInSeries onShelf={onShelf} />}
       {tab === 'lists' ? (
@@ -186,7 +187,7 @@ export function ForYou() {
       ) : items.length === 0 ? (
         <p className="rounded-2xl border border-stone-200 bg-surface p-6 text-center text-stone-600">
           {tab === 'up_next' ? (
-            <>Your to-be-read pile is suspiciously short. Grab a few from Picks or Lists.</>
+            <>{copy.empty.upNext}</>
           ) : (
             <>
               Our librarian needs a hint. Rate a few books or{' '}

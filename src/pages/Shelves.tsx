@@ -9,6 +9,7 @@ import { StarRating } from '@/features/books/StarRating'
 import { useReceivedRecs } from '@/features/friends/recs'
 import { cn } from '@/lib/utils'
 import type { ShelfItem, ShelfStatus } from '@/types/app'
+import { copy } from '@/copy'
 
 export function Shelves() {
   const [params] = useSearchParams()
@@ -73,10 +74,10 @@ export function Shelves() {
         </div>
       )}
       {isPending ? (
-        <p className="text-stone-500">Dusting the shelves…</p>
+        <p className="text-stone-500">{copy.loading.shelves}</p>
       ) : items.length === 0 ? (
         <p className="py-8 text-center text-stone-500">
-          Just dust and possibility.{' '}
+          {copy.empty.shelf}{' '}
           {tab === 'read' ? (
             <Link to="/add-past" className="text-brand-600">
               Add books you’ve read

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useFeed } from './api'
 import { CommentsSheet } from './CommentsSheet'
 import { PostCard } from './PostCard'
+import { copy } from '@/copy'
 
 export function FeedList({
   authorId,
@@ -37,7 +38,7 @@ export function FeedList({
         ))}
       </div>
     )
-  if (feed.error) return <p className="text-red-700">The feed slipped behind the shelf. Pull to try again.</p>
+  if (feed.error) return <p className="text-red-700">{copy.errors.feed}</p>
 
   const posts = feed.data.pages.flat()
   if (posts.length === 0) return <>{empty}</>
@@ -51,7 +52,7 @@ export function FeedList({
         ))}
       </div>
       <div ref={sentinel} className="h-8" />
-      {isFetchingNextPage && <p className="text-center text-sm text-stone-500">Fetching the next chapter…</p>}
+      {isFetchingNextPage && <p className="text-center text-sm text-stone-500">{copy.loading.feedMore}</p>}
       {commentsFor && <CommentsSheet postId={commentsFor} onClose={() => setCommentsFor(null)} />}
     </>
   )
