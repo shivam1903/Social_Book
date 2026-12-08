@@ -70,9 +70,12 @@ export const copy = {
   },
   feed: {
     headline: (pages: number) => `Your friends turned ${pages} pages today`,
-    sharedQuote: 'underlined something',
-    sentBook: 'slid a book your way',
-    finished: 'closed the cover',
+    turnedPages: (pages: number) => `turned ${pages} ${pages === 1 ? 'page' : 'pages'} of`,
+    lostMinutes: (minutes: number) => `lost ${minutes} minutes inside`,
+    readSession: 'slipped between the covers of',
+    sharedQuote: 'underlined a line in',
+    finished: 'closed the cover on',
+    recommended: 'is passing around',
     cheers: 'Cheers',
   },
   book: {

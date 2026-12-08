@@ -18,13 +18,17 @@ function backdated(logDate: string, createdAt: string): boolean {
 function headline(p: FeedPost): string {
   switch (p.kind) {
     case 'log':
-      return 'had a reading session'
+      return p.log?.pages
+        ? copy.feed.turnedPages(p.log.pages)
+        : p.log?.minutes
+          ? copy.feed.lostMinutes(p.log.minutes)
+          : copy.feed.readSession
     case 'finished':
-      return 'finished'
+      return copy.feed.finished
     case 'quote':
-      return 'shared a quote from'
+      return copy.feed.sharedQuote
     case 'recommended':
-      return 'recommended'
+      return copy.feed.recommended
   }
 }
 
@@ -68,7 +72,10 @@ export function PostCard({ post, onComments }: { post: FeedPost; onComments: (id
             <Link to={`/u/${post.author.username}`} className="font-semibold">
               {name}
             </Link>{' '}
-            <span className="text-stone-600">{headline(post)}</span>
+            <span className="text-stone-600">
+              {post.book ? headline(post) : headline(post).replace(/ (of|inside|in|on|around:)$/, '')}
+            </span>
+            {post.book && <span className="font-book font-semibold"> {post.book.title}</span>}
           </p>
           <p className="text-xs text-stone-500">
             {timeAgo(post.created_at)}
