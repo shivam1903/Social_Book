@@ -66,6 +66,8 @@ export type UserBook = {
   finished_at: string | null
   read_precision: ReadPrecision | null
   review: string | null
+  /** The review shows on the book's page (to whoever can see this shelf entry). */
+  review_shared?: boolean
   updated_at: string
   /** Who can see it on your shelves. */
   visibility: Visibility
@@ -128,6 +130,8 @@ export type FeedPost = {
   kudos_count: number
   comment_count: number
   i_kudoed: boolean
+  /** The author's stars, on finished and review posts. */
+  rating?: number | null
 }
 
 export type Comment = {

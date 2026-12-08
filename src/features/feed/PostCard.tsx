@@ -1,3 +1,4 @@
+import { StarRating } from '@/features/books/StarRating'
 import { Heart, MessageCircle, Pencil } from 'lucide-react'
 import { Link } from 'react-router'
 import { Avatar } from '@/components/ui/avatar'
@@ -117,6 +118,11 @@ export function PostCard({ post, onComments }: { post: FeedPost; onComments: (id
           {post.quote.page && <p className="mt-1.5 text-right text-xs text-ink/60">p. {post.quote.page}</p>}
         </blockquote>
       )}
+      {post.kind === 'finished' && post.rating ? (
+        <div className="mt-2">
+          <StarRating size="sm" value={post.rating} />
+        </div>
+      ) : null}
       {note && <p className="mt-3 leading-relaxed text-stone-700">{note}</p>}
 
       {post.book && (

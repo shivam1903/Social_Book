@@ -17,6 +17,7 @@ import { cleanDescription } from '@/features/books/description'
 import { useRecs } from '@/features/recs/api'
 import { ListPicker } from '@/features/lists/ListPicker'
 import { BookTags } from '@/features/books/BookTags'
+import { BookReviews } from '@/features/books/BookReviews'
 
 export function BookPage() {
   const { id } = useParams()
@@ -182,6 +183,7 @@ export function BookPage() {
           ))}
         </ul>
       )}
+      <BookReviews bookId={book.id} />
     </article>
   )
 }

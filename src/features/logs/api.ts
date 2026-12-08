@@ -88,7 +88,9 @@ export function useFinishBook() {
         .eq('user_id', uid)
         .eq('book_id', bookId)
       if (error) throw error
-      const post = await supabase!.from('posts').insert({ user_id: uid, kind: 'finished', book_id: bookId })
+      const post = await supabase!
+        .from('posts')
+        .insert({ user_id: uid, kind: 'finished', book_id: bookId, rating })
       if (post.error) throw post.error
     },
     onSuccess: () => {

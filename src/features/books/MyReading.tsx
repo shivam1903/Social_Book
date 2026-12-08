@@ -86,14 +86,22 @@ export function ReviewBox({ entry }: { entry: ShelfItem }) {
         kind: 'finished',
         book_id: entry.book_id,
         caption: (entry.review ?? text).trim().slice(0, 500),
+        rating: entry.rating,
       })
       if (error) throw error
+      await setShelf.mutateAsync({ bookId: entry.book_id, review_shared: true })
     },
     onSuccess: () => {
       setShared(true)
       qc.invalidateQueries({ queryKey: ['feed'] })
+      qc.invalidateQueries({ queryKey: ['book-reviews', entry.book_id] })
     },
   })
+  const unshare = () =>
+    setShelf.mutate(
+      { bookId: entry.book_id, review_shared: false },
+      { onSuccess: () => qc.invalidateQueries({ queryKey: ['book-reviews', entry.book_id] }) },
+    )
 
   const dirty = text.trim() !== (entry.review ?? '').trim()
   return (
@@ -114,9 +122,20 @@ export function ReviewBox({ entry }: { entry: ShelfItem }) {
         className="w-full rounded-xl border border-stone-300 bg-surface p-3 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
       />
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs text-stone-500">{copy.hints.reviewPrivate}</span>
+        <span className="text-xs text-stone-500">
+          {entry.review_shared ? (
+            <>
+              {copy.hints.reviewShared}{' '}
+              <button type="button" onClick={unshare} className="font-semibold text-brand-700">
+                Make private
+              </button>
+            </>
+          ) : (
+            copy.hints.reviewPrivate
+          )}
+        </span>
         <div className="flex gap-2">
-          {entry.review && !dirty && entry.status === 'read' && (
+          {entry.review && !dirty && entry.status === 'read' && (!entry.review_shared || shared) && (
             <Button
               size="sm"
               variant="outline"

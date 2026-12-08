@@ -150,6 +150,7 @@ export const copy = {
     moodsTitle: 'How it felt',
     moodsHint: (n: number) => `Pick up to ${n}. The numbers are other readers.`,
     tagsTitle: 'Filed under',
+    reviewsTitle: (n: number) => (n === 1 ? 'One reader’s verdict' : `${n} readers’ verdicts`),
     rereadHelper: 'Your first read stays in your history.',
     whoPeeks: 'Who gets to peek',
     privateHelper: 'Private books stay secret, but still whisper to your For you picks.',
@@ -216,6 +217,7 @@ export const copy = {
   },
   /** Helper text and hints under headings and in fields. */
   hints: {
+    reviewShared: 'Shared on the book page and in the feed.',
     upNext: 'Your to-be-read pile, stacked with the best fit on top.',
     lists: 'Tell us a mood and our librarian pulls a stack, fresh off the cart.',
     fromFriends:

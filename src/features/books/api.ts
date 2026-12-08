@@ -153,6 +153,7 @@ export type ShelfPatch = {
   started_at?: string | null
   finished_at?: string | null
   visibility?: Visibility
+  review_shared?: boolean
 }
 
 export function useSetShelf() {

@@ -41,6 +41,8 @@ test('add a whole series as read in a year, then review one', async ({ page, bas
   await expect(page.getByText('Read in 2019')).toBeVisible()
   await page.getByRole('button', { name: 'Share to feed' }).click()
   await expect(page.getByRole('button', { name: 'Shared' })).toBeVisible()
+  // The shared review shows on the book page too.
+  await expect(page.getByTestId('book-reviews')).toContainText('Loved the train to Hogwarts.')
   await page.goto('/')
   await expect(page.getByTestId('post').first()).toContainText('Loved the train to Hogwarts.')
 
