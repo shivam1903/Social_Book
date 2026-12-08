@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { useUpdateProfile } from '@/features/profile/api'
+import { Appearance } from '@/features/profile/Appearance'
 import { SocialRow } from '@/features/profile/SocialRow'
 import { NETWORKS, parseHandle, type SocialKey } from '@/features/profile/socials'
 import { supabase } from '@/lib/supabase'
@@ -191,6 +192,8 @@ export function EditProfile() {
           <ChevronRight className="size-5 text-stone-400" aria-hidden />
         </Link>
       </div>
+
+      <Appearance />
 
       {(error || update.error) && <p className="text-sm text-red-700">{error ?? update.error?.message}</p>}
       <div className="flex gap-2">

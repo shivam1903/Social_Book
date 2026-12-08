@@ -21,6 +21,7 @@ export type ProfilePatch = Partial<
     | 'reading_frequency'
     | 'yearly_goal'
     | 'goal_year'
+    | 'theme'
   >
 >
 

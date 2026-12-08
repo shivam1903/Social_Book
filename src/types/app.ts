@@ -19,6 +19,8 @@ export type Profile = {
   /** Books the reader wants to finish in goal_year. */
   yearly_goal: number | null
   goal_year: number | null
+  /** 'light' or 'dark'; null follows the device. */
+  theme: 'light' | 'dark' | null
 } & SocialFields
 
 /** Bio and social accounts, shown on a reader's profile. Handles are stored without the @. */

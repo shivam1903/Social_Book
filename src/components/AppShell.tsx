@@ -6,6 +6,7 @@ import { useUnreadRecCount } from '@/features/friends/recs'
 import { useMyStreak } from '@/features/logs/api'
 import { isSupabaseConfigured } from '@/lib/supabase'
 import { cn } from '@/lib/utils'
+import { useSyncTheme } from '@/features/profile/Appearance'
 
 const tabs = [
   { to: '/', label: 'Feed', icon: Home },
@@ -16,6 +17,7 @@ const tabs = [
 ]
 
 export function AppShell() {
+  useSyncTheme()
   const unread = useUnreadRecCount()
   const { data: streak } = useMyStreak()
   const days = streak?.current_streak ?? 0

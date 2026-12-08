@@ -92,3 +92,23 @@ test('edit profile (photo, bio, socials) and open followers and following lists'
   await expect(page.getByTestId('follow-list')).toContainText('@arjun_pages')
   if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/follows.png` })
 })
+
+test('appearance: pick dark, it sticks to the profile, then back to the device', async ({
+  page,
+  baseURL,
+}) => {
+  const userId = await signInNewUser(page, baseURL!)
+  await markOnboarded(userId)
+  await page.emulateMedia({ colorScheme: 'light' })
+  await page.goto('/profile/edit')
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+  await page.getByRole('radio', { name: 'Dark' }).click()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  await expect
+    .poll(async () => (await admin!.from('profiles').select('theme').eq('id', userId).single()).data?.theme)
+    .toBe('dark')
+  await page.reload()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  await page.getByRole('radio', { name: 'Match device' }).click()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+})
