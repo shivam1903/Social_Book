@@ -153,6 +153,17 @@ export const copy = {
     finished: (title: string) => `That’s a wrap on ${title}!`,
     brag: 'Brag a little',
   },
+  finished: {
+    titlePre: 'That’s a wrap on',
+    sticker: (n: number, goal: number) => `Book ${n} of ${goal}`,
+    goalLeft: (n: number, goal: number) =>
+      `Book ${n} of your ${goal}-book dare. ${goal - n} more and you get bragging rights.`,
+    goalReached: (goal: number) =>
+      `That’s your ${goal}-book dare done. Every book from here is a bonus round.`,
+    noGoal: 'Another spine on the shelf. Your For you picks just got smarter.',
+    review: 'Leave your verdict',
+    close: 'Back to the bookmark',
+  },
   social: {
     tasteTwins: 'Taste twins',
     bookClub: 'Find your book club',

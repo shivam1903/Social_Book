@@ -12,6 +12,8 @@ import { useFinishBook, useLogReading, useMyStreak, useRecentLogs } from '@/feat
 import { cn } from '@/lib/utils'
 import { copy } from '@/copy'
 import { StreakSticker } from '@/components/ui/stickers'
+import { FinishedCelebration } from '@/features/logs/FinishedCelebration'
+import type { Book } from '@/types/app'
 
 export function Log() {
   const { data: shelf = [], isPending } = useShelf()
@@ -41,6 +43,7 @@ export function Log() {
 
   const selected = bookId ?? lastLogged ?? reading[0]?.book_id ?? null
   const book = reading.find((r) => r.book_id === selected)
+  const [wrapped, setWrapped] = useState<Pick<Book, 'id' | 'title' | 'cover_url'> | null>(null)
 
   useEffect(() => {
     if (!saved) return
@@ -74,6 +77,7 @@ export function Log() {
   async function markFinished() {
     if (!selected) return
     await finish.mutateAsync({ bookId: selected, rating })
+    if (book?.book) setWrapped(book.book)
     setFinishing(false)
     setRating(null)
     setBookId(null)
@@ -82,6 +86,7 @@ export function Log() {
 
   return (
     <section className="flex flex-col gap-5">
+      {wrapped && <FinishedCelebration book={wrapped} onClose={() => setWrapped(null)} />}
       <div className="flex items-start justify-between gap-3">
         <div>
           <h1 className="text-[1.9rem] leading-tight font-extrabold">Log reading</h1>

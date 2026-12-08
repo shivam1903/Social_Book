@@ -85,3 +85,23 @@ test('log reading in 3 taps, streak shows, quote photo posts', async ({ page, ba
     await admin!.auth.admin.deleteUser(userId)
   }
 })
+
+test('finishing a book shows the wrap screen with confetti', async ({ page, baseURL }) => {
+  const userId = await signInNewUser(page, baseURL!)
+  await markOnboarded(userId)
+  await admin!
+    .from('profiles')
+    .update({ yearly_goal: 12, goal_year: new Date().getFullYear() })
+    .eq('id', userId)
+  const { data: b } = await admin!.from('books').select('id,title').eq('title', 'Piranesi').limit(1).single()
+  await admin!.from('user_books').insert({ user_id: userId, book_id: b!.id, status: 'reading' })
+  await page.goto('/log')
+  await page.getByRole('button', { name: 'Finished it' }).click()
+  await page.getByRole('button', { name: 'Mark as read' }).click()
+  const wrap = page.getByRole('dialog', { name: /That’s a wrap on Piranesi/ })
+  await expect(wrap).toBeVisible()
+  await expect(wrap).toContainText('Book 1 of 12')
+  if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/wrap.png` })
+  await wrap.getByRole('button', { name: 'Back to the bookmark' }).click()
+  await expect(wrap).toBeHidden()
+})
