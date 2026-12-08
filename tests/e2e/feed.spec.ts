@@ -37,11 +37,11 @@ test('follow a reader, see their new log on top, kudos persists, profile page', 
     await expect(first).toContainText('had a reading session')
     await expect(first.getByText('Pages').locator('..')).toContainText('33')
 
-    await first.getByRole('button', { name: 'Kudos (0)' }).click()
-    await expect(first.getByRole('button', { name: 'Kudos (1)' })).toHaveAttribute('aria-pressed', 'true')
+    await first.getByRole('button', { name: 'Cheers (0)' }).click()
+    await expect(first.getByRole('button', { name: 'Cheers (1)' })).toHaveAttribute('aria-pressed', 'true')
     await page.waitForTimeout(800)
     await page.reload()
-    await expect(page.getByTestId('post').first().getByRole('button', { name: 'Kudos (1)' })).toBeVisible()
+    await expect(page.getByTestId('post').first().getByRole('button', { name: 'Cheers (1)' })).toBeVisible()
 
     await page
       .getByTestId('post')

@@ -92,7 +92,7 @@ export function SeriesBadge({ bookId, className }: { bookId: string; className?:
       data-testid="series-badge"
       className={
         className ??
-        'mb-1.5 inline-flex max-w-full items-center gap-1 rounded-full bg-white/15 px-2.5 py-0.5 text-xs font-medium text-white ring-1 ring-white/30'
+        'mb-1.5 inline-flex max-w-full items-center gap-1 rounded-full bg-brand-50 px-2.5 py-0.5 text-xs font-bold text-brand-700'
       }
     >
       <Library className="size-3.5 shrink-0" aria-hidden />
