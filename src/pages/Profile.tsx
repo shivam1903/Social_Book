@@ -13,6 +13,7 @@ import { Heatmap } from '@/features/logs/Heatmap'
 import { FollowCounts } from '@/features/friends/FollowCounts'
 import { SocialLinks } from '@/features/profile/socials'
 import { copy } from '@/copy'
+import { ThemeToggle } from '@/features/profile/Appearance'
 
 export function Profile() {
   const { profile, session, signOut } = useAuth()
@@ -28,11 +29,12 @@ export function Profile() {
     <section className="flex flex-col gap-5">
       <div className="flex items-center gap-4">
         <Avatar name={name} url={profile?.avatar_url} className="size-16 text-2xl" />
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <h1 className="truncate text-2xl font-semibold">{name}</h1>
           <p className="truncate text-sm text-stone-500">@{profile?.username}</p>
           <FollowCounts base="/profile" stats={stats} />
         </div>
+        <ThemeToggle />
       </div>
       {(profile?.bio || profile?.x_handle || profile?.instagram_handle || profile?.linkedin_handle) && (
         <div className="-mt-2 flex flex-col gap-1">

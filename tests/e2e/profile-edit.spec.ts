@@ -112,3 +112,17 @@ test('appearance: pick dark, it sticks to the profile, then back to the device',
   await page.getByRole('radio', { name: 'Match device' }).click()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
 })
+
+test('dark mode switch on the profile', async ({ page, baseURL }) => {
+  const userId = await signInNewUser(page, baseURL!)
+  await markOnboarded(userId)
+  await page.emulateMedia({ colorScheme: 'light' })
+  await page.goto('/profile')
+  const sw = page.getByRole('switch', { name: 'Dark mode' })
+  await expect(sw).toHaveAttribute('aria-checked', 'false')
+  await sw.click()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  await expect(sw).toHaveAttribute('aria-checked', 'true')
+  await sw.click()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+})

@@ -60,3 +60,35 @@ export function Appearance() {
     </section>
   )
 }
+
+/** One tap between Paper & Pine and Night Shelf, at the top of your profile. */
+export function ThemeToggle() {
+  const { session } = useAuth()
+  const update = useUpdateProfile(session?.user.id)
+  const [dark, setDark] = useState(() => document.documentElement.dataset.theme === 'dark')
+  const flip = () => {
+    const next = dark ? 'light' : 'dark'
+    setDark(!dark)
+    setThemeChoice(next)
+    update.mutate({ theme: next })
+  }
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={dark}
+      aria-label="Dark mode"
+      onClick={flip}
+      className="relative flex h-9 w-16 shrink-0 items-center rounded-full bg-stone-100 p-1 ring-1 ring-stone-200"
+    >
+      <span
+        className={cn(
+          'flex size-7 items-center justify-center rounded-full bg-surface text-brand-700 shadow-sm transition-transform',
+          dark && 'translate-x-7',
+        )}
+      >
+        {dark ? <Moon className="size-4" aria-hidden /> : <Sun className="size-4" aria-hidden />}
+      </span>
+    </button>
+  )
+}
