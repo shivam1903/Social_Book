@@ -7,6 +7,7 @@ import { timeAgo } from '@/features/feed/api'
 import { useMarkRecsSeen, useNewFollowers, useReceivedRecs } from '@/features/friends/recs'
 import { cn } from '@/lib/utils'
 import { copy } from '@/copy'
+import { EmptyState } from '@/components/EmptyState'
 
 export function Notifications() {
   const { data = [], isPending: recsPending } = useReceivedRecs()
@@ -32,13 +33,20 @@ export function Notifications() {
       <h1 className="text-[1.9rem] leading-tight font-extrabold">Notifications</h1>
       {isPending && <p className="text-stone-500">{copy.loading.notifications}</p>}
       {!isPending && items.length === 0 && (
-        <div className="rounded-2xl border border-stone-200 bg-surface p-6 text-center">
-          <p className="font-book text-lg font-semibold">{copy.empty.notificationsTitle}</p>
-          <p className="mt-1 text-sm text-stone-500">{copy.empty.notifications}</p>
-          <Link to="/people" className="mt-3 inline-block text-sm font-medium text-brand-600">
-            Find friends
-          </Link>
-        </div>
+        <EmptyState
+          title={copy.empty.notificationsTitle}
+          sticker="no post"
+          actions={
+            <Link
+              to="/people"
+              className="rounded-full bg-brand-600 py-3 text-center font-bold text-on-primary"
+            >
+              Find friends
+            </Link>
+          }
+        >
+          {copy.empty.notifications}
+        </EmptyState>
       )}
       <ul className="flex flex-col gap-3">
         {items.map((item) => {

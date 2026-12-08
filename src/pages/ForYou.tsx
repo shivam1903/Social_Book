@@ -11,6 +11,7 @@ import { useReceivedRecs } from '@/features/friends/recs'
 import { cn } from '@/lib/utils'
 import { copy } from '@/copy'
 import { MatchChip } from '@/components/ui/stickers'
+import { EmptyState } from '@/components/EmptyState'
 
 const SOURCE_LABEL: Record<Rec['source'], string> = {
   friend: 'From a friend',
@@ -181,19 +182,24 @@ export function ForYou() {
           ))}
         </div>
       ) : items.length === 0 ? (
-        <p className="rounded-2xl border border-stone-200 bg-surface p-6 text-center text-stone-600">
-          {tab === 'up_next' ? (
-            <>{copy.empty.upNext}</>
-          ) : (
-            <>
-              Our librarian needs a hint. Rate a few books or{' '}
-              <Link to="/profile/taste" className="font-medium text-brand-600">
-                set your taste
-              </Link>{' '}
-              and the shelves will start whispering.
-            </>
-          )}
-        </p>
+        tab === 'up_next' ? (
+          <EmptyState title={copy.empty.tbrTitle}>{copy.empty.upNext}</EmptyState>
+        ) : (
+          <EmptyState
+            title="Our librarian needs a hint"
+            sticker="hmm"
+            actions={
+              <Link
+                to="/profile/taste"
+                className="rounded-full bg-brand-600 py-3 text-center font-bold text-on-primary"
+              >
+                Set your taste
+              </Link>
+            }
+          >
+            Rate a few books or set your taste, and the shelves will start whispering.
+          </EmptyState>
+        )
       ) : (
         <ul className="flex flex-col gap-3">
           {items.map((r, i) => (
