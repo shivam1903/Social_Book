@@ -10,6 +10,8 @@ export const RANKING = {
     threeStar: 0.5,
     want: 0.5,
     lowRating: -1, // 1 or 2 stars push away
+    dnf: -1, // did not finish pushes away too
+    paused: 0.5,
   },
   /** Weight of the embedded "I enjoy <genres>, <moods>" sentence. */
   tasteSentenceWeight: 1.5,

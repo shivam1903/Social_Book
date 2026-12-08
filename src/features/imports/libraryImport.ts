@@ -131,16 +131,14 @@ async function writeShelf(uid: string, byBook: Map<string, LibraryRow>, p: Impor
   const have = new Map((existing ?? []).map((e) => [e.book_id as string, e]))
   const fresh = ids.filter((id) => !have.has(id))
   if (fresh.length) {
-    const { error } = await supabase!
-      .from('user_books')
-      .insert(
-        fresh.map((book_id) => ({
-          user_id: uid,
-          book_id,
-          source: 'import',
-          ...shelfColumns(byBook.get(book_id)!),
-        })),
-      )
+    const { error } = await supabase!.from('user_books').insert(
+      fresh.map((book_id) => ({
+        user_id: uid,
+        book_id,
+        source: 'import',
+        ...shelfColumns(byBook.get(book_id)!),
+      })),
+    )
     if (error) throw error
     p.added += fresh.length
   }
