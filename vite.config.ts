@@ -17,8 +17,8 @@ export default defineConfig({
         name: 'Social Book',
         short_name: 'SocialBook',
         description: 'Track your reading with friends and get book picks made for you.',
-        theme_color: '#1e5a43',
-        background_color: '#f5f6f2',
+        theme_color: '#1e5c45',
+        background_color: '#f3f5ec',
         display: 'standalone',
         start_url: '/',
         icons: [

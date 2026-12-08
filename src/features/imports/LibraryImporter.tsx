@@ -37,7 +37,10 @@ export function LibraryImporter({ inOnboarding = false }: { inOnboarding?: boole
     <div className="flex flex-col gap-4">
       {!progress && (
         <>
-          <details className="rounded-2xl border border-stone-200 bg-white p-4 text-sm" open={!inOnboarding}>
+          <details
+            className="rounded-2xl border border-stone-200 bg-surface p-4 text-sm"
+            open={!inOnboarding}
+          >
             <summary className="cursor-pointer font-semibold">Get your Goodreads file</summary>
             <ol className="mt-2 list-decimal space-y-1 pl-5 text-stone-700">
               <li>
@@ -55,7 +58,7 @@ export function LibraryImporter({ inOnboarding = false }: { inOnboarding?: boole
               <li>Tap “Export Library”, wait a minute, then download the .csv file.</li>
             </ol>
           </details>
-          <details className="rounded-2xl border border-stone-200 bg-white p-4 text-sm">
+          <details className="rounded-2xl border border-stone-200 bg-surface p-4 text-sm">
             <summary className="cursor-pointer font-semibold">Get your StoryGraph file</summary>
             <ol className="mt-2 list-decimal space-y-1 pl-5 text-stone-700">
               <li>In StoryGraph, open your profile picture, then Manage Account.</li>
@@ -63,7 +66,7 @@ export function LibraryImporter({ inOnboarding = false }: { inOnboarding?: boole
             </ol>
           </details>
 
-          <label className="flex cursor-pointer flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-stone-300 bg-white p-6 text-center text-stone-600">
+          <label className="flex cursor-pointer flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-stone-300 bg-surface p-6 text-center text-stone-600">
             <FileUp className="size-8" aria-hidden />
             {file ? file.name : 'Choose your export (.csv)'}
             <input
@@ -86,7 +89,7 @@ export function LibraryImporter({ inOnboarding = false }: { inOnboarding?: boole
               </p>
               <ul className="flex flex-wrap gap-1.5 text-sm">
                 {ORDER.filter((s) => counts[s]).map((s) => (
-                  <li key={s} className="rounded-full bg-white px-3 py-1">
+                  <li key={s} className="rounded-full bg-surface px-3 py-1">
                     {SHELF_LABELS[s]} <span className="font-semibold">{counts[s]}</span>
                   </li>
                 ))}
@@ -103,7 +106,7 @@ export function LibraryImporter({ inOnboarding = false }: { inOnboarding?: boole
 
       {progress && (
         <div
-          className="flex flex-col gap-3 rounded-2xl border border-stone-200 bg-white p-4"
+          className="flex flex-col gap-3 rounded-2xl border border-stone-200 bg-surface p-4"
           data-testid="library-progress"
         >
           {running ? (

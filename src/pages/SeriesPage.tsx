@@ -39,7 +39,7 @@ export function SeriesPage() {
             {data.length} {data.length === 1 ? 'book' : 'books'}
             {read > 0 && ` · you’ve read ${read}`}
           </p>
-          <ol className="flex flex-col divide-y divide-stone-200 rounded-2xl border border-stone-200 bg-white">
+          <ol className="flex flex-col divide-y divide-stone-200 rounded-2xl border border-stone-200 bg-surface">
             {data.map((e, i) => {
               const s = status.get(e.book.id)
               return (
@@ -61,7 +61,7 @@ export function SeriesPage() {
                       <span
                         className={cn(
                           'flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium',
-                          s === 'read' ? 'bg-brand-600 text-white' : 'bg-brand-50 text-brand-800',
+                          s === 'read' ? 'bg-brand-600 text-on-primary' : 'bg-brand-50 text-brand-800',
                         )}
                       >
                         {s === 'read' && <Check className="size-3" aria-hidden />}

@@ -128,7 +128,7 @@ export function PullToRefresh({
         style={{ height: pull }}
       >
         {pull > 8 && (
-          <span className="mb-2 flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 shadow-sm ring-1 ring-stone-200">
+          <span className="mb-2 flex items-center gap-1.5 rounded-full bg-surface px-3 py-1.5 shadow-sm ring-1 ring-stone-200">
             {phase === 'refreshing' ? (
               <RefreshCw className="size-4 animate-spin text-brand-600" aria-hidden />
             ) : phase === 'done' ? (

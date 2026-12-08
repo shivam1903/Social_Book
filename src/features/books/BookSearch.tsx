@@ -67,7 +67,7 @@ export function BookSearch({
                 <button
                   type="button"
                   onClick={() => setText(s)}
-                  className="rounded-full border border-stone-300 bg-white px-3 py-1 text-sm text-stone-700 hover:border-brand-500"
+                  className="rounded-full border border-stone-300 bg-surface px-3 py-1 text-sm text-stone-700 hover:border-brand-500"
                 >
                   {s}
                 </button>

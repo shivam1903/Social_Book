@@ -146,7 +146,7 @@ export function EditProfile() {
           rows={2}
           placeholder="Your reading life in a line, like a blurb"
           onChange={(e) => setBio(e.target.value)}
-          className="rounded-xl border border-stone-300 bg-white p-3 font-normal outline-none focus:border-brand-500"
+          className="rounded-xl border border-stone-300 bg-surface p-3 font-normal outline-none focus:border-brand-500"
         />
         <span className="self-end text-xs font-normal text-stone-400">{bio.length}/160</span>
       </label>
@@ -158,7 +158,7 @@ export function EditProfile() {
         <p className="-mt-1 text-sm text-stone-500">
           Leave a trail of breadcrumbs: readers can tap these on your profile to find you.
         </p>
-        <ul className="flex flex-col divide-y divide-stone-200 rounded-2xl border border-stone-200 bg-white">
+        <ul className="flex flex-col divide-y divide-stone-200 rounded-2xl border border-stone-200 bg-surface">
           {NETWORKS.map((n) => (
             <SocialRow
               key={n.key}
@@ -184,7 +184,7 @@ export function EditProfile() {
         )}
         <Link
           to="/profile/taste"
-          className="flex items-center gap-3 rounded-2xl border border-stone-200 bg-white px-4 py-3"
+          className="flex items-center gap-3 rounded-2xl border border-stone-200 bg-surface px-4 py-3"
         >
           <SlidersHorizontal className="size-5 text-brand-600" aria-hidden />
           <span className="flex-1 font-medium">Edit taste</span>

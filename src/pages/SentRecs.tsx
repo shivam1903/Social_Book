@@ -18,7 +18,7 @@ export function SentRecs() {
         {data.map((r) => (
           <li
             key={r.id}
-            className="flex gap-3 rounded-2xl border border-stone-200 bg-white p-3"
+            className="flex gap-3 rounded-2xl border border-stone-200 bg-surface p-3"
             data-testid="sent-rec"
           >
             {r.book && (

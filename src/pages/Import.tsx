@@ -98,7 +98,7 @@ export function Import() {
             onClick={() => setTab(t)}
             className={cn(
               'flex items-center justify-center gap-1 rounded-full py-1.5',
-              tab === t && 'bg-white font-semibold shadow-sm',
+              tab === t && 'bg-surface font-semibold shadow-sm',
             )}
           >
             <Icon className="size-4" aria-hidden /> {label}
@@ -135,7 +135,7 @@ export function Import() {
         </div>
       )}
       {tab === 'screenshot' && (
-        <label className="flex cursor-pointer flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-stone-300 bg-white p-6 text-center text-stone-600">
+        <label className="flex cursor-pointer flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-stone-300 bg-surface p-6 text-center text-stone-600">
           <ImageUp className="size-8" aria-hidden />
           {file ? file.name : 'Choose a screenshot of the reel or post'}
           <input
@@ -154,7 +154,7 @@ export function Import() {
           value={text}
           onChange={(e) => setText(e.target.value)}
           rows={5}
-          className="rounded-xl border border-stone-300 bg-white p-3 outline-none focus:border-brand-500"
+          className="rounded-xl border border-stone-300 bg-surface p-3 outline-none focus:border-brand-500"
         />
       )}
 
@@ -234,7 +234,7 @@ function ImportRow({
 }) {
   if (!item.book) {
     return (
-      <li className="flex items-center gap-3 rounded-2xl border border-stone-200 bg-white p-3 text-sm">
+      <li className="flex items-center gap-3 rounded-2xl border border-stone-200 bg-surface p-3 text-sm">
         <div className="flex-1">
           <p className="font-medium">{item.title_guess}</p>
           {item.author_guess && <p className="text-stone-500">{item.author_guess}</p>}
@@ -252,7 +252,7 @@ function ImportRow({
   const label = fitLabel(item.fit_score)
   return (
     <li
-      className="flex items-center gap-3 rounded-2xl border border-stone-200 bg-white p-3"
+      className="flex items-center gap-3 rounded-2xl border border-stone-200 bg-surface p-3"
       data-testid="import-item"
     >
       <BookCover book={item.book} className="w-12 shrink-0" />

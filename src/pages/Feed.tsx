@@ -16,7 +16,7 @@ export function Feed() {
         before={<Discover compact />}
         empty={
           <div className="flex flex-col gap-6">
-            <div className="rounded-2xl border border-stone-200 bg-white p-4 text-stone-600">
+            <div className="rounded-2xl border border-stone-200 bg-surface p-4 text-stone-600">
               <p className="font-medium text-stone-800">The reading room is quiet. Too quiet.</p>
               <p className="mt-1 text-sm">
                 <Link to="/people" className="font-medium text-brand-600">

@@ -21,7 +21,7 @@ export function CommentsSheet({ postId, onClose }: { postId: string; onClose: ()
       <div
         role="dialog"
         aria-label="Comments"
-        className="mx-auto flex max-h-[75vh] w-full max-w-lg flex-col rounded-t-3xl bg-white p-4"
+        className="mx-auto flex max-h-[75vh] w-full max-w-lg flex-col rounded-t-3xl bg-surface p-4"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between">

@@ -31,7 +31,7 @@ export function Notifications() {
       <h1 className="text-2xl font-bold">Notifications</h1>
       {isPending && <p className="text-stone-500">Checking the returns slot…</p>}
       {!isPending && items.length === 0 && (
-        <div className="rounded-2xl border border-stone-200 bg-white p-6 text-center">
+        <div className="rounded-2xl border border-stone-200 bg-surface p-6 text-center">
           <p className="font-book text-lg font-semibold">No letters in the book drop</p>
           <p className="mt-1 text-sm text-stone-500">
             When a reader follows you or a friend slips you a book, you’ll find the note here.
@@ -50,7 +50,7 @@ export function Notifications() {
                 key={`f-${f.id}`}
                 data-testid="follow-notification"
                 className={cn(
-                  'flex items-center gap-3 rounded-2xl border bg-white p-3',
+                  'flex items-center gap-3 rounded-2xl border bg-surface p-3',
                   f.unread ? 'border-brand-200 bg-brand-50/40' : 'border-stone-200',
                 )}
               >
@@ -75,7 +75,7 @@ export function Notifications() {
             <li
               key={r.id}
               className={cn(
-                'relative flex gap-3 rounded-2xl border bg-white p-3',
+                'relative flex gap-3 rounded-2xl border bg-surface p-3',
                 r.seen_at ? 'border-stone-200' : 'border-brand-200 bg-brand-50/40',
               )}
             >

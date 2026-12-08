@@ -27,7 +27,7 @@ export function StatusLayer() {
       {!online && (
         <p
           role="status"
-          className="fixed inset-x-0 top-0 z-40 flex items-center justify-center gap-2 bg-stone-800 py-1.5 text-sm text-white"
+          className="fixed inset-x-0 top-0 z-40 flex items-center justify-center gap-2 bg-stone-900 py-1.5 text-sm text-paper"
         >
           <WifiOff className="size-4" aria-hidden /> You're offline. Showing what was saved on this device.
         </p>
@@ -39,7 +39,7 @@ export function StatusLayer() {
             role="alert"
             className={cn(
               'pointer-events-auto max-w-md rounded-xl px-4 py-2 text-sm shadow-lg',
-              t.tone === 'error' ? 'bg-red-700 text-white' : 'bg-stone-800 text-white',
+              t.tone === 'error' ? 'bg-red-700 text-paper' : 'bg-stone-900 text-paper',
             )}
           >
             {t.message}

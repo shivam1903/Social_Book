@@ -1,45 +1,149 @@
 @import 'tailwindcss';
-@import '@fontsource-variable/literata/opsz.css';
-@import '@fontsource-variable/figtree';
+@import '@fontsource-variable/fraunces';
+@import '@fontsource-variable/plus-jakarta-sans';
 
 /*
- * "Library card": cloth-bound green, sage-grey paper, ink text and a marigold
- * bookmark for the things worth celebrating (streaks, ratings, picks).
- * Literata (a typeface made for reading on screens) carries book titles and
- * headings; Figtree carries the interface.
+ * Two themes, one layout: Paper & Pine (light) and Night Shelf (dark). The theme is the
+ * data-theme attribute on <html>, set before first paint by the script in index.html.
+ * Components use Tailwind colour names (stone, brand, mark, surface, coral); each one
+ * points at a theme variable below, so nothing uses raw hex values.
  */
-@theme {
-  /* Binding green: actions, links, the current tab. */
-  --color-brand-50: #eef6f1;
-  --color-brand-100: #d5eadf;
-  --color-brand-200: #abd5bf;
-  --color-brand-500: #2f7a58;
-  --color-brand-600: #1e5a43;
-  --color-brand-700: #17473a;
-  --color-brand-800: #123629;
+:root,
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f3f5ec;
+  --surface: #ffffff;
+  --surface-2: #e8ecdf;
+  --line: #dce2d0;
+  --line-2: #c6cfba;
+  --faint: #86938b;
+  --muted: #5a685f;
+  --muted-2: #4f5e56;
+  --text-2: #2e3b33;
+  --text-1: #1f2e26;
+  --text: #17261f;
+  --primary: #1e5c45;
+  --primary-hi: #2f7a58;
+  --primary-deep: #17473a;
+  --primary-deeper: #123629;
+  --on-primary: #ffffff;
+  --soft: #e4f7be;
+  --soft-2: #d3efa0;
+  --soft-3: #bfe08a;
+  --soft-text: #24461a;
+  --mark-soft: #f1f9d9;
+  --mark-mid: #ddf59a;
+  --mark-text: #4f6b0c;
+  --coral-text: #e8552f;
+  --danger: #b42318;
+  --danger-soft: #fdecea;
+  --danger-line: #f2b8b0;
+  --ok-soft: #e7f5ec;
+  --ok-text: #1d5a36;
+  --ok-deep: #154428;
+  --warn-soft: #fbf1dc;
+  --warn-soft-2: #f6e2b8;
+  --warn-text: #6b4a0d;
+  --heat-0: #ece5d4;
+  --heat-1: #bfe6a1;
+  --heat-2: #5fb57c;
+  --heat-3: #1e5c45;
+  --header: #123629;
+  --radius-card: 20px;
+}
 
-  /* Marigold bookmark: streaks, stars, highlights. Never for body text. */
-  --color-mark-100: #fcefd6;
-  --color-mark-300: #f3c76f;
-  --color-mark-400: #e9a23b;
-  --color-mark-600: #b8741a;
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0e1528;
+  --surface: #162036;
+  --surface-2: #1e2a45;
+  --line: #2b395a;
+  --line-2: #3a4a70;
+  --faint: #7684a3;
+  --muted: #a6b1c8;
+  --muted-2: #b7c0d3;
+  --text-2: #d3d9e6;
+  --text-1: #e2e7f0;
+  --text: #eaeef6;
+  --primary: #3dd68c;
+  --primary-hi: #3dd68c;
+  --primary-deep: #5be3a0;
+  --primary-deeper: #8eefc0;
+  --on-primary: #05200f;
+  --soft: #2a3a1e;
+  --soft-2: #34492a;
+  --soft-3: #45603a;
+  --soft-text: #c8f169;
+  --mark-soft: #2a3a1e;
+  --mark-mid: #4f6b1c;
+  --mark-text: #c8f169;
+  --coral-text: #ff7a59;
+  --danger: #ff8a70;
+  --danger-soft: #3a1f24;
+  --danger-line: #7a3a35;
+  --ok-soft: #173326;
+  --ok-text: #8eefc0;
+  --ok-deep: #b5f5d6;
+  --warn-soft: #3a3020;
+  --warn-soft-2: #4a3c22;
+  --warn-text: #f3c76f;
+  --heat-0: #1e2a45;
+  --heat-1: #2f5a2a;
+  --heat-2: #6fb34a;
+  --heat-3: #c8f169;
+  --header: #1e2a45;
+  --radius-card: 14px;
+}
 
-  /* Sage-grey neutrals replace Tailwind's stone everywhere. */
-  --color-stone-50: #f5f6f2;
-  --color-stone-100: #eceee8;
-  --color-stone-200: #dcdfd6;
-  --color-stone-300: #c3c8bc;
-  --color-stone-400: #9aa195;
-  --color-stone-500: #6b7368;
-  --color-stone-600: #535b52;
-  --color-stone-700: #3d443e;
-  --color-stone-800: #283029;
-  --color-stone-900: #1a211c;
+@theme inline {
+  --color-paper: var(--bg);
+  --color-surface: var(--surface);
+  --color-header: var(--header);
+  --color-on-primary: var(--on-primary);
+  --color-ink: #17261f;
+  --color-lime: #c8f169;
+  --color-coral: #ff7a59;
+  --color-coral-text: var(--coral-text);
 
-  --color-paper: #f5f6f2;
+  /* Primary green: actions, links, the current tab. */
+  --color-brand-50: var(--soft);
+  --color-brand-100: var(--soft-2);
+  --color-brand-200: var(--soft-3);
+  --color-brand-500: var(--primary-hi);
+  --color-brand-600: var(--primary);
+  --color-brand-700: var(--primary-deep);
+  --color-brand-800: var(--primary-deeper);
 
-  --font-sans: 'Figtree Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-serif: 'Literata Variable', Georgia, 'Times New Roman', serif;
+  /* Lime highlight: match chips, stars, highlights. Text on lime is always ink. */
+  --color-mark-100: var(--mark-soft);
+  --color-mark-300: var(--mark-mid);
+  --color-mark-400: #c8f169;
+  --color-mark-600: var(--mark-text);
+
+  /* Neutrals: page, surfaces, lines and text, light to dark in light mode. */
+  --color-stone-50: var(--bg);
+  --color-stone-100: var(--surface-2);
+  --color-stone-200: var(--line);
+  --color-stone-300: var(--line-2);
+  --color-stone-400: var(--faint);
+  --color-stone-500: var(--muted);
+  --color-stone-600: var(--muted-2);
+  --color-stone-700: var(--text-2);
+  --color-stone-800: var(--text-1);
+  --color-stone-900: var(--text);
+
+  --color-red-50: var(--danger-soft);
+  --color-red-300: var(--danger-line);
+  --color-red-700: var(--danger);
+  --color-green-50: var(--ok-soft);
+  --color-green-800: var(--ok-text);
+  --color-green-900: var(--ok-deep);
+  --color-amber-50: var(--warn-soft);
+  --color-amber-100: var(--warn-soft-2);
+  --color-amber-900: var(--warn-text);
+
+  --font-sans: 'Plus Jakarta Sans Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-serif: 'Fraunces Variable', Georgia, 'Times New Roman', serif;
 }
 
 html,
@@ -50,15 +154,22 @@ body,
 
 body {
   @apply bg-paper font-sans text-stone-900 antialiased;
+  line-height: 1.45;
 }
 
-/* Headings and book titles read like a book. */
+/* Headings and book titles: chunky Fraunces. */
 h1,
 h2,
 .font-book {
   font-family: var(--font-serif);
   font-optical-sizing: auto;
   letter-spacing: -0.01em;
+}
+h1 {
+  font-weight: 800;
+}
+h2 {
+  font-weight: 750;
 }
 
 /* Visible keyboard focus everywhere, never for mouse taps. */

@@ -32,7 +32,7 @@ export function RecommendSheet({
       <div
         role="dialog"
         aria-label="Recommend"
-        className="mx-auto flex max-h-[80vh] w-full max-w-lg flex-col gap-3 rounded-t-3xl bg-white p-4"
+        className="mx-auto flex max-h-[80vh] w-full max-w-lg flex-col gap-3 rounded-t-3xl bg-surface p-4"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between">
@@ -73,7 +73,7 @@ export function RecommendSheet({
                     <span
                       className={cn(
                         'flex size-6 items-center justify-center rounded-full border',
-                        on ? 'border-brand-600 bg-brand-600 text-white' : 'border-stone-300',
+                        on ? 'border-brand-600 bg-brand-600 text-on-primary' : 'border-stone-300',
                       )}
                     >
                       {on && <Check className="size-4" aria-hidden />}

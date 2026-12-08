@@ -55,7 +55,7 @@ export function FriendShelves({ userId, name }: { userId: string; name: string }
               onClick={() => setTab(t.status)}
               className={cn(
                 'rounded-full py-1.5 font-medium',
-                tab === t.status ? 'bg-white text-stone-900 shadow-sm' : 'text-stone-500',
+                tab === t.status ? 'bg-surface text-stone-900 shadow-sm' : 'text-stone-500',
               )}
             >
               {t.label} <span className="tabular-nums text-stone-400">{count(t.status)}</span>

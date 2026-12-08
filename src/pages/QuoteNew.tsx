@@ -91,7 +91,7 @@ export function QuoteNew() {
       {book && <p className="-mt-2 text-stone-600">{book.title}</p>}
 
       {!src && !preview && (
-        <label className="flex cursor-pointer flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-stone-300 bg-white p-8 text-stone-600">
+        <label className="flex cursor-pointer flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-stone-300 bg-surface p-8 text-stone-600">
           <Camera className="size-8" aria-hidden />
           Take or choose a photo of the page
           <input
@@ -133,8 +133,8 @@ export function QuoteNew() {
                 className={cn(
                   'rounded-full border px-3 py-1.5 text-sm font-medium',
                   shape === k
-                    ? 'border-brand-600 bg-brand-600 text-white'
-                    : 'border-stone-300 bg-white text-stone-700 hover:border-brand-500',
+                    ? 'border-brand-600 bg-brand-600 text-on-primary'
+                    : 'border-stone-300 bg-surface text-stone-700 hover:border-brand-500',
                 )}
               >
                 {SHAPES[k].label}
@@ -181,7 +181,7 @@ export function QuoteNew() {
           onChange={(e) => setText(e.target.value)}
           rows={4}
           maxLength={2000}
-          className="rounded-xl border border-stone-300 bg-white p-3 font-normal outline-none focus:border-brand-500"
+          className="rounded-xl border border-stone-300 bg-surface p-3 font-normal outline-none focus:border-brand-500"
         />
       </label>
       <label className="flex flex-col gap-1 text-sm font-medium">

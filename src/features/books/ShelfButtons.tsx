@@ -31,8 +31,8 @@ export function ShelfButtons({
           className={cn(
             'flex items-center justify-center gap-1 rounded-full border px-2 py-2 text-sm font-medium',
             value === s
-              ? 'border-brand-600 bg-brand-600 text-white'
-              : 'border-stone-300 bg-white text-stone-700',
+              ? 'border-brand-600 bg-brand-600 text-on-primary'
+              : 'border-stone-300 bg-surface text-stone-700',
           )}
         >
           {value === s && <Check className="size-4" aria-hidden />}

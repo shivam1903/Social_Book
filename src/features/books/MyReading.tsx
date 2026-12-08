@@ -36,7 +36,7 @@ export function ReadDates({ entry }: { entry: ShelfItem }) {
       </div>
     )
   return (
-    <div className="flex flex-col gap-3 rounded-2xl border border-stone-200 bg-white p-4">
+    <div className="flex flex-col gap-3 rounded-2xl border border-stone-200 bg-surface p-4">
       <ReadWhenPicker value={when} onChange={setWhen} />
       <div className="flex justify-end gap-2">
         <Button size="sm" variant="ghost" onClick={() => setEditing(false)}>
@@ -110,7 +110,7 @@ export function ReviewBox({ entry }: { entry: ShelfItem }) {
           setSaved(false)
         }}
         placeholder="What did you enjoy? A favourite part, a character, a line that stayed with you…"
-        className="w-full rounded-xl border border-stone-300 bg-white p-3 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
+        className="w-full rounded-xl border border-stone-300 bg-surface p-3 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
       />
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs text-stone-500">

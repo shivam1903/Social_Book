@@ -30,7 +30,7 @@ export function FromFriends() {
     )
   if (!data.length)
     return (
-      <div className="flex flex-col items-center gap-2 rounded-2xl border border-stone-200 bg-white p-6 text-center text-stone-600">
+      <div className="flex flex-col items-center gap-2 rounded-2xl border border-stone-200 bg-surface p-6 text-center text-stone-600">
         <Users className="size-6 text-brand-600" aria-hidden />
         <p>No books slipped your way yet.</p>
         <p className="text-sm">
@@ -50,7 +50,7 @@ export function FromFriends() {
           return (
             <li
               key={r.id}
-              className="flex gap-3 rounded-2xl border border-stone-200 bg-white p-3"
+              className="flex gap-3 rounded-2xl border border-stone-200 bg-surface p-3"
               data-testid="received-rec"
             >
               {r.book && (

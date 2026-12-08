@@ -97,7 +97,7 @@ export function AddPastReads() {
             onClick={() => setTab(t)}
             className={cn(
               'flex items-center justify-center gap-1 rounded-full py-1.5',
-              tab === t && 'bg-white font-semibold shadow-sm',
+              tab === t && 'bg-surface font-semibold shadow-sm',
             )}
           >
             <Icon className="size-4" aria-hidden /> {label}
@@ -140,7 +140,7 @@ export function AddPastReads() {
 
       {picked.size > 0 && (
         <div className="fixed inset-x-0 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-10 px-4">
-          <div className="mx-auto flex max-w-lg items-center justify-between gap-3 rounded-2xl bg-stone-900 p-3 pl-4 text-white shadow-lg">
+          <div className="mx-auto flex max-w-lg items-center justify-between gap-3 rounded-2xl bg-stone-900 p-3 pl-4 text-paper shadow-lg">
             <span className="text-sm">
               <b>{picked.size}</b> {picked.size === 1 ? 'book' : 'books'} picked
             </span>
@@ -277,7 +277,7 @@ function PhotoTab({ picked, toggle, shelved }: TabProps) {
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="rounded-2xl border border-stone-200 bg-white p-4 text-sm text-stone-600">
+      <div className="rounded-2xl border border-stone-200 bg-surface p-4 text-sm text-stone-600">
         Take or upload photos of your books: covers facing you or spines on a shelf, one book or a whole row.
         Make sure the titles are in focus. Up to 5 photos at a time.
       </div>
@@ -379,7 +379,7 @@ function SeriesTab({ picked, toggle, shelved, authors }: TabProps & { authors: s
               type="button"
               disabled={lookup.isPending}
               onClick={() => void find(s.name)}
-              className="rounded-full border border-stone-300 bg-white px-3 py-1 text-sm text-stone-700 hover:border-brand-500"
+              className="rounded-full border border-stone-300 bg-surface px-3 py-1 text-sm text-stone-700 hover:border-brand-500"
             >
               {s.name}
               {s.hint && <span className="ml-1 text-xs text-stone-400">{s.hint}</span>}
@@ -475,7 +475,7 @@ function ConfirmSheet({
         role="dialog"
         aria-label="Add to your shelves"
         onClick={(e) => e.stopPropagation()}
-        className="mx-auto flex max-h-[85vh] w-full max-w-lg flex-col gap-4 overflow-y-auto rounded-t-3xl bg-white p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]"
+        className="mx-auto flex max-h-[85vh] w-full max-w-lg flex-col gap-4 overflow-y-auto rounded-t-3xl bg-surface p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]"
       >
         <div className="flex items-center justify-between">
           <h2 className="font-semibold">
@@ -501,7 +501,9 @@ function ConfirmSheet({
               onClick={() => setStatus(s)}
               className={cn(
                 'rounded-full border px-2 py-2 text-sm font-medium',
-                status === s ? 'border-brand-600 bg-brand-600 text-white' : 'border-stone-300 bg-white',
+                status === s
+                  ? 'border-brand-600 bg-brand-600 text-on-primary'
+                  : 'border-stone-300 bg-surface',
               )}
             >
               {label}
@@ -567,7 +569,7 @@ function QuickRate({ books }: { books: Book[] }) {
   const setShelf = useSetShelf()
   const rating = new Map(shelf.map((s) => [s.book_id, s.rating]))
   return (
-    <ul className="flex flex-col divide-y divide-stone-200 rounded-2xl border border-stone-200 bg-white px-3">
+    <ul className="flex flex-col divide-y divide-stone-200 rounded-2xl border border-stone-200 bg-surface px-3">
       {books.map((b) => (
         <li key={b.id} className="flex items-center gap-3 py-2">
           <BookCover book={b} className="w-10 shrink-0" />

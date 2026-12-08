@@ -33,7 +33,7 @@ export function FollowList({ kind }: { kind: FollowKind }) {
             className={({ isActive }) =>
               cn(
                 'rounded-full py-1.5 text-center text-sm font-medium',
-                isActive ? 'bg-white text-stone-900 shadow-sm' : 'text-stone-500',
+                isActive ? 'bg-surface text-stone-900 shadow-sm' : 'text-stone-500',
               )
             }
           >
@@ -46,7 +46,7 @@ export function FollowList({ kind }: { kind: FollowKind }) {
         <p className="text-stone-500">Taking the register…</p>
       ) : people?.length ? (
         <ul
-          className="divide-y divide-stone-200 rounded-2xl border border-stone-200 bg-white px-4"
+          className="divide-y divide-stone-200 rounded-2xl border border-stone-200 bg-surface px-4"
           data-testid="follow-list"
         >
           {people.map((p) => (

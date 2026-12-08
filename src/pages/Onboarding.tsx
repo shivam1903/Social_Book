@@ -157,9 +157,9 @@ export function Onboarding() {
 
       {step === 1 && (
         <form id="name-form" onSubmit={saveName} className="mt-6 flex flex-col gap-5">
-          <div className="flex items-center gap-4 rounded-2xl border border-stone-200 bg-white p-4">
+          <div className="flex items-center gap-4 rounded-2xl border border-stone-200 bg-surface p-4">
             <span
-              className="font-book flex size-14 shrink-0 items-center justify-center rounded-full bg-brand-600 text-2xl font-semibold text-white"
+              className="font-book flex size-14 shrink-0 items-center justify-center rounded-full bg-brand-600 text-2xl font-semibold text-on-primary"
               aria-hidden
             >
               {(displayName || username || '?').trim().charAt(0).toUpperCase() || '?'}
@@ -307,7 +307,7 @@ export function Onboarding() {
         </div>
       )}
       {step === 5 && (
-        <ul className="mt-6 flex flex-col divide-y divide-stone-200 rounded-2xl border border-stone-200 bg-white">
+        <ul className="mt-6 flex flex-col divide-y divide-stone-200 rounded-2xl border border-stone-200 bg-surface">
           {NETWORKS.map((n) => (
             <SocialRow
               key={n.key}
@@ -387,6 +387,6 @@ export function Onboarding() {
 function chip(on: boolean) {
   return cn(
     'flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm',
-    on ? 'border-brand-600 bg-brand-600 text-white' : 'border-stone-300 bg-white text-stone-700',
+    on ? 'border-brand-600 bg-brand-600 text-on-primary' : 'border-stone-300 bg-surface text-stone-700',
   )
 }

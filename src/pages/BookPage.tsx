@@ -32,7 +32,7 @@ export function BookPage() {
   return (
     <article className="flex flex-col gap-5">
       {/* The cover, blurred and darkened, becomes the page's backdrop: each book gets its own colours. */}
-      <header className="relative -mx-4 -mt-2 overflow-hidden bg-brand-800 px-4 pb-5 pt-3 text-white">
+      <header className="relative -mx-4 -mt-2 overflow-hidden bg-header px-4 pb-5 pt-3 text-white">
         {book.cover_url && (
           <img
             src={book.cover_url}
@@ -79,7 +79,7 @@ export function BookPage() {
         ))}
 
       {origin && (
-        <p className="rounded-xl border border-stone-200 bg-white p-3 text-sm text-stone-700">
+        <p className="rounded-xl border border-stone-200 bg-surface p-3 text-sm text-stone-700">
           Added from a {origin.kind === 'youtube' ? 'video' : origin.kind}
           {origin.url && (
             <>

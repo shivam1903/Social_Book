@@ -126,7 +126,7 @@ export function SocialRow({
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={() => setOpened(true)}
-                  className="inline-flex h-8 items-center gap-1 rounded-full border border-stone-300 bg-white px-3 text-sm font-medium"
+                  className="inline-flex h-8 items-center gap-1 rounded-full border border-stone-300 bg-surface px-3 text-sm font-medium"
                 >
                   Open to check <ExternalLink className="size-3.5" aria-hidden />
                 </a>

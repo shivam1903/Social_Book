@@ -18,7 +18,7 @@ export function NextInSeries({ onShelf }: { onShelf: Set<string> }) {
         {data.map((n) => (
           <li
             key={n.book.id}
-            className="flex w-40 shrink-0 flex-col gap-1.5 rounded-2xl border border-stone-200 bg-white p-2.5"
+            className="flex w-40 shrink-0 flex-col gap-1.5 rounded-2xl border border-stone-200 bg-surface p-2.5"
           >
             <Link to={`/book/${n.book.id}`} className="flex gap-2">
               <BookCover book={n.book} className="w-12 shrink-0" />
@@ -40,7 +40,7 @@ export function NextInSeries({ onShelf }: { onShelf: Set<string> }) {
               <button
                 type="button"
                 onClick={() => setShelf.mutate({ bookId: n.book.id, status: 'want', source: 'series' })}
-                className="flex items-center justify-center gap-1 rounded-full bg-brand-600 px-3 py-1 text-sm font-medium text-white"
+                className="flex items-center justify-center gap-1 rounded-full bg-brand-600 px-3 py-1 text-sm font-medium text-on-primary"
               >
                 <Plus className="size-4" aria-hidden /> Want to read
               </button>

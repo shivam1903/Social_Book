@@ -25,7 +25,7 @@ export function GoalCard({ booksThisYear }: { booksThisYear: number | undefined 
   if (editing)
     return (
       <form
-        className="flex items-center gap-2 rounded-2xl border border-stone-200 bg-white p-3"
+        className="flex items-center gap-2 rounded-2xl border border-stone-200 bg-surface p-3"
         onSubmit={(e) => {
           e.preventDefault()
           void save()
@@ -65,7 +65,7 @@ export function GoalCard({ booksThisYear }: { booksThisYear: number | undefined 
   const pct = Math.min(100, Math.round((done / goal) * 100))
   return (
     <div
-      className="flex flex-col gap-2 rounded-2xl border border-stone-200 bg-white p-4"
+      className="flex flex-col gap-2 rounded-2xl border border-stone-200 bg-surface p-4"
       data-testid="goal-card"
     >
       <div className="flex items-baseline justify-between">

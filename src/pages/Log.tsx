@@ -102,7 +102,7 @@ export function Log() {
       {isPending ? (
         <p className="text-stone-500">Finding your bookmark…</p>
       ) : reading.length === 0 ? (
-        <div className="rounded-2xl border border-stone-200 bg-white p-4 text-stone-600">
+        <div className="rounded-2xl border border-stone-200 bg-surface p-4 text-stone-600">
           <p className="font-medium text-stone-800">Your nightstand is empty.</p>
           <p className="mt-1 text-sm">
             <Link to="/search" className="font-medium text-brand-600">
@@ -139,7 +139,7 @@ export function Log() {
                       )}
                     />
                     {on && (
-                      <span className="absolute -right-1.5 -top-1.5 flex size-6 items-center justify-center rounded-full bg-brand-600 text-white">
+                      <span className="absolute -right-1.5 -top-1.5 flex size-6 items-center justify-center rounded-full bg-brand-600 text-on-primary">
                         <Check className="size-4" aria-hidden />
                       </span>
                     )}
@@ -177,7 +177,7 @@ export function Log() {
                     type="button"
                     aria-pressed={unit === u}
                     onClick={() => setUnit(u)}
-                    className={cn('rounded-full px-3', unit === u && 'bg-white font-semibold shadow-sm')}
+                    className={cn('rounded-full px-3', unit === u && 'bg-surface font-semibold shadow-sm')}
                   >
                     {u === 'pages' ? 'Pages' : 'Min'}
                   </button>
@@ -194,7 +194,7 @@ export function Log() {
                     'rounded-full border px-3 py-1 text-sm tabular-nums',
                     amount === String(n)
                       ? 'border-brand-600 bg-brand-50 font-semibold text-brand-700'
-                      : 'border-stone-300 bg-white text-stone-600',
+                      : 'border-stone-300 bg-surface text-stone-600',
                   )}
                 >
                   {n} {unit === 'pages' ? 'pages' : 'min'}
@@ -231,7 +231,7 @@ export function Log() {
                     'rounded-full border px-3 py-1 text-sm',
                     o.on
                       ? 'border-brand-600 bg-brand-50 font-semibold text-brand-700'
-                      : 'border-stone-300 bg-white text-stone-600',
+                      : 'border-stone-300 bg-surface text-stone-600',
                   )}
                 >
                   {o.label}
@@ -245,7 +245,7 @@ export function Log() {
                   min={shiftDate(today, -30)}
                   max={today}
                   onChange={(e) => e.target.value && setLogDate(e.target.value)}
-                  className="h-9 rounded-xl border border-stone-300 bg-white px-2 text-sm outline-none focus:border-brand-500"
+                  className="h-9 rounded-xl border border-stone-300 bg-surface px-2 text-sm outline-none focus:border-brand-500"
                 />
               )}
             </div>
@@ -272,7 +272,7 @@ export function Log() {
           </div>
 
           {book && finishing && (
-            <div className="flex flex-col items-center gap-3 rounded-2xl border border-stone-200 bg-white p-4">
+            <div className="flex flex-col items-center gap-3 rounded-2xl border border-stone-200 bg-surface p-4">
               <p className="font-medium">The final page! How was it?</p>
               <StarRating value={rating} onChange={setRating} />
               <Button onClick={markFinished} disabled={finish.isPending}>
@@ -285,7 +285,7 @@ export function Log() {
 
       <nav
         aria-label="More ways to add books"
-        className="mt-2 flex flex-col divide-y divide-stone-200 rounded-2xl border border-stone-200 bg-white"
+        className="mt-2 flex flex-col divide-y divide-stone-200 rounded-2xl border border-stone-200 bg-surface"
       >
         {[
           {

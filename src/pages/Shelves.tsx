@@ -45,7 +45,7 @@ export function Shelves() {
             role="tab"
             aria-selected={tab === s}
             onClick={() => setTab(s)}
-            className={cn('rounded-full py-1.5', tab === s && 'bg-white font-semibold shadow-sm')}
+            className={cn('rounded-full py-1.5', tab === s && 'bg-surface font-semibold shadow-sm')}
           >
             {SHELF_LABELS[s]} <span className="text-stone-500">{counts[s]}</span>
           </button>
@@ -92,7 +92,7 @@ export function Shelves() {
       ) : (
         <ul className="flex flex-col gap-3">
           {items.map((i) => (
-            <li key={i.book_id} className="flex gap-3 rounded-2xl border border-stone-200 bg-white p-3">
+            <li key={i.book_id} className="flex gap-3 rounded-2xl border border-stone-200 bg-surface p-3">
               <Link to={`/book/${i.book_id}`} className="shrink-0">
                 <BookCover book={i.book} className="w-14" />
               </Link>

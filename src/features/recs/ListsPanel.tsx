@@ -67,7 +67,7 @@ export function ListsPanel() {
           onChange={(e) => setText(e.target.value)}
           maxLength={300}
           placeholder="A book like…, something light… (optional)"
-          className="h-11 w-full rounded-xl border border-stone-300 bg-white px-3 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
+          className="h-11 w-full rounded-xl border border-stone-300 bg-surface px-3 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
         />
         <ul className="flex flex-wrap gap-1.5">
           {EXAMPLES.map((ex) => (
@@ -75,7 +75,7 @@ export function ListsPanel() {
               <button
                 type="button"
                 onClick={() => setText(ex)}
-                className="block rounded-full bg-white px-2.5 py-1 text-xs text-stone-600 hover:text-brand-700"
+                className="block rounded-full bg-surface px-2.5 py-1 text-xs text-stone-600 hover:text-brand-700"
               >
                 {ex}
               </button>
@@ -112,7 +112,7 @@ export function ListsPanel() {
           <h2 id="recent-asks" className="text-lg font-semibold">
             Your recent lists
           </h2>
-          <ul className="flex flex-col divide-y divide-stone-200 rounded-2xl border border-stone-200 bg-white">
+          <ul className="flex flex-col divide-y divide-stone-200 rounded-2xl border border-stone-200 bg-surface">
             {recent.map((r) => (
               <li key={r.key}>
                 <Link
@@ -135,7 +135,7 @@ export function ListsPanel() {
 
       {/* The action stays in reach while you pick. */}
       <div className="fixed inset-x-0 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-10 px-4">
-        <div className="mx-auto flex max-w-lg items-center gap-2 rounded-2xl border border-stone-200 bg-white p-2 shadow-lg">
+        <div className="mx-auto flex max-w-lg items-center gap-2 rounded-2xl border border-stone-200 bg-surface p-2 shadow-lg">
           <p className="min-w-0 flex-1 truncate px-2 text-sm text-stone-600" aria-live="polite">
             {summary || 'Pick a mood, an aisle, or describe it'}
           </p>
@@ -156,7 +156,7 @@ export function ListsPanel() {
           <button
             type="submit"
             disabled={!ready}
-            className="shrink-0 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-40"
+            className="shrink-0 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-on-primary disabled:opacity-40"
           >
             Make my list
           </button>
@@ -199,8 +199,8 @@ function ChipSection({
                 className={cn(
                   'flex items-center gap-1 rounded-full border px-3 py-1.5 text-sm font-medium transition-colors disabled:opacity-40',
                   on
-                    ? 'border-brand-600 bg-brand-600 text-white'
-                    : 'border-stone-300 bg-white text-stone-700 hover:border-brand-500 hover:text-brand-700',
+                    ? 'border-brand-600 bg-brand-600 text-on-primary'
+                    : 'border-stone-300 bg-surface text-stone-700 hover:border-brand-500 hover:text-brand-700',
                 )}
               >
                 {on && <Check className="size-3.5" aria-hidden />}

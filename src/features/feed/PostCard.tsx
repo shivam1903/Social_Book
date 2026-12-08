@@ -57,7 +57,7 @@ export function PostCard({ post, onComments }: { post: FeedPost; onComments: (id
   const name = post.author.display_name ?? post.author.username
   const note = post.kind !== 'quote' ? (post.log?.note ?? post.caption) : null
   return (
-    <article className="rounded-2xl border border-stone-200 bg-white p-4" data-testid="post">
+    <article className="rounded-2xl border border-stone-200 bg-surface p-4" data-testid="post">
       <header className="flex items-center gap-3">
         <Link to={`/u/${post.author.username}`}>
           <Avatar name={name} url={post.author.avatar_url} />

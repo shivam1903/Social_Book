@@ -49,7 +49,7 @@ export function UserProfile() {
         </>
       ) : (
         <>
-          <p className="rounded-2xl border border-stone-200 bg-white p-4 text-center text-stone-600">
+          <p className="rounded-2xl border border-stone-200 bg-surface p-4 text-center text-stone-600">
             Follow {name} to see their activity and the books they share with followers.
           </p>
           {/* Books they share with everyone. */}

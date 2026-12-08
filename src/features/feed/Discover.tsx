@@ -101,7 +101,7 @@ export function Discover({ compact = false }: { compact?: boolean }) {
       )}
       {(readers.data?.length ?? 0) > 0 && (
         <Section icon={<Users className="size-5 text-brand-600" aria-hidden />} title="Readers to follow">
-          <ul className="divide-y divide-stone-200 rounded-2xl border border-stone-200 bg-white px-4">
+          <ul className="divide-y divide-stone-200 rounded-2xl border border-stone-200 bg-surface px-4">
             {readers.data!.slice(0, 5).map((p) => (
               <li key={p.id} className="flex items-center gap-3 py-2">
                 <Link to={`/u/${p.username}`} className="flex min-w-0 flex-1 items-center gap-3">

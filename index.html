@@ -5,7 +5,27 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#1e5a43" />
+    <meta name="theme-color" content="#f3f5ec" />
+    <script>
+      // Pick the theme before first paint so there is no flash of the wrong one.
+      // 'theme' in localStorage is 'light', 'dark' or absent (match the device).
+      ;(function () {
+        var mq = window.matchMedia('(prefers-color-scheme: dark)')
+        function apply() {
+          var pick = null
+          try {
+            pick = localStorage.getItem('theme')
+          } catch (e) {}
+          var dark = pick === 'dark' || (pick !== 'light' && mq.matches)
+          document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+          var meta = document.querySelector('meta[name="theme-color"]')
+          if (meta) meta.setAttribute('content', dark ? '#0e1528' : '#f3f5ec')
+        }
+        window.__applyTheme = apply
+        apply()
+        mq.addEventListener('change', apply)
+      })()
+    </script>
     <meta name="description" content="Track your reading with friends and get book picks made for you." />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />

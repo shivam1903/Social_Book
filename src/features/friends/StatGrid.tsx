@@ -13,7 +13,7 @@ export function StatGrid({ stats }: { stats: ProfileStats | undefined }) {
     </div>
   )
   return (
-    <dl className="grid grid-cols-3 divide-x divide-stone-200 rounded-2xl border border-stone-200 bg-white">
+    <dl className="grid grid-cols-3 divide-x divide-stone-200 rounded-2xl border border-stone-200 bg-surface">
       {cell('Books this year', stats?.books_this_year)}
       {cell('Pages this month', stats?.pages_this_month)}
       {cell(

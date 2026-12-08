@@ -43,7 +43,7 @@ export function Profile() {
       <StatGrid stats={stats} />
       <GoalCard booksThisYear={stats?.books_this_year} />
 
-      <div className="rounded-2xl border border-stone-200 bg-white p-4">
+      <div className="rounded-2xl border border-stone-200 bg-surface p-4">
         <div className="flex items-baseline justify-between">
           <h2 className="font-semibold">Last 12 weeks</h2>
           <p className="text-sm text-stone-500">
@@ -88,7 +88,7 @@ export function Profile() {
 
       <nav
         aria-label="Profile"
-        className="flex flex-col divide-y divide-stone-200 rounded-2xl border border-stone-200 bg-white"
+        className="flex flex-col divide-y divide-stone-200 rounded-2xl border border-stone-200 bg-surface"
       >
         {[
           { to: '/profile/edit', icon: Pencil, label: 'Edit profile' },

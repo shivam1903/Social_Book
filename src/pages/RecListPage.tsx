@@ -96,11 +96,11 @@ export function RecListPage() {
           ))}
         </div>
       ) : error ? (
-        <p role="alert" className="rounded-2xl border border-stone-200 bg-white p-4 text-sm text-stone-700">
+        <p role="alert" className="rounded-2xl border border-stone-200 bg-surface p-4 text-sm text-stone-700">
           {error.message}
         </p>
       ) : items.length === 0 ? (
-        <p className="rounded-2xl border border-stone-200 bg-white p-6 text-center text-stone-600">
+        <p className="rounded-2xl border border-stone-200 bg-surface p-6 text-center text-stone-600">
           The stacks came up empty. Try other words, or add a few books you loved so our librarian learns your
           taste.
         </p>
@@ -142,11 +142,11 @@ function ListCard({
   const setShelf = useSetShelf()
   const dismiss = useDismiss()
   return (
-    <li className="flex gap-3 rounded-2xl border border-stone-200 bg-white p-3" data-testid="list-item">
+    <li className="flex gap-3 rounded-2xl border border-stone-200 bg-surface p-3" data-testid="list-item">
       <Link to={`/book/${item.book_id}`} className="relative shrink-0">
         <BookCover book={item.book} className="w-16" />
         <span
-          className="font-book absolute -left-1.5 -top-1.5 flex size-6 items-center justify-center rounded-full bg-brand-600 text-xs font-semibold text-white"
+          className="font-book absolute -left-1.5 -top-1.5 flex size-6 items-center justify-center rounded-full bg-brand-600 text-xs font-semibold text-on-primary"
           aria-hidden
         >
           {n}
@@ -175,7 +175,7 @@ function ListCard({
               <button
                 type="button"
                 onClick={() => setShelf.mutate({ bookId: item.book_id, status: 'want', source: 'for_you' })}
-                className="flex items-center gap-1 whitespace-nowrap rounded-full bg-brand-600 px-3 py-1 text-sm font-medium text-white"
+                className="flex items-center gap-1 whitespace-nowrap rounded-full bg-brand-600 px-3 py-1 text-sm font-medium text-on-primary"
               >
                 <Plus className="size-4" aria-hidden /> Want to read
               </button>

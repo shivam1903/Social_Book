@@ -34,7 +34,7 @@ export function ReaderCard({ person, stats }: { person: PublicProfile; stats?: R
   const covers = stats?.covers ?? []
   return (
     <li
-      className="flex flex-col gap-3 rounded-2xl border border-stone-200 bg-white p-3"
+      className="flex flex-col gap-3 rounded-2xl border border-stone-200 bg-surface p-3"
       data-testid="reader-card"
     >
       {covers.length > 0 && (

@@ -77,7 +77,7 @@ export function AppShell() {
       </main>
       <nav
         aria-label="Main"
-        className="fixed inset-x-0 bottom-0 z-10 border-t border-stone-200 bg-white/95 backdrop-blur"
+        className="fixed inset-x-0 bottom-0 z-10 border-t border-stone-200 bg-surface/95 backdrop-blur"
       >
         <ul className="mx-auto grid max-w-lg grid-cols-5 pb-[env(safe-area-inset-bottom)]">
           {tabs.map(({ to, label, icon: Icon }) =>
@@ -93,7 +93,7 @@ export function AppShell() {
                     )
                   }
                 >
-                  <span className="flex size-14 items-center justify-center rounded-full bg-brand-600 text-white shadow-md ring-4 ring-paper transition-colors group-hover:bg-brand-700">
+                  <span className="flex size-14 items-center justify-center rounded-full bg-brand-600 text-on-primary shadow-md ring-4 ring-paper transition-colors group-hover:bg-brand-700">
                     <Icon className="size-6" aria-hidden />
                   </span>
                   {label}

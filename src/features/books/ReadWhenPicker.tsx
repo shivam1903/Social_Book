@@ -3,7 +3,7 @@ import { cn } from '@/lib/utils'
 import { isoDay, validateReadWhen, type ReadWhen } from './readWhen'
 
 const select =
-  'h-11 rounded-xl border border-stone-300 bg-white px-3 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100'
+  'h-11 rounded-xl border border-stone-300 bg-surface px-3 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100'
 
 /** "When did you read it?": don't remember, a year, or dates. Older month entries show as their year. */
 export function ReadWhenPicker({
@@ -44,7 +44,7 @@ export function ReadWhenPicker({
             role="radio"
             aria-checked={kind === k}
             onClick={() => pick(k)}
-            className={cn('rounded-full py-1.5', kind === k && 'bg-white font-semibold shadow-sm')}
+            className={cn('rounded-full py-1.5', kind === k && 'bg-surface font-semibold shadow-sm')}
           >
             {label}
           </button>

@@ -22,7 +22,7 @@ export function LogList({ logs, editId }: { logs: ReadingLog[]; editId?: string 
       </p>
     )
   return (
-    <ul className="flex flex-col divide-y divide-stone-200 rounded-2xl border border-stone-200 bg-white">
+    <ul className="flex flex-col divide-y divide-stone-200 rounded-2xl border border-stone-200 bg-surface">
       {logs.map((log) =>
         editing === log.id ? (
           <LogEditor key={log.id} log={log} onDone={() => setEditing(null)} />
@@ -145,7 +145,7 @@ function LogEditor({ log, onDone }: { log: ReadingLog; onDone: () => void }) {
             onChange={(e) => setNote(e.target.value)}
             rows={2}
             maxLength={500}
-            className="rounded-xl border border-stone-300 bg-white p-3 font-normal outline-none focus:border-brand-500"
+            className="rounded-xl border border-stone-300 bg-surface p-3 font-normal outline-none focus:border-brand-500"
           />
         </label>
         {error && <p className="text-sm text-red-700">{error.message}</p>}
@@ -158,7 +158,7 @@ function LogEditor({ log, onDone }: { log: ReadingLog; onDone: () => void }) {
           </Button>
           <Link
             to={`/quote/new?book=${log.book_id}`}
-            className="flex items-center gap-1 rounded-full px-2 py-1 text-sm text-stone-700 hover:bg-white"
+            className="flex items-center gap-1 rounded-full px-2 py-1 text-sm text-stone-700 hover:bg-surface"
           >
             <Camera className="size-4" aria-hidden /> Add a quote
           </Link>

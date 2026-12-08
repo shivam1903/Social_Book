@@ -67,10 +67,10 @@ export function ShelfMenu({
           className={cn(
             'flex flex-1 items-center justify-center gap-2 rounded-full px-4 py-2.5 font-medium',
             status === 'read'
-              ? 'bg-brand-600 text-white'
+              ? 'bg-brand-600 text-on-primary'
               : status
                 ? 'border border-brand-600 bg-brand-50 text-brand-800'
-                : 'bg-brand-600 text-white',
+                : 'bg-brand-600 text-on-primary',
           )}
         >
           {status === 'read' ? (
@@ -85,7 +85,7 @@ export function ShelfMenu({
           aria-label="Shelf options"
           aria-haspopup="dialog"
           onClick={() => setOpen(true)}
-          className="flex items-center justify-center rounded-full border border-stone-300 bg-white px-3"
+          className="flex items-center justify-center rounded-full border border-stone-300 bg-surface px-3"
         >
           <ChevronDown className="size-4" aria-hidden />
         </button>
@@ -96,7 +96,7 @@ export function ShelfMenu({
           <div
             role="dialog"
             aria-label="Shelf options"
-            className="mx-auto flex max-h-[85vh] w-full max-w-lg flex-col gap-3 overflow-y-auto rounded-t-3xl bg-white p-4 pb-8"
+            className="mx-auto flex max-h-[85vh] w-full max-w-lg flex-col gap-3 overflow-y-auto rounded-t-3xl bg-surface p-4 pb-8"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
@@ -153,7 +153,7 @@ export function ShelfMenu({
                         onClick={() => onVisibility(v.value)}
                         className={cn(
                           'flex items-center justify-center gap-1 rounded-full py-1.5',
-                          visibility === v.value ? 'bg-white font-semibold shadow-sm' : 'text-stone-600',
+                          visibility === v.value ? 'bg-surface font-semibold shadow-sm' : 'text-stone-600',
                         )}
                       >
                         <v.icon className="size-3.5" aria-hidden /> {v.label}

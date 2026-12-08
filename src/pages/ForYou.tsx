@@ -32,7 +32,7 @@ function RecCard({ rec, onShelf, featured }: { rec: Rec; onShelf: boolean; featu
   return (
     <li
       className={cn(
-        'flex gap-3 rounded-2xl border bg-white p-3',
+        'flex gap-3 rounded-2xl border bg-surface p-3',
         featured ? 'gap-4 border-brand-200 p-4' : 'border-stone-200',
       )}
       data-testid="rec"
@@ -72,7 +72,7 @@ function RecCard({ rec, onShelf, featured }: { rec: Rec; onShelf: boolean; featu
               <button
                 type="button"
                 onClick={() => setShelf.mutate({ bookId: rec.book_id, status: 'want', source: 'for_you' })}
-                className="flex items-center gap-1 whitespace-nowrap rounded-full bg-brand-600 px-3 py-1 text-sm font-medium text-white"
+                className="flex items-center gap-1 whitespace-nowrap rounded-full bg-brand-600 px-3 py-1 text-sm font-medium text-on-primary"
               >
                 <Plus className="size-4" aria-hidden /> Add
               </button>
@@ -150,7 +150,7 @@ export function ForYou() {
             role="tab"
             aria-selected={tab === t}
             onClick={() => setTab(t)}
-            className={cn('rounded-full py-1.5', tab === t && 'bg-white font-semibold shadow-sm')}
+            className={cn('rounded-full py-1.5', tab === t && 'bg-surface font-semibold shadow-sm')}
           >
             {TAB_LABEL[t]}{' '}
             {t === 'friends'
@@ -184,7 +184,7 @@ export function ForYou() {
           ))}
         </div>
       ) : items.length === 0 ? (
-        <p className="rounded-2xl border border-stone-200 bg-white p-6 text-center text-stone-600">
+        <p className="rounded-2xl border border-stone-200 bg-surface p-6 text-center text-stone-600">
           {tab === 'up_next' ? (
             <>Your to-be-read pile is suspiciously short. Grab a few from Picks or Lists.</>
           ) : (
