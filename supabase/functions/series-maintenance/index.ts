@@ -439,8 +439,21 @@ async function refreshFromHardcover(
   const hc = s.hardcover_id
     ? await seriesVolumes(s.hardcover_id).catch(() => null)
     : await hardcoverByName(s.name, author)
-  await db.from('series').update({ hardcover_checked_at: new Date().toISOString() }).eq('id', s.id)
-  return hc ? await storeHardcoverSeries(db, budget, hc) : null
+  if (!hc) {
+    await db.from('series').update({ hardcover_checked_at: new Date().toISOString() }).eq('id', s.id)
+    return null
+  }
+  const r = await storeHardcoverSeries(db, budget, hc)
+  // Ran out of time part-way: look again on the next run, not next month.
+  if (!budget.timeLeft())
+    await db
+      .from('series')
+      .update({ hardcover_checked_at: null })
+      .in(
+        'id',
+        [s.id, r?.seriesId].filter((x): x is string => Boolean(x)),
+      )
+  return r
 }
 
 /**
