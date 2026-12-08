@@ -147,6 +147,9 @@ export const copy = {
           ? 'Read twice. A comfort book?'
           : `Read ${n} times. Clearly a favourite.`,
     addEarlier: 'Add an earlier read',
+    moodsTitle: 'How it felt',
+    moodsHint: (n: number) => `Pick up to ${n}. The numbers are other readers.`,
+    tagsTitle: 'Filed under',
     rereadHelper: 'Your first read stays in your history.',
     whoPeeks: 'Who gets to peek',
     privateHelper: 'Private books stay secret, but still whisper to your For you picks.',

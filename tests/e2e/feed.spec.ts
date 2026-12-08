@@ -20,8 +20,10 @@ test('follow a reader, see their new log on top, kudos persists, profile page', 
   try {
     await page.goto('/people')
     await page.getByRole('searchbox', { name: 'Search people' }).fill(bName)
-    await page.getByRole('button', { name: 'Follow' }).click()
-    await expect(page.getByRole('button', { name: 'Following' })).toBeVisible()
+    // Wait for the search result: the suggested readers also have Follow buttons.
+    const card = page.getByTestId('reader-card').filter({ hasText: `@${bName}` })
+    await card.getByRole('button', { name: 'Follow' }).click()
+    await expect(card.getByRole('button', { name: 'Following' })).toBeVisible()
 
     const b = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_PUBLISHABLE_KEY!, {
       auth: { persistSession: false },
