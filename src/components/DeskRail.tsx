@@ -1,4 +1,4 @@
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import { Avatar } from '@/components/ui/avatar'
 import { copy } from '@/copy'
 import { useAuth } from '@/features/auth/AuthProvider'
@@ -18,6 +18,8 @@ export function DeskRail() {
   const { data: shelf = [] } = useShelf()
   const { data: streak } = useMyStreak()
   const readers = useSuggestedReaders()
+  // The Find friends page already lists these readers; don't show them twice.
+  const onPeople = useLocation().pathname.startsWith('/people')
   return (
     <div className="flex flex-col gap-4">
       <GoalCard booksThisYear={stats?.books_this_year} />
@@ -32,7 +34,7 @@ export function DeskRail() {
           <Heatmap logs={logs} timeZone={profile?.time_zone ?? 'UTC'} finished={shelf} />
         </div>
       </section>
-      {(readers.data?.length ?? 0) > 0 && (
+      {!onPeople && (readers.data?.length ?? 0) > 0 && (
         <section className="rounded-[var(--radius-card)] border border-stone-200 bg-surface p-4">
           <h2 className="font-extrabold">{copy.social.tasteTwins}</h2>
           <ul className="mt-2 flex flex-col gap-2">

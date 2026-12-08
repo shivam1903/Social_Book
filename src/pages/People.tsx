@@ -64,7 +64,7 @@ export function People() {
               </button>
             ))}
           </div>
-          <ul className="flex flex-col gap-3">
+          <ul className="flex flex-col gap-3 desk:grid desk:grid-cols-2">
             {shown.map((p) => (
               <ReaderCard key={p.id} person={p} stats={cards.data?.get(p.id)} />
             ))}
