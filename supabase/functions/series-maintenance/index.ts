@@ -47,8 +47,11 @@ type Job = 'gaps' | 'misses' | 'new-releases' | 'hardcover'
 
 const CAP_MB = 420
 const PERIOD_HOURS: Record<Job, number> = { gaps: 20, misses: 6 * 24, 'new-releases': 20, hardcover: 1 }
-const TIME_BUDGET_MS = 110_000 // Edge Functions stop at 150 s
-const MAX_IMPORTS = 40
+// Light runs: the free-tier database has little CPU and disk headroom (see the 2026-12-08 outage).
+const TIME_BUDGET_MS = 60_000 // Edge Functions stop at 150 s; each statement also stops at 8 s
+const MAX_IMPORTS = 15
+const MAX_HC_SERIES = 20 // series compared with Hardcover per sweep
+const RUN_LEASE_MS = 150_000 // how long a run counts as "still running" if it never clears its mark
 
 const slugify = (s: string) =>
   s
@@ -485,6 +488,7 @@ async function hardcoverSweep(db: Db, budget: Budget) {
   if (!hardcoverToken()) return { error: 'HARDCOVER_TOKEN is not set' }
   const month = new Date(Date.now() - 30 * 86_400_000).toISOString()
   const report: Record<string, string> = {}
+  const more = () => budget.timeLeft() && Object.keys(report).length < MAX_HC_SERIES
   const { data: cov } = await db
     .from('series_coverage')
     .select('readers, missing_positions, series!inner(id, name, source, hardcover_id, hardcover_checked_at)')
@@ -507,7 +511,7 @@ async function hardcoverSweep(db: Db, budget: Budget) {
         b.missing_positions.length - a.missing_positions.length,
     )
   for (const c of due) {
-    if (!budget.timeLeft()) break
+    if (!more()) break
     const r = await refreshFromHardcover(db, budget, c.series)
     report[c.series.name] = r
       ? `${r.linked} linked${r.verified ? ', verified' : ''}${r.missing.length ? `; missing: ${r.missing.join(' | ')}` : ''}`
@@ -521,7 +525,7 @@ async function hardcoverSweep(db: Db, budget: Budget) {
     .or(`hardcover_checked_at.is.null,hardcover_checked_at.lt.${month}`)
     .limit(20)
   for (const g of (gem ?? []) as { id: string; name: string; hardcover_id: number | null }[]) {
-    if (!budget.timeLeft()) break
+    if (!more()) break
     const r = await refreshFromHardcover(db, budget, g)
     report[g.name] = r
       ? `${r.linked} linked${r.verified ? ', verified' : ''}${r.missing.length ? `; missing: ${r.missing.join(' | ')}` : ''}`
@@ -535,7 +539,7 @@ async function hardcoverSweep(db: Db, budget: Budget) {
     .is('resolved_at', null)
     .limit(20)
   for (const m of (asked ?? []) as { id: number; query: string }[]) {
-    if (!budget.timeLeft()) break
+    if (!more()) break
     const hc = await hardcoverByName(m.query, null)
     const r = hc ? await storeHardcoverSeries(db, budget, hc) : null
     if (r?.seriesId) {
@@ -549,7 +553,7 @@ async function hardcoverSweep(db: Db, budget: Budget) {
   // Shelved books with no series.
   const { data: books } = await db.rpc('series_gap_candidates', { p_limit: 40 })
   for (const b of (books ?? []) as { book_id: string; title: string; authors: string[] }[]) {
-    if (!budget.timeLeft()) break
+    if (!more()) break
     const r = await hardcoverForBook(db, budget, b.title, b.authors[0] ?? null)
     if (r) report[`book: ${b.title}`] = r
   }
@@ -958,6 +962,15 @@ Deno.serve(async (req) => {
     return json({ error: 'job must be gaps, misses, new-releases or hardcover' }, 400)
   const db = serviceClient()
 
+  // One series job at a time: skip while another one is still running.
+  const { data: busy } = await db
+    .from('maintenance_runs')
+    .select('job')
+    .neq('job', job)
+    .gt('running_until', new Date().toISOString())
+    .limit(1)
+  if (busy?.length) return json({ skipped: `${busy[0].job} is still running` })
+
   // At most one run per period: claim the slot first, so overlapping calls do nothing.
   const cutoff = new Date(Date.now() - PERIOD_HOURS[job] * 3_600_000).toISOString()
   await db.from('maintenance_runs').upsert({ job }, { onConflict: 'job', ignoreDuplicates: true })
@@ -968,6 +981,10 @@ Deno.serve(async (req) => {
     .or(`last_run_at.is.null,last_run_at.lt.${cutoff}`)
     .select('job')
   if (!claimed?.length) return json({ skipped: 'ran recently' })
+  await db
+    .from('maintenance_runs')
+    .update({ running_until: new Date(Date.now() + RUN_LEASE_MS).toISOString() })
+    .eq('job', job)
 
   const budget = new Budget(db)
   try {
@@ -987,14 +1004,14 @@ Deno.serve(async (req) => {
       over_cap: budget.overCap,
       ms: Date.now() - budget.started,
     }
-    await db.from('maintenance_runs').update({ last_result: summary }).eq('job', job)
+    await db.from('maintenance_runs').update({ last_result: summary, running_until: null }).eq('job', job)
     return json(summary)
   } catch (err) {
     console.error(err)
     const message = err instanceof Error ? err.message : 'failed'
     await db
       .from('maintenance_runs')
-      .update({ last_result: { error: message } })
+      .update({ last_result: { error: message }, running_until: null })
       .eq('job', job)
     return json({ error: message }, 500)
   }
