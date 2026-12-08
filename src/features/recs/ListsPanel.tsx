@@ -135,7 +135,7 @@ export function ListsPanel() {
       )}
 
       {/* The action stays in reach while you pick. */}
-      <div className="fixed inset-x-0 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-10 px-4 desk:bottom-6">
+      <div className="fixed inset-x-0 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-10 px-4 mid:bottom-6">
         <div className="mx-auto flex max-w-lg items-center gap-2 rounded-2xl border border-stone-200 bg-surface p-2 shadow-lg">
           <p className="min-w-0 flex-1 truncate px-2 text-sm text-stone-600" aria-live="polite">
             {summary || copy.hints.listsPick}

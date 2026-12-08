@@ -138,7 +138,7 @@ export function AddPastReads() {
       </div>
 
       {picked.size > 0 && (
-        <div className="fixed inset-x-0 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-10 px-4 desk:bottom-6">
+        <div className="fixed inset-x-0 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-10 px-4 mid:bottom-6">
           <div className="mx-auto flex max-w-lg items-center justify-between gap-3 rounded-2xl bg-stone-900 p-3 pl-4 text-paper shadow-lg">
             <span className="text-sm">
               <b>{picked.size}</b> {picked.size === 1 ? 'book' : 'books'} picked

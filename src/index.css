@@ -97,6 +97,7 @@
 
 @theme {
   /* Laptop layout: side menu and right column from 1100 px. Phones and tablets get one column. */
+  --breakpoint-mid: 900px;
   --breakpoint-desk: 1100px;
 }
 

@@ -21,6 +21,12 @@ test('laptop width: side menu, search bar and right column; phone keeps bottom t
   await menu.getByRole('link', { name: 'Shelves' }).click()
   await expect(page).toHaveURL(/\/shelves/)
 
+  // Smaller laptops: icon-only rail, no right column, no bottom tabs.
+  await page.setViewportSize({ width: 1000, height: 800 })
+  await expect(menu.getByRole('link', { name: 'For you' })).toBeVisible()
+  await expect(page.getByRole('navigation', { name: 'Main' })).toBeHidden()
+  await expect(page.getByRole('complementary', { name: 'Your reading' })).toHaveCount(0)
+
   await page.setViewportSize({ width: 375, height: 800 })
   await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible()
   await expect(page.getByRole('navigation', { name: 'Sections' })).toHaveCount(0)

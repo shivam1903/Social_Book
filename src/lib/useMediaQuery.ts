@@ -16,3 +16,6 @@ export function useMediaQuery(query: string): boolean {
 
 /** The laptop breakpoint, matching Tailwind's `desk:` variant (1100px). */
 export const useIsDesk = () => useMediaQuery('(min-width: 1100px)')
+
+/** Small laptops and big tablets in landscape (900px up): an icon-only side rail, no bottom tabs. */
+export const useIsMid = () => useMediaQuery('(min-width: 900px)')

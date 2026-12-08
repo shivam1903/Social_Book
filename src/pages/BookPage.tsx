@@ -37,7 +37,7 @@ export function BookPage() {
   return (
     <article className="flex flex-col gap-5">
       {/* The cover, blurred and darkened, becomes the page's backdrop: each book gets its own colours. */}
-      <header className="relative -mx-4 -mt-2 overflow-hidden bg-header px-4 pb-5 pt-3 text-white desk:mx-0 desk:mt-0 desk:rounded-[var(--radius-card)] desk:px-6 desk:pb-7 desk:pt-4">
+      <header className="relative -mx-4 -mt-2 overflow-hidden bg-header px-4 pb-5 pt-3 text-white mid:mx-0 mid:mt-0 mid:rounded-[var(--radius-card)] mid:px-6 mid:pb-7 mid:pt-4">
         {book.cover_url && (
           <img
             src={book.cover_url}
@@ -56,7 +56,7 @@ export function BookPage() {
             <ArrowLeft className="size-4" aria-hidden /> Back
           </button>
           <div className="mt-3 flex items-end gap-4">
-            <BookCover book={book} className="w-28 shrink-0 shadow-lg desk:w-44" />
+            <BookCover book={book} className="w-28 shrink-0 shadow-lg mid:w-44" />
             <div className="min-w-0 pb-1">
               <SeriesBadge bookId={book.id} />
               <h1 className="text-[1.9rem] leading-tight font-extrabold">{book.title}</h1>

@@ -9,6 +9,7 @@ import { FollowButton } from '@/features/friends/FollowButton'
 import { Heatmap } from '@/features/logs/Heatmap'
 import { useMyStreak, useRecentLogs } from '@/features/logs/api'
 import { GoalCard } from '@/features/profile/GoalCard'
+import { FriendsReading, NowReading, QuoteOfTheDay } from '@/components/DeskExtras'
 
 /** The laptop's right-hand column: your goal, your last 12 weeks, and readers to follow. */
 export function DeskRail() {
@@ -22,6 +23,7 @@ export function DeskRail() {
   const onPeople = useLocation().pathname.startsWith('/people')
   return (
     <div className="flex flex-col gap-4">
+      <NowReading shelf={shelf} logs={logs} />
       <GoalCard booksThisYear={stats?.books_this_year} />
       <section className="rounded-[var(--radius-card)] border border-stone-200 bg-surface p-4">
         <div className="flex items-baseline justify-between">
@@ -34,6 +36,8 @@ export function DeskRail() {
           <Heatmap logs={logs} timeZone={profile?.time_zone ?? 'UTC'} finished={shelf} />
         </div>
       </section>
+      <QuoteOfTheDay />
+      <FriendsReading />
       {!onPeople && (readers.data?.length ?? 0) > 0 && (
         <section className="rounded-[var(--radius-card)] border border-stone-200 bg-surface p-4">
           <h2 className="font-extrabold">{copy.social.tasteTwins}</h2>

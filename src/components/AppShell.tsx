@@ -10,7 +10,7 @@ import { useSyncTheme } from '@/features/profile/Appearance'
 import { StreakSticker } from '@/components/ui/stickers'
 import { copy } from '@/copy'
 import { DeskRail } from '@/components/DeskRail'
-import { useIsDesk } from '@/lib/useMediaQuery'
+import { useIsDesk, useIsMid } from '@/lib/useMediaQuery'
 import { Avatar } from '@/components/ui/avatar'
 import { useAuth } from '@/features/auth/AuthProvider'
 
@@ -36,6 +36,7 @@ const deskMenu = [
 export function AppShell() {
   const { profile } = useAuth()
   const desk = useIsDesk()
+  const mid = useIsMid()
   useSyncTheme()
   const unread = useUnreadRecCount()
   const { data: streak } = useMyStreak()
@@ -48,20 +49,20 @@ export function AppShell() {
     if (main.current) main.current.scrollTop = 0
   }, [pathname])
   return (
-    <div className="mx-auto flex h-full max-w-lg flex-col desk:max-w-[1360px]">
+    <div className="mx-auto flex h-full max-w-lg flex-col mid:max-w-none desk:max-w-[1440px]">
       {!isSupabaseConfigured && (
         <p className="bg-amber-100 px-4 py-2 text-center text-xs text-amber-900">
           Supabase is not connected yet. Add your keys to .env.local.
         </p>
       )}
-      <header className="flex items-center justify-between gap-2 px-4 pb-1 pt-3 desk:gap-6 desk:border-b desk:border-stone-200 desk:px-7 desk:py-3">
+      <header className="flex items-center justify-between gap-2 px-4 pb-1 pt-3 mid:h-16 mid:shrink-0 mid:gap-6 mid:border-b mid:border-stone-200 mid:px-6 mid:py-0">
         <Link to="/" className="font-book flex items-baseline gap-1 text-2xl font-extrabold text-stone-900">
           Social Book
           <span aria-hidden className="size-[9px] rounded-full bg-coral" />
         </Link>
         <Link
           to="/search"
-          className="hidden h-10 max-w-md flex-1 items-center gap-2 rounded-full bg-stone-100 px-4 text-sm text-stone-500 desk:flex"
+          className="hidden h-10 max-w-md flex-1 items-center gap-2 rounded-full bg-stone-100 px-4 text-sm text-stone-500 mid:flex"
         >
           <Search className="size-4" aria-hidden /> {copy.hints.bookSearch}
         </Link>
@@ -86,17 +87,17 @@ export function AppShell() {
           <Link
             to="/search"
             aria-label="Search books"
-            className="rounded-full p-2 text-stone-700 hover:bg-stone-100 desk:hidden"
+            className="rounded-full p-2 text-stone-700 hover:bg-stone-100 mid:hidden"
           >
             <Search className="size-5" aria-hidden />
           </Link>
           <Link
             to="/log"
-            className="ml-2 hidden items-center gap-1.5 rounded-full bg-brand-600 px-4 py-2 text-sm font-bold text-on-primary desk:flex"
+            className="ml-2 hidden items-center gap-1.5 rounded-full bg-brand-600 px-4 py-2 text-sm font-bold text-on-primary mid:flex"
           >
             <Plus className="size-4" aria-hidden /> Log a read
           </Link>
-          <Link to="/profile" aria-label="Your profile" className="ml-2 hidden desk:block">
+          <Link to="/profile" aria-label="Your profile" className="ml-2 hidden mid:block">
             <Avatar
               name={profile?.display_name ?? profile?.username ?? '?'}
               url={profile?.avatar_url}
@@ -107,19 +108,21 @@ export function AppShell() {
       </header>
       {/* overscroll-contain: our own pull-to-refresh, not the browser's, handles pulling down. */}
       <div className="flex min-h-0 flex-1">
-        {desk && (
+        {mid && (
           <nav
             aria-label="Sections"
-            className="hidden w-[200px] shrink-0 flex-col gap-1 overflow-y-auto px-4 py-5 desk:flex"
+            className="flex w-[72px] shrink-0 flex-col items-center gap-1 overflow-y-auto px-2 py-5 desk:w-[240px] desk:items-stretch desk:px-4"
           >
             {deskMenu.map(({ to, label, icon: Icon }) => (
               <NavLink
                 key={to}
                 to={to}
                 end={to === '/'}
+                aria-label={desk ? undefined : label}
+                title={desk ? undefined : label}
                 className={({ isActive }) =>
                   cn(
-                    'flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm',
+                    'flex items-center gap-3 rounded-xl p-3 text-sm desk:px-3 desk:py-2.5',
                     isActive && !to.includes('?')
                       ? 'bg-stone-100 font-bold text-stone-900'
                       : 'font-medium text-stone-600 hover:bg-stone-100',
@@ -127,16 +130,16 @@ export function AppShell() {
                 }
               >
                 <Icon className="size-5" aria-hidden />
-                {label}
+                {desk && label}
               </NavLink>
             ))}
           </nav>
         )}
         <main
           ref={main}
-          className="min-w-0 flex-1 overflow-y-auto overscroll-y-contain px-4 pb-28 pt-2 desk:px-7 desk:pb-10 desk:pt-6"
+          className="min-w-0 flex-1 overflow-y-auto overscroll-y-contain px-4 pb-28 pt-2 mid:px-6 mid:pb-10 mid:pt-6 desk:px-8"
         >
-          <div className="desk:mx-auto desk:max-w-2xl">
+          <div className="mid:mx-auto mid:max-w-2xl desk:max-w-[720px]">
             <PullToRefresh scroller={main}>
               <Outlet />
             </PullToRefresh>
@@ -153,7 +156,7 @@ export function AppShell() {
       </div>
       <nav
         aria-label="Main"
-        className="fixed inset-x-0 bottom-0 z-10 border-t border-stone-200 bg-surface/95 backdrop-blur desk:hidden"
+        className="fixed inset-x-0 bottom-0 z-10 border-t border-stone-200 bg-surface/95 backdrop-blur mid:hidden"
       >
         <ul className="mx-auto grid max-w-lg grid-cols-5 pb-[env(safe-area-inset-bottom)]">
           {tabs.map(({ to, label, icon: Icon }) =>
