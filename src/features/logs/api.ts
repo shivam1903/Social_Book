@@ -70,6 +70,7 @@ export function useLogReading() {
       queryClient.invalidateQueries({ queryKey: ['logs'] })
       queryClient.invalidateQueries({ queryKey: ['shelf'] })
       queryClient.invalidateQueries({ queryKey: ['feed'] })
+      queryClient.invalidateQueries({ queryKey: ['profile-stats'] })
     },
   })
 }
@@ -93,6 +94,7 @@ export function useFinishBook() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['shelf'] })
       queryClient.invalidateQueries({ queryKey: ['feed'] })
+      queryClient.invalidateQueries({ queryKey: ['profile-stats'] })
       void requestRecsRefresh(true)
     },
   })
