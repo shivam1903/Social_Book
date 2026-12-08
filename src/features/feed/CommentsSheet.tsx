@@ -31,8 +31,10 @@ export function CommentsSheet({ postId, onClose }: { postId: string; onClose: ()
           </button>
         </div>
         <ul className="my-3 flex-1 space-y-3 overflow-y-auto">
-          {isPending && <li className="text-stone-500">Loading…</li>}
-          {!isPending && data.length === 0 && <li className="text-stone-500">No comments yet.</li>}
+          {isPending && <li className="text-stone-500">Gathering the margin notes…</li>}
+          {!isPending && data.length === 0 && (
+            <li className="text-stone-500">No margin notes yet. Scribble the first one.</li>
+          )}
           {data.map((c) => (
             <li key={c.id} className="text-sm">
               <span className="font-semibold">{c.author?.display_name ?? c.author?.username}</span>{' '}
@@ -44,7 +46,7 @@ export function CommentsSheet({ postId, onClose }: { postId: string; onClose: ()
         <form onSubmit={submit} className="flex gap-2 pb-[env(safe-area-inset-bottom)]">
           <Input
             aria-label="Write a comment"
-            placeholder="Write a comment"
+            placeholder="Leave a note in the margin"
             value={body}
             maxLength={1000}
             onChange={(e) => setBody(e.target.value)}

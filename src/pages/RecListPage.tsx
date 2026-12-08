@@ -88,8 +88,8 @@ export function RecListPage() {
       ) : isPending || rebuilding ? (
         <div className="flex flex-col gap-3" aria-busy>
           <p className="flex items-center gap-2 text-sm text-stone-500">
-            <Sparkles className="size-4 animate-pulse text-mark-400" aria-hidden /> Picking books for you.
-            This takes a few seconds.
+            <Sparkles className="size-4 animate-pulse text-mark-400" aria-hidden /> The librarian is off to
+            the stacks. Back in a few seconds.
           </p>
           {[0, 1, 2, 3].map((i) => (
             <div key={i} className="h-28 animate-pulse rounded-2xl bg-stone-200" />
@@ -101,7 +101,8 @@ export function RecListPage() {
         </p>
       ) : items.length === 0 ? (
         <p className="rounded-2xl border border-stone-200 bg-white p-6 text-center text-stone-600">
-          No books matched yet. Try other words, or add a few books you loved so we know your taste.
+          The stacks came up empty. Try other words, or add a few books you loved so our librarian learns your
+          taste.
         </p>
       ) : (
         <>

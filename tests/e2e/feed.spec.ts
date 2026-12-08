@@ -67,7 +67,7 @@ test('a new reader with no friends still gets a feed to browse', async ({ page, 
   const meId = await signInNewUser(page, baseURL!)
   await markOnboarded(meId)
   await page.goto('/')
-  await expect(page.getByText('Nothing from friends yet.')).toBeVisible()
+  await expect(page.getByText('The reading room is quiet. Too quiet.')).toBeVisible()
   const trending = page.getByRole('list', { name: 'Trending this week' })
   await expect(trending.getByRole('link').first()).toBeVisible({ timeout: 20_000 })
   await expect(

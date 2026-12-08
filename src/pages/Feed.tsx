@@ -17,7 +17,7 @@ export function Feed() {
         empty={
           <div className="flex flex-col gap-6">
             <div className="rounded-2xl border border-stone-200 bg-white p-4 text-stone-600">
-              <p className="font-medium text-stone-800">Nothing from friends yet.</p>
+              <p className="font-medium text-stone-800">The reading room is quiet. Too quiet.</p>
               <p className="mt-1 text-sm">
                 <Link to="/people" className="font-medium text-brand-600">
                   Follow readers
@@ -26,7 +26,7 @@ export function Feed() {
                 <Link to="/log" className="font-medium text-brand-600">
                   log today’s reading
                 </Link>{' '}
-                to fill this feed. Meanwhile, here’s what people are reading.
+                to fill these pages. Meanwhile, here’s what’s flying off the shelves.
               </p>
             </div>
             <Discover />

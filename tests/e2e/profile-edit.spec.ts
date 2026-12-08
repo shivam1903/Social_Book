@@ -80,7 +80,9 @@ test('edit profile (photo, bio, socials) and open followers and following lists'
   await page.getByRole('link', { name: /1 follower$/ }).click()
   await expect(page.getByTestId('follow-list')).toContainText('@arjun_pages')
   await page.getByRole('link', { name: 'Following' }).click()
-  await expect(page.getByText('You’re not following anyone yet.')).toBeVisible()
+  await expect(
+    page.getByText('You’re not following anyone yet. Reading is better with company.'),
+  ).toBeVisible()
   await page.getByRole('link', { name: 'Followers' }).click()
   const followBack = page.getByTestId('follow-list').getByRole('button', { name: 'Follow back' })
   await followBack.click()

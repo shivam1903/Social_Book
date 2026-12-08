@@ -29,12 +29,12 @@ export function Notifications() {
   return (
     <section className="flex flex-col gap-4">
       <h1 className="text-2xl font-bold">Notifications</h1>
-      {isPending && <p className="text-stone-500">Loading…</p>}
+      {isPending && <p className="text-stone-500">Checking the returns slot…</p>}
       {!isPending && items.length === 0 && (
         <div className="rounded-2xl border border-stone-200 bg-white p-6 text-center">
-          <p className="font-book text-lg font-semibold">Nothing here yet</p>
+          <p className="font-book text-lg font-semibold">No letters in the book drop</p>
           <p className="mt-1 text-sm text-stone-500">
-            When someone follows you or a friend sends you a book, it shows up here.
+            When a reader follows you or a friend slips you a book, you’ll find the note here.
           </p>
           <Link to="/people" className="mt-3 inline-block text-sm font-medium text-brand-600">
             Find friends

@@ -113,7 +113,9 @@ export function ReviewBox({ entry }: { entry: ShelfItem }) {
         className="w-full rounded-xl border border-stone-300 bg-white p-3 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
       />
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs text-stone-500">Only you can see it unless you share it.</span>
+        <span className="text-xs text-stone-500">
+          A diary entry: only you can see it unless you share it.
+        </span>
         <div className="flex gap-2">
           {entry.review && !dirty && entry.status === 'read' && (
             <Button

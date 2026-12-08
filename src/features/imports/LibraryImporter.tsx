@@ -125,11 +125,11 @@ export function LibraryImporter({ inOnboarding = false }: { inOnboarding?: boole
                 />
               </div>
               <p className="text-xs text-stone-500">
-                Keep this page open. Big libraries take a few minutes while we find each book.
+                Keep this page open while we unpack the boxes. Big libraries take a few minutes.
               </p>
             </>
           ) : (
-            <p className="font-semibold">{error ? 'The import stopped partway.' : 'All done.'}</p>
+            <p className="font-semibold">{error ? 'The move stopped partway.' : 'Every box unpacked.'}</p>
           )}
           <p className="text-sm text-stone-700" data-testid="library-result">
             Added {progress.added} to your shelves

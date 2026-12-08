@@ -120,7 +120,7 @@ export function Heatmap({
           </div>
           {dayLogs.length === 0 && dayFinished.length === 0 ? (
             <p className="mt-1 text-sm text-stone-500">
-              No reading logged.{' '}
+              A blank page this day.{' '}
               <Link to="/log" className="font-medium text-brand-600">
                 Log a session
               </Link>

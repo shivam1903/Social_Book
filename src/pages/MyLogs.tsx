@@ -18,10 +18,10 @@ export function MyLogs() {
       </Link>
       <h1 className="text-2xl font-semibold">Your logs</h1>
       <p className="-mt-2 text-sm text-stone-600">
-        Fix a day, the pages or the note, or add a quote from that session.
+        Your reading diary. Fix a day, the pages or the note, or add a quote from that sitting.
       </p>
       {isPending ? (
-        <p className="text-stone-500">Loading…</p>
+        <p className="text-stone-500">Opening the diary…</p>
       ) : (
         <LogList logs={data?.logs ?? []} editId={editId} />
       )}

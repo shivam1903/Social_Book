@@ -8,9 +8,11 @@ export function SentRecs() {
   return (
     <section className="flex flex-col gap-4">
       <h1 className="text-2xl font-bold">Sent recommendations</h1>
-      {isPending && <p className="text-stone-500">Loading…</p>}
+      {isPending && <p className="text-stone-500">Checking the outgoing post…</p>}
       {!isPending && data.length === 0 && (
-        <p className="text-stone-500">Open any book and tap Recommend to send it to a friend.</p>
+        <p className="text-stone-500">
+          No books passed along yet. Open any book and tap Recommend to slip it to a friend.
+        </p>
       )}
       <ul className="flex flex-col gap-3">
         {data.map((r) => (

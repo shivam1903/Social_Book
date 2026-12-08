@@ -42,7 +42,7 @@ export function RecommendSheet({
           </button>
         </div>
         {isPending ? (
-          <p className="text-stone-500">Loading friends…</p>
+          <p className="text-stone-500">Rounding up your book club…</p>
         ) : friends.length === 0 ? (
           <p className="text-sm text-stone-600">
             You can recommend to friends who follow you back.{' '}
@@ -97,7 +97,7 @@ export function RecommendSheet({
         </label>
         <Button onClick={submit} disabled={!picked.length || send.isPending}>
           {send.isPending
-            ? 'Sending…'
+            ? 'Sliding it across the table…'
             : `Send to ${picked.length || ''} ${picked.length === 1 ? 'friend' : 'friends'}`}
         </Button>
         {send.error && <p className="text-sm text-red-700">{send.error.message}</p>}

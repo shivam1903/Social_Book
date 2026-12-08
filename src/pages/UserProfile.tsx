@@ -17,7 +17,7 @@ export function UserProfile() {
   const { data: stats } = useProfileStats(person?.id)
   const { data: follows } = useMyFollows()
 
-  if (isPending) return <p className="text-stone-500">Loading…</p>
+  if (isPending) return <p className="text-stone-500">Pulling their library card…</p>
   if (!person) return <p>No reader called @{username}.</p>
   if (person.id === session?.user.id) return <Navigate to="/profile" replace />
 
@@ -44,7 +44,7 @@ export function UserProfile() {
           <h2 className="-mb-2 font-semibold">Activity</h2>
           <FeedList
             authorId={person.id}
-            empty={<p className="text-center text-stone-500">No activity yet.</p>}
+            empty={<p className="text-center text-stone-500">Their pages are still blank.</p>}
           />
         </>
       ) : (

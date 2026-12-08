@@ -73,10 +73,10 @@ export function Shelves() {
         </div>
       )}
       {isPending ? (
-        <p className="text-stone-500">Loading…</p>
+        <p className="text-stone-500">Dusting the shelves…</p>
       ) : items.length === 0 ? (
         <p className="py-8 text-center text-stone-500">
-          Nothing here yet.{' '}
+          Just dust and possibility.{' '}
           {tab === 'read' ? (
             <Link to="/add-past" className="text-brand-600">
               Add books you’ve read

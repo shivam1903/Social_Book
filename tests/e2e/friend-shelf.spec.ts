@@ -27,7 +27,7 @@ test("a friend's profile shows what they're reading and their shelves, only once
     books!.find((b) => b.title === t)!,
   )
   const { error: insErr } = await admin!.from('user_books').insert([
-    { user_id: friendId, book_id: reading.id, status: 'reading' },
+    { user_id: friendId, book_id: reading.id, status: 'reading', visibility: 'followers' },
     { user_id: friendId, book_id: read.id, status: 'read', rating: 4, visibility: 'public' },
     { user_id: friendId, book_id: want.id, status: 'want', visibility: 'private' },
   ])
@@ -46,7 +46,7 @@ test("a friend's profile shows what they're reading and their shelves, only once
     if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/friend.png` })
     // A book they keep to themselves never shows.
     await page.getByRole('tab', { name: /Want to read/ }).click()
-    await expect(page.getByText('Nothing on Want to read yet.')).toBeVisible()
+    await expect(page.getByText('Their to-be-read pile is empty, for now.')).toBeVisible()
   } finally {
     await admin!.auth.admin.deleteUser(friendId)
   }

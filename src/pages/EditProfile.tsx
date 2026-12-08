@@ -116,7 +116,7 @@ export function EditProfile() {
             onClick={() => fileRef.current?.click()}
           >
             <Camera className="size-4" aria-hidden />
-            {uploading ? 'Uploading…' : photo ? 'Change photo' : 'Add photo'}
+            {uploading ? 'Developing the photo…' : photo ? 'Change photo' : 'Add photo'}
           </Button>
           {photo && (
             <button type="button" onClick={() => setPhoto(null)} className="px-1 text-sm text-stone-500">
@@ -144,7 +144,7 @@ export function EditProfile() {
           value={bio}
           maxLength={160}
           rows={2}
-          placeholder="What you love to read"
+          placeholder="Your reading life in a line, like a blurb"
           onChange={(e) => setBio(e.target.value)}
           className="rounded-xl border border-stone-300 bg-white p-3 font-normal outline-none focus:border-brand-500"
         />
@@ -155,7 +155,9 @@ export function EditProfile() {
         <h2 id="socials" className="font-semibold">
           Socials
         </h2>
-        <p className="-mt-1 text-sm text-stone-500">Readers can tap these on your profile to find you.</p>
+        <p className="-mt-1 text-sm text-stone-500">
+          Leave a trail of breadcrumbs: readers can tap these on your profile to find you.
+        </p>
         <ul className="flex flex-col divide-y divide-stone-200 rounded-2xl border border-stone-200 bg-white">
           {NETWORKS.map((n) => (
             <SocialRow

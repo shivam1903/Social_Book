@@ -14,7 +14,7 @@ const TABS = [
 export function FriendShelves({ userId, name }: { userId: string; name: string }) {
   const { data = [], isPending } = useFriendShelf(userId)
   const [tab, setTab] = useState<'read' | 'want'>('read')
-  if (isPending) return <p className="text-sm text-stone-500">Loading shelves…</p>
+  if (isPending) return <p className="text-sm text-stone-500">Peeking at their shelves…</p>
   const reading = data.filter((b) => b.status === 'reading')
   const shelf = data.filter((b) => b.status === tab)
   const count = (s: string) => data.filter((b) => b.status === s).length
@@ -66,7 +66,7 @@ export function FriendShelves({ userId, name }: { userId: string; name: string }
           <ShelfGrid items={shelf} showRating={tab === 'read'} />
         ) : (
           <p className="text-center text-sm text-stone-500">
-            {tab === 'read' ? 'No books on Read yet.' : 'Nothing on Want to read yet.'}
+            {tab === 'read' ? 'The Read shelf is still bare.' : 'Their to-be-read pile is empty, for now.'}
           </p>
         )}
       </section>

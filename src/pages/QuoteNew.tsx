@@ -83,7 +83,7 @@ export function QuoteNew() {
     navigate('/')
   }
 
-  if (!bookId) return <p>Pick a book from the Log tab first.</p>
+  if (!bookId) return <p>Pick a book from the Log tab first, so we know whose words these are.</p>
 
   return (
     <section className="flex flex-col gap-4">
@@ -142,7 +142,7 @@ export function QuoteNew() {
             ))}
           </div>
           <Button onClick={useCrop} disabled={busy}>
-            {busy ? 'Preparing…' : 'Use this crop'}
+            {busy ? 'Trimming the margins…' : 'Use this crop'}
           </Button>
         </div>
       )}
@@ -158,7 +158,7 @@ export function QuoteNew() {
           <div className="flex gap-2">
             <Button variant="outline" size="sm" onClick={runOcr} disabled={ocrBusy}>
               {ocrBusy ? <Loader2 className="size-4 animate-spin" /> : <ScanText className="size-4" />}
-              {ocrBusy ? 'Reading text…' : 'Read text from photo'}
+              {ocrBusy ? 'Squinting at the page…' : 'Read text from photo'}
             </Button>
             <Button
               variant="ghost"
@@ -189,7 +189,7 @@ export function QuoteNew() {
         <Input type="number" inputMode="numeric" value={page} onChange={(e) => setPage(e.target.value)} />
       </label>
       <Button size="lg" onClick={submit} disabled={post.isPending || (!image && !text.trim())}>
-        {post.isPending ? 'Posting…' : 'Share quote'}
+        {post.isPending ? 'Pinning it to the board…' : 'Share quote'}
       </Button>
       {post.error && <p className="text-sm text-red-700">{post.error.message}</p>}
     </section>

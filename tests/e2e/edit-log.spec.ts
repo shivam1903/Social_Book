@@ -58,7 +58,7 @@ test('edit a log from the feed and the profile, then delete it', async ({ page, 
     await page.getByRole('button', { name: /^Edit log for / }).click()
     await editor.getByRole('button', { name: 'Delete' }).click()
     await editor.getByRole('button', { name: 'Delete for good' }).click()
-    await expect(page.getByText('No logs yet.')).toBeVisible()
+    await expect(page.getByText(/fresh notebook/)).toBeVisible()
     const { count } = await admin!
       .from('posts')
       .select('id', { count: 'exact', head: true })

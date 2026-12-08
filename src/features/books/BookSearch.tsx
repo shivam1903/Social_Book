@@ -51,7 +51,7 @@ export function BookSearch({
         <Input
           type="search"
           aria-label="Search books"
-          placeholder="Search by title or author"
+          placeholder="A title, an author, a half-remembered name"
           className="pl-10"
           value={text}
           autoFocus={autoFocus}

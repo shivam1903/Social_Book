@@ -12,7 +12,7 @@ export function NextInSeries({ onShelf }: { onShelf: Set<string> }) {
   return (
     <section aria-labelledby="next-in-series" className="flex flex-col gap-2">
       <h2 id="next-in-series" className="font-semibold">
-        Next in your series
+        The saga continues
       </h2>
       <ul className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-1" data-testid="next-in-series">
         {data.map((n) => (

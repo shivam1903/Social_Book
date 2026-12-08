@@ -137,7 +137,7 @@ export function ListsPanel() {
       <div className="fixed inset-x-0 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-10 px-4">
         <div className="mx-auto flex max-w-lg items-center gap-2 rounded-2xl border border-stone-200 bg-white p-2 shadow-lg">
           <p className="min-w-0 flex-1 truncate px-2 text-sm text-stone-600" aria-live="polite">
-            {summary || 'Pick moods, genres or describe it'}
+            {summary || 'Pick a mood, an aisle, or describe it'}
           </p>
           {ready && (
             <button

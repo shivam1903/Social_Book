@@ -165,12 +165,12 @@ export function ForYou() {
       </div>
       <p className="-mt-1 text-sm text-stone-500">
         {tab === 'up_next'
-          ? 'Your Want to read list, ordered by how well each book fits you.'
+          ? 'Your to-be-read pile, stacked with the best fit on top.'
           : tab === 'lists'
-            ? 'Lists made on the spot for a genre, a mood, or whatever you describe.'
+            ? 'Tell us a mood and our librarian pulls a stack, fresh off the cart.'
             : tab === 'friends'
-              ? 'Books your friends recommended to you. They’re also on your Want to read shelf.'
-              : 'Your full list: books close to what you love, boosted by friends and saved videos.'}
+              ? 'Books your friends slipped into your hands. They’re waiting on your Want to read shelf too.'
+              : 'Hand-picked by our librarian: books that rhyme with the ones you love, plus friends’ and video picks.'}
       </p>
       {tab === 'discover' && <NextInSeries onShelf={onShelf} />}
       {tab === 'lists' ? (
@@ -186,14 +186,14 @@ export function ForYou() {
       ) : items.length === 0 ? (
         <p className="rounded-2xl border border-stone-200 bg-white p-6 text-center text-stone-600">
           {tab === 'up_next' ? (
-            <>Nothing on Want to read yet. Add books from Picks or Lists.</>
+            <>Your to-be-read pile is suspiciously short. Grab a few from Picks or Lists.</>
           ) : (
             <>
-              Rate a few books or{' '}
+              Our librarian needs a hint. Rate a few books or{' '}
               <Link to="/profile/taste" className="font-medium text-brand-600">
                 set your taste
               </Link>{' '}
-              to get picks.
+              and the shelves will start whispering.
             </>
           )}
         </p>

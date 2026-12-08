@@ -24,7 +24,7 @@ export function People() {
       <div>
         <h1 className="text-2xl font-bold">Find friends</h1>
         <p className="mt-1 text-sm text-stone-500">
-          Follow readers to see their sessions and quotes in your feed.
+          Every good book club starts with one follow. Their reading and quotes land in your feed.
         </p>
       </div>
       <div className="relative">
@@ -71,7 +71,9 @@ export function People() {
             ))}
           </ul>
           {shown.length === 0 && (
-            <p className="text-center text-sm text-stone-500">No one here has linked that yet.</p>
+            <p className="text-center text-sm text-stone-500">
+              No one in the reading room has linked that yet.
+            </p>
           )}
         </>
       )}

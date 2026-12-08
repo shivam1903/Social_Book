@@ -32,9 +32,9 @@ export function FromFriends() {
     return (
       <div className="flex flex-col items-center gap-2 rounded-2xl border border-stone-200 bg-white p-6 text-center text-stone-600">
         <Users className="size-6 text-brand-600" aria-hidden />
-        <p>No recommendations from friends yet.</p>
+        <p>No books slipped your way yet.</p>
         <p className="text-sm">
-          When a friend sends you a book it lands here and on your Want to read shelf.{' '}
+          When a friend passes you a book, it lands here and on your Want to read shelf.{' '}
           <Link to="/people" className="font-medium text-brand-600">
             Find friends
           </Link>

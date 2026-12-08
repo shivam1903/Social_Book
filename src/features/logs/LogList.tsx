@@ -16,7 +16,11 @@ export function LogList({ logs, editId }: { logs: ReadingLog[]; editId?: string 
     setEditing(editId ?? null)
   }, [editId])
   if (!logs.length)
-    return <p className="text-sm text-stone-500">No logs yet. Your reading sessions will show up here.</p>
+    return (
+      <p className="text-sm text-stone-500">
+        Your reading diary is a fresh notebook. Log a session and the first entry appears here.
+      </p>
+    )
   return (
     <ul className="flex flex-col divide-y divide-stone-200 rounded-2xl border border-stone-200 bg-white">
       {logs.map((log) =>
@@ -147,7 +151,7 @@ function LogEditor({ log, onDone }: { log: ReadingLog; onDone: () => void }) {
         {error && <p className="text-sm text-red-700">{error.message}</p>}
         <div className="flex flex-wrap items-center gap-2">
           <Button type="submit" size="sm" disabled={!valid || edit.isPending}>
-            {edit.isPending ? 'Saving…' : 'Save'}
+            {edit.isPending ? 'Inking it in…' : 'Save'}
           </Button>
           <Button type="button" size="sm" variant="ghost" onClick={onDone}>
             Cancel

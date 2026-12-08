@@ -54,7 +54,7 @@ export function Profile() {
         <div className="mt-3">
           <Heatmap logs={logs} timeZone={profile?.time_zone ?? 'UTC'} finished={shelf} />
         </div>
-        <p className="mt-2 text-center text-xs text-stone-500">Tap a day to see what you read.</p>
+        <p className="mt-2 text-center text-xs text-stone-500">Tap a day to flip back to what you read.</p>
       </div>
 
       <section aria-labelledby="your-logs" className="flex flex-col gap-2">
@@ -82,7 +82,7 @@ export function Profile() {
             ))}
           </ul>
         ) : (
-          <p className="text-sm text-stone-500">No genres yet.</p>
+          <p className="text-sm text-stone-500">No favourite aisles yet.</p>
         )}
       </div>
 

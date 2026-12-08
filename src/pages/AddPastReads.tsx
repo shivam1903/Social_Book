@@ -68,7 +68,7 @@ export function AddPastReads() {
       <div>
         <h1 className="text-2xl font-bold">Add books you’ve read</h1>
         <p className="mt-1 text-sm text-stone-600">
-          Bring in your reading history in a few taps: snap your bookshelf, pick a whole series, or search.
+          Every book you’ve loved deserves a spot. Snap your bookshelf, pick a whole series, or search.
         </p>
       </div>
       <Link
@@ -78,7 +78,7 @@ export function AddPastReads() {
         <FileUp className="size-5 shrink-0 text-brand-700" aria-hidden />
         <span className="flex-1">
           <span className="block font-semibold">Coming from Goodreads or StoryGraph?</span>
-          <span className="text-stone-600">Bring your whole library over in one go.</span>
+          <span className="text-stone-600">Move your whole library in, boxes and all, in one go.</span>
         </span>
         <ChevronRight className="size-4 text-stone-400" aria-hidden />
       </Link>
@@ -255,7 +255,7 @@ function PhotoTab({ picked, toggle, shelved }: TabProps) {
     const list = [...files].slice(0, 5)
     setNotes([])
     for (const [i, file] of list.entries()) {
-      setProgress(list.length > 1 ? `Reading photo ${i + 1} of ${list.length}…` : 'Reading your photo…')
+      setProgress(list.length > 1 ? `Reading photo ${i + 1} of ${list.length}…` : 'Reading the spines…')
       try {
         const res = await read.mutateAsync(file)
         if (res.note) setNotes((n) => [...n, res.note!])
@@ -399,7 +399,7 @@ function SeriesTab({ picked, toggle, shelved, authors }: TabProps & { authors: s
         </p>
       )}
       {result && !result.series && (
-        <p className="text-sm text-stone-600">No book series found by that name. Check the spelling?</p>
+        <p className="text-sm text-stone-600">No saga by that name in our stacks. Check the spelling?</p>
       )}
       {result?.series && (
         <div className="flex flex-col gap-2">

@@ -70,7 +70,7 @@ export function Import() {
     <section className="flex flex-col gap-4">
       <h1 className="text-2xl font-bold">Import books</h1>
       <p className="-mt-2 text-sm text-stone-600">
-        Found a reel or short full of book picks? Bring them in and see which ones fit you.
+        Spotted a reel or short raving about books? Rescue the titles and see which ones suit your shelf.
       </p>
       <Link
         to="/import/library"
@@ -79,7 +79,7 @@ export function Import() {
         <FileUp className="size-5 shrink-0 text-brand-700" aria-hidden />
         <span className="flex-1">
           <span className="block font-semibold">Coming from Goodreads or StoryGraph?</span>
-          <span className="text-stone-600">Bring your whole library over in one go.</span>
+          <span className="text-stone-600">Move your whole library in, boxes and all, in one go.</span>
         </span>
         <ChevronRight className="size-4 text-stone-400" aria-hidden />
       </Link>
@@ -161,7 +161,7 @@ export function Import() {
       <Button onClick={() => go()} disabled={!canRun || run.isPending}>
         {run.isPending ? (
           <>
-            <Loader2 className="size-4 animate-spin" aria-hidden /> Finding books…
+            <Loader2 className="size-4 animate-spin" aria-hidden /> Combing the shelves…
           </>
         ) : (
           'Find books'
@@ -181,7 +181,9 @@ export function Import() {
               )}
             </div>
           )}
-          {result.items.length === 0 && !result.note && <p className="text-stone-600">No books found.</p>}
+          {result.items.length === 0 && !result.note && (
+            <p className="text-stone-600">Not a single book in there. Plot twist.</p>
+          )}
           <ul className="flex flex-col gap-2" aria-label="Books found">
             {result.items.map((i) => (
               <ImportRow
@@ -236,7 +238,7 @@ function ImportRow({
         <div className="flex-1">
           <p className="font-medium">{item.title_guess}</p>
           {item.author_guess && <p className="text-stone-500">{item.author_guess}</p>}
-          <p className="text-xs text-stone-500">Not found in the catalogue.</p>
+          <p className="text-xs text-stone-500">Not on our shelves yet.</p>
         </div>
         <Link
           to={`/search?q=${encodeURIComponent(item.title_guess)}`}

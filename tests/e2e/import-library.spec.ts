@@ -32,7 +32,7 @@ test('import a Goodreads library: shelves, rating, date read, review; unknown bo
   if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/import-summary.png` })
   await summary.getByRole('button', { name: 'Import 4 books' }).click()
 
-  await expect(page.getByText('All done.')).toBeVisible({ timeout: 90_000 })
+  await expect(page.getByText('Every box unpacked.')).toBeVisible({ timeout: 90_000 })
   await expect(page.getByTestId('library-result')).toContainText('Added 3 to your shelves')
   await expect(page.getByTestId('library-missing')).toContainText('Zzqx Notabook Whatsoever')
   if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/import-done.png` })

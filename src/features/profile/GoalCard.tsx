@@ -58,7 +58,7 @@ export function GoalCard({ booksThisYear }: { booksThisYear: number | undefined 
         className="flex items-center gap-2 rounded-2xl border border-dashed border-stone-300 p-3 text-left text-sm text-stone-600"
       >
         <Target className="size-5 text-brand-600" aria-hidden />
-        Set a reading goal for {year}
+        How many books will {year} hold? Set a reading goal
       </button>
     )
 
@@ -78,7 +78,7 @@ export function GoalCard({ booksThisYear }: { booksThisYear: number | undefined 
       </div>
       <p className="text-sm text-stone-700">
         <span className="font-book text-xl font-semibold tabular-nums">{done}</span> of {goal} books
-        {done >= goal ? ' · goal reached!' : ` · ${goal - done} to go`}
+        {done >= goal ? '. The end! Goal reached.' : `, ${goal - done} chapters of your year to go`}
       </p>
       <div
         className="h-2 overflow-hidden rounded-full bg-stone-100"

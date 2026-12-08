@@ -43,7 +43,7 @@ export function FollowList({ kind }: { kind: FollowKind }) {
       </nav>
       {/* An empty cached list may be out of date (you just followed someone): wait for the refetch. */}
       {isPending || !person || (isFetching && !people?.length) ? (
-        <p className="text-stone-500">Loading…</p>
+        <p className="text-stone-500">Taking the register…</p>
       ) : people?.length ? (
         <ul
           className="divide-y divide-stone-200 rounded-2xl border border-stone-200 bg-white px-4"
@@ -70,11 +70,11 @@ export function FollowList({ kind }: { kind: FollowKind }) {
           <p>
             {kind === 'followers'
               ? username
-                ? 'No followers yet.'
-                : 'Nobody follows you yet.'
+                ? 'No followers yet. A quiet corner of the library.'
+                : 'No followers yet. Every great author started with zero.'
               : username
-                ? 'Not following anyone yet.'
-                : 'You’re not following anyone yet.'}
+                ? 'Not following anyone yet. A lone reader.'
+                : 'You’re not following anyone yet. Reading is better with company.'}
           </p>
           {!username && (
             <Link to="/people" className="font-medium text-brand-700">
