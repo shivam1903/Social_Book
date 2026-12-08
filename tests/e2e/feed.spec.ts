@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
 import { expect, test } from '@playwright/test'
 import { admin, markOnboarded, signInNewUser } from './fixtures.ts'
+import { anyLine, lines } from './copyLines.ts'
 
 test.skip(!admin, 'SUPABASE_URL / SUPABASE_SECRET_KEY not set')
 
@@ -71,7 +72,7 @@ test('a new reader with no friends still gets a feed to browse', async ({ page, 
   const meId = await signInNewUser(page, baseURL!)
   await markOnboarded(meId)
   await page.goto('/')
-  await expect(page.getByText('The reading room is quiet. Too quiet.')).toBeVisible()
+  await expect(page.getByText(anyLine(lines.empty.feed))).toBeVisible()
   const trending = page.getByRole('list', { name: 'Trending this week' })
   await expect(trending.getByRole('link').first()).toBeVisible({ timeout: 20_000 })
   await expect(

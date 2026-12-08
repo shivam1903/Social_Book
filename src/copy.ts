@@ -4,24 +4,181 @@
  * never snarky about what people read. Shelf names, field labels and destructive actions stay
  * plain. Keep sentences under 15 words, Indian English spelling, no emoji.
  */
-export const copy = {
+/**
+ * Rotating lines: a group of variants for one spot. A spot keeps the same line while you stay
+ * on a page (so it never flickers on re-render) and gets a fresh one, never the same as last
+ * time, when you come back to the page. Keep every variant equally clear: rotate the flavour,
+ * never the meaning. Tab names, button labels and shelf names stay single and plain.
+ */
+type Lines = readonly [string, ...string[]]
+
+const chosen = new Map<string, { visit: string; i: number }>()
+
+/** One visit to a page: React Router gives each navigation its own history key. */
+function currentVisit(): string {
+  if (typeof window === 'undefined') return ''
+  const state: unknown = window.history.state
+  const key = state && typeof state === 'object' && 'key' in state ? String(state.key) : ''
+  return `${window.location.pathname}#${key}`
+}
+
+/** Picks the line for `key`, stable for one visit to a page. Exported for tests. */
+export function vary(key: string, options: Lines): string {
+  const visit = currentVisit()
+  const prev = chosen.get(key)
+  if (prev && prev.visit === visit && prev.i < options.length) return options[prev.i]
+  let i = Math.floor(Math.random() * options.length)
+  if (options.length > 1 && prev && i === prev.i) i = (i + 1) % options.length
+  chosen.set(key, { visit, i })
+  return options[i]
+}
+
+/** Turns a group of variant lists into an object whose fields read as one picked line. */
+function rotating<O extends Record<string, Lines>>(group: string, o: O): { readonly [K in keyof O]: string } {
+  const out = {} as { [K in keyof O]: string }
+  for (const k of Object.keys(o) as (keyof O & string)[]) {
+    Object.defineProperty(out, k, { enumerable: true, get: () => vary(`${group}.${k}`, o[k]) })
+  }
+  return out
+}
+
+/** Every variant, for tests that need to accept any of them. */
+export const lines = {
   /** While something loads: one short line, in the library voice. */
   loading: {
-    feedMore: 'Fetching the next chapter…',
-    comments: 'Gathering the margin notes…',
-    log: 'Finding your bookmark…',
-    notifications: 'Checking the returns slot…',
-    reader: 'Pulling their library card…',
-    shelves: 'Dusting the shelves…',
-    book: 'Fetching it from the stacks…',
-    description: 'Reading the back cover…',
-    followList: 'Taking the register…',
-    sentRecs: 'Checking the outgoing post…',
-    diary: 'Opening the diary…',
-    series: 'Lining up the volumes…',
-    friendShelves: 'Peeking at their shelves…',
-    bookClub: 'Rounding up your book club…',
+    feedMore: ['Fetching the next chapter…', 'Turning the page…', 'More stories coming off the cart…'],
+    comments: ['Gathering the margin notes…', 'Collecting the comments…', 'Reading the margins…'],
+    log: ['Finding your bookmark…', 'Opening to the right page…', 'Finding where you left off…'],
+    notifications: ['Checking the returns slot…', 'Sorting the post…', 'Peeking in the book drop…'],
+    reader: [
+      'Pulling their library card…',
+      'Looking up this reader…',
+      'Finding their corner of the library…',
+    ],
+    shelves: ['Dusting the shelves…', 'Straightening the spines…', 'Counting your books…'],
+    book: ['Fetching it from the stacks…', 'Climbing the library ladder…', 'Finding it on the shelf…'],
+    description: ['Reading the back cover…', 'Flipping to the blurb…'],
+    followList: ['Taking the register…', 'Calling the roll…', 'Checking the guest list…'],
+    sentRecs: ['Checking the outgoing post…', 'Looking through the notes you sent…'],
+    diary: ['Opening the diary…', 'Flipping through your entries…', 'Finding the right notebook…'],
+    series: ['Lining up the volumes…', 'Putting the books in order…'],
+    friendShelves: ['Peeking at their shelves…', 'Browsing their bookcase…'],
+    bookClub: ['Rounding up your book club…', 'Gathering your reading friends…'],
   },
+  /** Empty shelves, lists and pages. Titles rotate too; button labels stay single. */
+  empty: {
+    feed: [
+      'The reading room is quiet. Too quiet.',
+      'Not a page rustling in here yet.',
+      'All quiet in the reading room.',
+      'Nobody’s turned a page here yet.',
+    ],
+    comments: [
+      'No margin notes yet. Scribble the first one.',
+      'No comments yet. Start the conversation.',
+      'Clean margins so far. Be the first to write in them.',
+    ],
+    upNext: [
+      'Your to-be-read pile is suspiciously short. Grab a few from Picks or Lists.',
+      'Nothing waiting in your to-be-read pile. Picks and Lists can fix that.',
+      'An empty to-be-read pile? Raid Picks or Lists for a few.',
+    ],
+    notificationsTitle: ['No letters in the book drop', 'Nothing new in the post', 'All caught up'],
+    notifications: [
+      'When a reader follows you or a friend slips you a book, you’ll find the note here.',
+      'New followers and books from friends show up here.',
+      'When someone follows you or recommends a book, the note lands here.',
+    ],
+    readerActivity: [
+      'Their pages are still blank.',
+      'No reading logged here yet.',
+      'Nothing on their page yet.',
+    ],
+    shelf: [
+      'Every great reader started with one book they swore they would get to. Add yours.',
+      'Shelves look better with books on them. Add your first.',
+      'Start with one book you loved. The rest will follow.',
+    ],
+    shelfTitle: ['Just dust and possibility', 'Empty shelves, big plans', 'Room for a whole library'],
+    tbrTitle: [
+      'Your TBR pile is suspiciously light',
+      'Nothing in your TBR pile yet',
+      'Your TBR pile has room to grow',
+    ],
+    showMyType: ['Show me my type'],
+    pasteReel: ['Paste a Reel or Short'],
+    genres: ['No favourite genres yet.', 'No favourite genres picked yet.'],
+    book: ['This one’s gone missing from the stacks.', 'We couldn’t find this book.'],
+    description: ['The back cover is blank on this one.', 'No description for this book yet.'],
+    theirFollowers: [
+      'No followers yet. A quiet corner of the library.',
+      'No followers yet. Be the first to follow.',
+    ],
+    myFollowers: [
+      'No followers yet. Every great author started with zero.',
+      'No followers yet. Share a quote and readers will find you.',
+    ],
+    theirFollowing: ['Not following anyone yet. A lone reader.', 'Not following anyone yet.'],
+    myFollowing: [
+      'You’re not following anyone yet. Reading is better with company.',
+      'You’re not following anyone yet. Find a few readers to follow.',
+    ],
+    sentRecs: [
+      'No books passed along yet. Open any book and tap Recommend to slip it to a friend.',
+      'You haven’t recommended a book yet. Tap Recommend on any book page.',
+    ],
+    fromFriends: [
+      'No books slipped your way yet.',
+      'No recommendations from friends yet.',
+      'Your friends haven’t sent you a book yet.',
+    ],
+    diary: [
+      'Your reading diary is a fresh notebook. Log a session and the first entry appears here.',
+      'No entries yet. Log today’s reading to start your diary.',
+    ],
+    series: [
+      'The volumes of this saga are still hiding from our catalogue.',
+      'We haven’t found the other books in this series yet.',
+    ],
+    theirRead: ['The Read shelf is still bare.', 'Nothing on their Read shelf yet.'],
+    theirWant: ['Their to-be-read pile is empty, for now.', 'Nothing on their Want to read shelf yet.'],
+    importNone: [
+      'Not a single book in there. Plot twist.',
+      'No book titles found in there.',
+      'We couldn’t spot any books in that one.',
+    ],
+    notInCatalogue: ['Not on our shelves yet.', 'Not in our catalogue yet.'],
+    socialFilter: ['No one in the reading room has linked that yet.', 'No one here has linked that yet.'],
+    heatmapDay: ['A blank page this day.', 'No reading logged this day.'],
+    nightstand: ['Your nightstand is empty.', 'Nothing on your nightstand yet.', 'No book in progress yet.'],
+  },
+  /** Said before the reader's first name, as "Good morning, Asha". */
+  greetings: {
+    morning: ['Good morning', 'Morning', 'Rise and read', 'Top of the morning'],
+    afternoon: ['Good afternoon', 'Afternoon', 'Hello there', 'Happy afternoon'],
+    evening: ['Good evening', 'Evening', 'Cosy evening', 'Hello there'],
+    late: ['Burning the midnight oil', 'Still up', 'Up past bedtime', 'One more chapter'],
+  },
+  feed: {
+    headlineQuiet: [
+      'What’s on your nightstand today?',
+      'Which book is calling you today?',
+      'Got a few pages in you today?',
+      'What are you reading today?',
+    ],
+  },
+  /** When something goes wrong: say what happened and what to do next. */
+  errors: {
+    feed: [
+      'The feed slipped behind the shelf. Pull to try again.',
+      'We couldn’t load the feed. Pull to try again.',
+    ],
+    generic: ['That page got stuck. Try once more.', 'Something went wrong. Try once more.'],
+  },
+} as const satisfies Record<string, Record<string, Lines>>
+
+export const copy = {
+  loading: rotating('loading', lines.loading),
   /** While something saves or works. */
   saving: {
     log: 'Pressing the bookmark in…',
@@ -33,39 +190,7 @@ export const copy = {
     photo: 'Developing the photo…',
     shelfPhoto: 'Reading the spines…',
   },
-  /** Empty shelves, lists and pages. */
-  empty: {
-    feed: 'The reading room is quiet. Too quiet.',
-    comments: 'No margin notes yet. Scribble the first one.',
-    upNext: 'Your to-be-read pile is suspiciously short. Grab a few from Picks or Lists.',
-    notificationsTitle: 'No letters in the book drop',
-    notifications: 'When a reader follows you or a friend slips you a book, you’ll find the note here.',
-    readerActivity: 'Their pages are still blank.',
-    shelf: 'Every great reader started with one book they swore they would get to. Add yours.',
-    shelfTitle: 'Just dust and possibility',
-    tbrTitle: 'Your TBR pile is suspiciously light',
-    showMyType: 'Show me my type',
-    pasteReel: 'Paste a Reel or Short',
-    genres: 'No favourite genres yet.',
-    book: 'This one’s gone missing from the stacks.',
-    description: 'The back cover is blank on this one.',
-    theirFollowers: 'No followers yet. A quiet corner of the library.',
-    myFollowers: 'No followers yet. Every great author started with zero.',
-    theirFollowing: 'Not following anyone yet. A lone reader.',
-    myFollowing: 'You’re not following anyone yet. Reading is better with company.',
-    sentRecs: 'No books passed along yet. Open any book and tap Recommend to slip it to a friend.',
-    fromFriends: 'No books slipped your way yet.',
-    diary: 'Your reading diary is a fresh notebook. Log a session and the first entry appears here.',
-    series: 'The volumes of this saga are still hiding from our catalogue.',
-    theirRead: 'The Read shelf is still bare.',
-    theirWant: 'Their to-be-read pile is empty, for now.',
-    importNone: 'Not a single book in there. Plot twist.',
-    notInCatalogue: 'Not on our shelves yet.',
-    socialFilter: 'No one in the reading room has linked that yet.',
-    heatmapDay: 'A blank page this day.',
-    nightstand: 'Your nightstand is empty.',
-  },
-  /** When something goes wrong: say what happened and what to do next. */
+  empty: rotating('empty', lines.empty),
   /** Lines from the redesign spec, used as the new components land. */
   streak: {
     title: (day: number) => `Day ${day}. Don’t break the spine.`,
@@ -76,15 +201,12 @@ export const copy = {
     sticker: (days: number) => `${days}-day streak`,
   },
   feed: {
-    greetings: {
-      morning: 'Good morning',
-      afternoon: 'Good afternoon',
-      evening: 'Good evening',
-      late: 'Burning the midnight oil',
-    },
+    greetings: rotating('greetings', lines.greetings),
     headlinePre: 'Your friends turned',
     headlinePost: 'today',
-    headlineQuiet: 'What’s on your nightstand today?',
+    get headlineQuiet() {
+      return vary('feed.headlineQuiet', lines.feed.headlineQuiet)
+    },
     /**
      * Each post type has a handful of lines; a post always gets the same one (picked from its
      * id), so the feed varies without a post changing on refresh. Lines end where the book's
@@ -211,10 +333,7 @@ export const copy = {
     emptyList: 'An empty list, waiting for its first book. Add one from any book page.',
     theirEmpty: 'No lists here yet.',
   },
-  errors: {
-    feed: 'The feed slipped behind the shelf. Pull to try again.',
-    generic: 'That page got stuck. Try once more.',
-  },
+  errors: rotating('errors', lines.errors),
   /** Helper text and hints under headings and in fields. */
   hints: {
     reviewShared: 'Shared on the book page and in the feed.',

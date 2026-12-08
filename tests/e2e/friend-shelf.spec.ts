@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { admin, markOnboarded, signInNewUser } from './fixtures.ts'
+import { anyLine, lines } from './copyLines.ts'
 
 test.skip(!admin, 'SUPABASE_URL / SUPABASE_SECRET_KEY not set')
 
@@ -46,7 +47,7 @@ test("a friend's profile shows what they're reading and their shelves, only once
     if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/friend.png` })
     // A book they keep to themselves never shows.
     await page.getByRole('tab', { name: /Want to read/ }).click()
-    await expect(page.getByText('Their to-be-read pile is empty, for now.')).toBeVisible()
+    await expect(page.getByText(anyLine(lines.empty.theirWant))).toBeVisible()
   } finally {
     await admin!.auth.admin.deleteUser(friendId)
   }

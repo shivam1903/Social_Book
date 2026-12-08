@@ -1,6 +1,7 @@
 import { fileURLToPath } from 'node:url'
 import { expect, test } from '@playwright/test'
 import { admin, markOnboarded, signInNewUser } from './fixtures.ts'
+import { anyLine, lines } from './copyLines.ts'
 
 test.skip(!admin, 'SUPABASE_URL / SUPABASE_SECRET_KEY not set')
 
@@ -80,9 +81,7 @@ test('edit profile (photo, bio, socials) and open followers and following lists'
   await page.getByRole('link', { name: /1 follower$/ }).click()
   await expect(page.getByTestId('follow-list')).toContainText('@arjun_pages')
   await page.getByRole('link', { name: 'Following' }).click()
-  await expect(
-    page.getByText('You’re not following anyone yet. Reading is better with company.'),
-  ).toBeVisible()
+  await expect(page.getByText(anyLine(lines.empty.myFollowing))).toBeVisible()
   await page.getByRole('link', { name: 'Followers' }).click()
   const followBack = page.getByTestId('follow-list').getByRole('button', { name: 'Follow back' })
   await followBack.click()

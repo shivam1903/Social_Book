@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { admin, markOnboarded, signInNewUser } from './fixtures.ts'
+import { anyLine, lines } from './copyLines.ts'
 
 test.skip(!admin, 'SUPABASE_URL / SUPABASE_SECRET_KEY not set')
 
@@ -58,7 +59,7 @@ test('edit a log from the feed and the profile, then delete it', async ({ page, 
     await page.getByRole('button', { name: /^Edit log for / }).click()
     await editor.getByRole('button', { name: 'Delete' }).click()
     await editor.getByRole('button', { name: 'Delete for good' }).click()
-    await expect(page.getByText(/fresh notebook/)).toBeVisible()
+    await expect(page.getByText(anyLine(lines.empty.diary))).toBeVisible()
     const { count } = await admin!
       .from('posts')
       .select('id', { count: 'exact', head: true })
