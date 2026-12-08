@@ -1,4 +1,4 @@
-import { Bell, BookOpen, Flame, Home, Plus, Search, Sparkles, User } from 'lucide-react'
+import { Bell, BookOpen, Home, Plus, Search, Sparkles, User } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { PullToRefresh } from '@/components/PullToRefresh'
@@ -7,6 +7,7 @@ import { useMyStreak } from '@/features/logs/api'
 import { isSupabaseConfigured } from '@/lib/supabase'
 import { cn } from '@/lib/utils'
 import { useSyncTheme } from '@/features/profile/Appearance'
+import { StreakSticker } from '@/components/ui/stickers'
 
 const tabs = [
   { to: '/', label: 'Feed', icon: Home },
@@ -36,18 +37,14 @@ export function AppShell() {
         </p>
       )}
       <header className="flex items-center justify-between gap-2 px-4 pb-1 pt-3">
-        <Link to="/" className="font-book text-xl font-semibold text-brand-700">
+        <Link to="/" className="font-book flex items-baseline gap-1 text-2xl font-extrabold text-stone-900">
           Social Book
+          <span aria-hidden className="size-[9px] rounded-full bg-coral" />
         </Link>
         <div className="flex items-center gap-1">
           {days > 0 && (
-            <Link
-              to="/log"
-              aria-label={`${days}-day reading streak`}
-              className="mr-1 flex items-center gap-1 rounded-full bg-mark-100 px-2.5 py-1 text-sm font-semibold text-mark-600"
-            >
-              <Flame className="size-4 fill-mark-400 text-mark-400" aria-hidden />
-              <span className="tabular-nums">{days}</span>
+            <Link to="/log" aria-label={`${days}-day reading streak`} className="mr-1.5">
+              <StreakSticker days={days} />
             </Link>
           )}
           <Link

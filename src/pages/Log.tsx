@@ -1,4 +1,4 @@
-import { BookPlus, Camera, Check, ChevronRight, Flame, Link2 } from 'lucide-react'
+import { BookPlus, Camera, Check, ChevronRight, Link2 } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { Button } from '@/components/ui/button'
@@ -11,6 +11,7 @@ import { dayLabel, localDateString, shiftDate } from '@/features/logs/heatmapDat
 import { useFinishBook, useLogReading, useMyStreak, useRecentLogs } from '@/features/logs/api'
 import { cn } from '@/lib/utils'
 import { copy } from '@/copy'
+import { StreakSticker } from '@/components/ui/stickers'
 
 export function Log() {
   const { data: shelf = [], isPending } = useShelf()
@@ -86,11 +87,8 @@ export function Log() {
           <h1 className="text-2xl font-bold">Log reading</h1>
           <p className="text-sm text-stone-600">{copy.hints.log}</p>
         </div>
-        <p
-          className="flex items-center gap-1 rounded-full bg-mark-100 px-3 py-1 font-semibold tabular-nums text-mark-600"
-          aria-label="Current streak"
-        >
-          <Flame className="size-5 fill-mark-400 text-mark-400" aria-hidden /> {streak?.current_streak ?? 0}
+        <p aria-label="Current streak" className="mt-1">
+          <StreakSticker days={streak?.current_streak ?? 0} />
         </p>
       </div>
 
@@ -133,6 +131,7 @@ export function Log() {
                 >
                   <span className="relative block">
                     <BookCover
+                      tilt={false}
                       book={r.book}
                       className={cn(
                         'w-full transition-opacity',

@@ -10,6 +10,7 @@ import { FromFriends } from '@/features/friends/FromFriends'
 import { useReceivedRecs } from '@/features/friends/recs'
 import { cn } from '@/lib/utils'
 import { copy } from '@/copy'
+import { MatchChip } from '@/components/ui/stickers'
 
 const SOURCE_LABEL: Record<Rec['source'], string> = {
   friend: 'From a friend',
@@ -51,12 +52,7 @@ function RecCard({ rec, onShelf, featured }: { rec: Rec; onShelf: boolean; featu
         </Link>
         <p className="truncate text-sm text-stone-500">{rec.book.authors.slice(0, 2).join(', ')}</p>
         <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs">
-          <span
-            className="whitespace-nowrap rounded-full bg-mark-100 px-2 py-0.5 font-semibold text-mark-600"
-            aria-label={`${rec.fit}% fit`}
-          >
-            {rec.fit}% match
-          </span>
+          <MatchChip fit={rec.fit} />
           <span className="flex items-center gap-1 whitespace-nowrap text-stone-500">
             <Icon className="size-3.5" aria-hidden /> {SOURCE_LABEL[rec.source]}
           </span>

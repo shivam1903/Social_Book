@@ -8,6 +8,7 @@ import { BookCover } from '@/features/books/BookCover'
 import { listQueryFrom, rebuildRecList, useRecList, type ListItem } from '@/features/recs/lists'
 import { useDismiss } from '@/features/recs/api'
 import { cn } from '@/lib/utils'
+import { MatchChip } from '@/components/ui/stickers'
 
 export function RecListPage() {
   const [params] = useSearchParams()
@@ -159,9 +160,7 @@ function ListCard({
         <p className="truncate text-sm text-stone-500">{item.book.authors.slice(0, 2).join(', ')}</p>
         {item.fit !== null && (
           <p className="mt-1 text-xs">
-            <span className="rounded-full bg-mark-100 px-2 py-0.5 font-semibold text-mark-600">
-              {item.fit}% match
-            </span>
+            <MatchChip fit={item.fit} />
           </p>
         )}
         <p className="mt-1.5 text-sm text-stone-700">{item.reason}</p>
