@@ -28,6 +28,7 @@ import { UserProfile } from '@/pages/UserProfile'
 
 // Heavier screens (image tools) load on demand.
 const Import = lazy(() => import('@/pages/Import').then((m) => ({ default: m.Import })))
+const ImportLibrary = lazy(() => import('@/pages/ImportLibrary').then((m) => ({ default: m.ImportLibrary })))
 const AddPastReads = lazy(() => import('@/pages/AddPastReads').then((m) => ({ default: m.AddPastReads })))
 const QuoteNew = lazy(() => import('@/pages/QuoteNew').then((m) => ({ default: m.QuoteNew })))
 const fallback = <p className="p-4 text-stone-500">Loading…</p>
@@ -76,6 +77,14 @@ export function AppRoutes() {
           <Route path="profile/sent" element={<SentRecs />} />
           <Route path="profile/logs" element={<MyLogs />} />
           <Route path="notifications" element={<Notifications />} />
+          <Route
+            path="import/library"
+            element={
+              <Suspense fallback={fallback}>
+                <ImportLibrary />
+              </Suspense>
+            }
+          />
           <Route
             path="import"
             element={

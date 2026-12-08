@@ -1,4 +1,4 @@
-import { ImageUp, Link2, Loader2, Type } from 'lucide-react'
+import { ChevronRight, FileUp, ImageUp, Link2, Loader2, Type } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { Button } from '@/components/ui/button'
@@ -72,6 +72,17 @@ export function Import() {
       <p className="-mt-2 text-sm text-stone-600">
         Found a reel or short full of book picks? Bring them in and see which ones fit you.
       </p>
+      <Link
+        to="/import/library"
+        className="flex items-center gap-3 rounded-2xl border border-brand-200 bg-brand-50 p-3 text-sm"
+      >
+        <FileUp className="size-5 shrink-0 text-brand-700" aria-hidden />
+        <span className="flex-1">
+          <span className="block font-semibold">Coming from Goodreads or StoryGraph?</span>
+          <span className="text-stone-600">Bring your whole library over in one go.</span>
+        </span>
+        <ChevronRight className="size-4 text-stone-400" aria-hidden />
+      </Link>
       <div role="tablist" className="grid grid-cols-3 rounded-full bg-stone-100 p-1 text-sm">
         {(
           [

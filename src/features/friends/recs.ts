@@ -143,5 +143,7 @@ export const REC_STATUS_LABEL: Record<FriendRec['status'], string> = {
   added: 'On their list',
   reading: 'Reading now',
   read: 'Finished',
+  paused: 'Paused it',
+  dnf: 'Didn’t finish',
   dismissed: 'Passed',
 }

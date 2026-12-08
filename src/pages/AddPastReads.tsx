@@ -1,4 +1,4 @@
-import { Camera, Check, Library, Loader2, Search, X } from 'lucide-react'
+import { Camera, Check, ChevronRight, FileUp, Library, Loader2, Search, X } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { Button } from '@/components/ui/button'
@@ -71,6 +71,17 @@ export function AddPastReads() {
           Bring in your reading history in a few taps: snap your bookshelf, pick a whole series, or search.
         </p>
       </div>
+      <Link
+        to="/import/library"
+        className="flex items-center gap-3 rounded-2xl border border-brand-200 bg-brand-50 p-3 text-sm"
+      >
+        <FileUp className="size-5 shrink-0 text-brand-700" aria-hidden />
+        <span className="flex-1">
+          <span className="block font-semibold">Coming from Goodreads or StoryGraph?</span>
+          <span className="text-stone-600">Bring your whole library over in one go.</span>
+        </span>
+        <ChevronRight className="size-4 text-stone-400" aria-hidden />
+      </Link>
       <div role="tablist" className="grid grid-cols-3 rounded-full bg-stone-100 p-1 text-sm">
         {(
           [

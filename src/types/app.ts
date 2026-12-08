@@ -41,8 +41,10 @@ export type Book = {
   popularity?: number
 }
 
-export type ShelfStatus = 'want' | 'reading' | 'read'
-export type BookSource = 'self' | 'onboarding' | 'friend' | 'video' | 'for_you' | 'photo' | 'series'
+/** paused: put down for now; dnf: did not finish. */
+export type ShelfStatus = 'want' | 'reading' | 'read' | 'paused' | 'dnf'
+export type BookSource =
+  'self' | 'onboarding' | 'friend' | 'video' | 'for_you' | 'photo' | 'series' | 'import'
 
 export type UserBook = {
   user_id: string
@@ -125,7 +127,7 @@ export type Comment = {
   author?: Pick<PublicProfile, 'username' | 'display_name'>
 }
 
-export type RecStatus = 'added' | 'reading' | 'read' | 'dismissed'
+export type RecStatus = 'added' | 'reading' | 'read' | 'paused' | 'dnf' | 'dismissed'
 
 export type FriendRec = {
   id: string
