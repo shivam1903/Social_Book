@@ -4,6 +4,9 @@
 //   misses        searches, series and imported titles we had no match for: Open Library, Google
 //                 Books, Wikidata, then Gemini for a corrected spelling. Marks them resolved.
 //   new-releases  series our readers have, checked once a month for volumes published since.
+//   hardcover     compares series of shelved books, series people asked for and shelved books
+//                 with no series against Hardcover's lists (each once a month).
+// Hardcover is also the first source in gaps, misses and new-releases when HARDCOVER_TOKEN is set.
 // No key is needed: each job runs at most once per period (maintenance_runs), so extra calls do
 // nothing. Books are only added while the database is under CAP_MB; past it, what is missing is
 // written down (series_checked.result, catalog_misses.note) instead.
@@ -25,6 +28,13 @@ import {
 import { sameBookTitle } from '../_shared/ranking.ts'
 import { isEditionLine, parseSeries, seriesKey } from '../_shared/series-name.ts'
 import {
+  hardcoverToken,
+  type HcSeries,
+  searchSeries,
+  seriesOfBook,
+  seriesVolumes,
+} from '../_shared/hardcover.ts'
+import {
   NOT_STORY_SERIES,
   seriesByName,
   seriesInfo,
@@ -33,10 +43,10 @@ import {
 } from '../_shared/wikidata.ts'
 
 type Db = SupabaseClient
-type Job = 'gaps' | 'misses' | 'new-releases'
+type Job = 'gaps' | 'misses' | 'new-releases' | 'hardcover'
 
 const CAP_MB = 420
-const PERIOD_HOURS: Record<Job, number> = { gaps: 20, misses: 6 * 24, 'new-releases': 20 }
+const PERIOD_HOURS: Record<Job, number> = { gaps: 20, misses: 6 * 24, 'new-releases': 20, hardcover: 1 }
 const TIME_BUDGET_MS = 110_000 // Edge Functions stop at 150 s
 const MAX_IMPORTS = 40
 
@@ -181,6 +191,351 @@ async function storeWikiSeries(db: Db, budget: Budget, s: WikiSeries) {
   return { seriesId, linked: links.size, missing }
 }
 
+/** Is this the same writer? Surname match either way round. */
+const sameWriter = (a: string | null | undefined, b: string | null | undefined) => {
+  if (!a || !b) return false
+  const last = (n: string) =>
+    n
+      .toLowerCase()
+      .replace(/[^a-z\s]/g, '')
+      .trim()
+      .split(/\s+/)
+      .pop() ?? ''
+  return last(a) === last(b)
+}
+
+type OurSeries = {
+  id: string
+  name: string
+  source: string
+  verified: boolean
+  planned_volumes: number | null
+  hardcover_id: number | null
+}
+
+/** Our series for a Hardcover one: the same Hardcover id, or the same name by the same writer. */
+async function ourSeriesFor(db: Db, hc: HcSeries, author: string | null): Promise<OurSeries | null> {
+  const cols = 'id, name, source, verified, planned_volumes, hardcover_id'
+  const { data: byId } = await db.from('series').select(cols).eq('hardcover_id', hc.id).maybeSingle()
+  if (byId) return byId as OurSeries
+  const { data: named } = await db
+    .rpc('find_series', { p_name: hc.name })
+    .select(cols)
+    .maybeSingle<OurSeries>()
+  if (!named) return null
+  const { data: linked } = await db
+    .from('book_series')
+    .select('book:books(authors)')
+    .eq('series_id', named.id)
+    .limit(5)
+  const authors = ((linked ?? []) as unknown as { book: { authors: string[] } | null }[]).flatMap(
+    (l) => l.book?.authors ?? [],
+  )
+  return !authors.length || authors.some((a) => sameWriter(a, author)) ? named : null
+}
+
+/**
+ * Store a Hardcover series: match each volume to our books (ISBN, then title by the same writer),
+ * add the missing ones under the size cap (Open Library record first, else a plain record with no
+ * cover), and link them in place. A Gemini list for the same series is replaced. The series is
+ * verified when Hardcover agrees with a list we already had, or when every numbered volume was
+ * already in our catalogue in publication order.
+ */
+async function storeHardcoverSeries(db: Db, budget: Budget, hc: HcSeries) {
+  const author = hc.author ?? hc.volumes[0]?.authors[0] ?? null
+  const vols = hc.volumes.filter((v) => !v.authors.length || v.authors.some((a) => sameWriter(a, author)))
+  const whole = vols.filter((v) => Number.isInteger(v.position))
+  if (!whole.length) return null
+  const ours = await ourSeriesFor(db, hc, author)
+
+  // Our books by this writer, and by ISBN.
+  const { data: mine } = author
+    ? await db.rpc('books_by_author', { p_name: author, p_limit: 500 })
+    : { data: [] }
+  const byWriter = (mine ?? []) as { id: string; title: string }[]
+  const isbns = vols.map((v) => v.isbn13).filter((i): i is string => Boolean(i))
+  const { data: isbnRows } = isbns.length
+    ? await db.from('books').select('id, dup_of, isbn13').in('isbn13', isbns)
+    : { data: [] }
+  const byIsbn = new Map(
+    ((isbnRows ?? []) as { id: string; dup_of: string | null; isbn13: string }[]).map((b) => [
+      b.isbn13,
+      b.dup_of ?? b.id,
+    ]),
+  )
+
+  const matched: { v: (typeof vols)[number]; id: string; had: boolean }[] = []
+  const missing: string[] = []
+  for (const v of vols) {
+    let id =
+      (v.isbn13 && byIsbn.get(v.isbn13)) || byWriter.find((b) => sameBookTitle(b.title, v.title))?.id || null
+    const had = Boolean(id)
+    if (!id && budget.timeLeft()) {
+      const got = await importByTitle(db, budget, v.title, author)
+      id = got.id
+      if (!id && !got.found && (await budget.room())) {
+        // Not in Open Library either: a plain record from Hardcover's facts (no cover image).
+        const [saved] = (await upsertBooks(
+          db,
+          [
+            {
+              ol_work_key: `hc:${v.bookId}`,
+              title: v.title,
+              authors: v.authors.length ? v.authors : author ? [author] : [],
+              subjects: [],
+              cover_url: null,
+              isbn13: v.isbn13,
+              page_count: null,
+              first_published: v.year,
+              popularity: 0,
+            },
+          ],
+          0,
+        )) as { id: string }[]
+        if (saved?.id) {
+          budget.added()
+          id = saved.id
+        }
+      }
+      if (!id) missing.push(`${v.position}. ${v.title}`)
+    }
+    if (id && !matched.some((m) => m.id === id)) matched.push({ v, id, had })
+  }
+  if (!matched.length) return { seriesId: ours?.id ?? null, linked: 0, missing, verified: false }
+
+  // Agreement with what we had before.
+  const { data: prior } = ours
+    ? await db.from('book_series').select('book_id, position').eq('series_id', ours.id)
+    : { data: [] }
+  const priorPos = new Map(
+    ((prior ?? []) as { book_id: string; position: number | null }[]).map((p) => [p.book_id, p.position]),
+  )
+  const wholeMatched = matched.filter((m) => Number.isInteger(m.v.position))
+  const agree = wholeMatched.filter(
+    (m) => priorPos.has(m.id) && (priorPos.get(m.id) === null || Number(priorPos.get(m.id)) === m.v.position),
+  ).length
+  const agreesWithPrior = priorPos.size >= 2 && agree >= 0.8 * Math.min(priorPos.size, whole.length)
+  const years = whole.map((v) => v.year ?? 0)
+  const inOrder = years.every((y, i) => i === 0 || !y || !years[i - 1] || y >= years[i - 1])
+  const allHad = whole.length >= 2 && wholeMatched.length === whole.length && wholeMatched.every((m) => m.had)
+  // Hardcover's own list can be short (one record for a four-book series): it only verifies on
+  // its own when it is at least as long as what we had.
+  const verified = agreesWithPrior || (allHad && inOrder && whole.length >= priorPos.size)
+
+  const planned = new Set(whole.map((v) => v.position)).size
+  let seriesId: string
+  if (!ours) {
+    const base = `${slugify(hc.name)}-hc`
+    const { data: made, error } = await db
+      .from('series')
+      .upsert(
+        {
+          name: hc.name,
+          slug: base,
+          source: 'hardcover',
+          hardcover_id: hc.id,
+          verified,
+          planned_volumes: planned,
+          status: hc.completed ? 'complete' : 'unknown',
+          updated_at: new Date().toISOString(),
+          hardcover_checked_at: new Date().toISOString(),
+        },
+        { onConflict: 'slug' },
+      )
+      .select('id')
+      .single()
+    if (error) throw error
+    seriesId = made.id
+  } else {
+    seriesId = ours.id
+    // A Gemini list is replaced only by a Hardcover list at least as full.
+    const { count: had } = await db
+      .from('book_series')
+      .select('book_id', { count: 'exact', head: true })
+      .eq('series_id', ours.id)
+    const replace = ours.source === 'gemini' && matched.length >= (had ?? 0)
+    await db
+      .from('series')
+      .update({
+        ...(ours.hardcover_id ? {} : { hardcover_id: hc.id }),
+        ...(replace ? { source: 'hardcover', name: hc.name } : {}),
+        ...(verified && !ours.verified ? { verified: true } : {}),
+        ...(replace || !ours.planned_volumes || planned > ours.planned_volumes
+          ? { planned_volumes: planned }
+          : {}),
+        ...(hc.completed ? { status: 'complete' } : {}),
+        hardcover_checked_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', seriesId)
+    if (replace) await db.from('book_series').delete().eq('series_id', seriesId)
+  }
+  if (author) {
+    const { data: a } = await db
+      .rpc('match_authors', { p_query: author })
+      .limit(1)
+      .maybeSingle<{ id: string }>()
+    if (a) {
+      await db
+        .from('series')
+        .update({ primary_author_id: a.id })
+        .eq('id', seriesId)
+        .is('primary_author_id', null)
+      if (hc.authorId)
+        await db.from('authors').update({ hardcover_id: hc.authorId }).eq('id', a.id).is('hardcover_id', null)
+    }
+  }
+  // Links: new ones in Hardcover's places; places we already had are kept.
+  await db.from('book_series').upsert(
+    matched.map((m) => ({
+      series_id: seriesId,
+      book_id: m.id,
+      position: m.v.position,
+      is_main: Number.isInteger(m.v.position),
+      source: 'hardcover',
+    })),
+    { onConflict: 'series_id,book_id', ignoreDuplicates: true },
+  )
+  for (const m of matched)
+    await db.from('books').update({ hardcover_id: m.v.bookId }).eq('id', m.id).is('hardcover_id', null)
+  return { seriesId, linked: matched.length, missing, verified }
+}
+
+/** Find a series on Hardcover by our name for it (and writer, when we know one). */
+async function hardcoverByName(name: string, author: string | null): Promise<HcSeries | null> {
+  if (!hardcoverToken()) return null
+  const hits = await searchSeries(name).catch((e) => {
+    console.warn('hardcover search failed', name, e)
+    return []
+  })
+  // Hardcover often has several records for one series ("Alex Rider", "Alex Rider (Books)",
+  // "Alex Rider (Graphic Novels)"): take the fullest by the same writer, never a comics edition.
+  const key = seriesKey(name)
+  const base = (n: string) => seriesKey(n.replace(/\([^)]*\)/g, ' '))
+  const ok = hits.filter(
+    (h) =>
+      !/graphic|manga|comic|audio|box|collection/i.test(h.name) && (!author || sameWriter(h.author, author)),
+  )
+  const byFullest = (a: { primary: number }, b: { primary: number }) => b.primary - a.primary
+  const hit =
+    ok.filter((h) => base(h.name) === key && h.primary >= 1).sort(byFullest)[0] ??
+    (author ? ok.filter((h) => h.primary >= 2).sort(byFullest)[0] : undefined)
+  return hit ? await seriesVolumes(hit.id).catch(() => null) : null
+}
+
+/** Compare one of our series with Hardcover's list and fill it in. */
+async function refreshFromHardcover(
+  db: Db,
+  budget: Budget,
+  s: { id: string; name: string; hardcover_id: number | null },
+) {
+  const { data: linked } = await db
+    .from('book_series')
+    .select('book:books(authors)')
+    .eq('series_id', s.id)
+    .limit(3)
+  const author =
+    ((linked ?? []) as unknown as { book: { authors: string[] } | null }[])[0]?.book?.authors[0] ?? null
+  const hc = s.hardcover_id
+    ? await seriesVolumes(s.hardcover_id).catch(() => null)
+    : await hardcoverByName(s.name, author)
+  await db.from('series').update({ hardcover_checked_at: new Date().toISOString() }).eq('id', s.id)
+  return hc ? await storeHardcoverSeries(db, budget, hc) : null
+}
+
+/**
+ * The Hardcover sweep: series of shelved books (Gemini-only lists and gaps first), series people
+ * looked for, and shelved books with no series. Each is looked at once a month.
+ */
+async function hardcoverSweep(db: Db, budget: Budget) {
+  if (!hardcoverToken()) return { error: 'HARDCOVER_TOKEN is not set' }
+  const month = new Date(Date.now() - 30 * 86_400_000).toISOString()
+  const report: Record<string, string> = {}
+  const { data: cov } = await db
+    .from('series_coverage')
+    .select('readers, missing_positions, series!inner(id, name, source, hardcover_id, hardcover_checked_at)')
+    .order('readers', { ascending: false })
+  type Cov = {
+    missing_positions: number[]
+    series: {
+      id: string
+      name: string
+      source: string
+      hardcover_id: number | null
+      hardcover_checked_at: string | null
+    }
+  }
+  const due = ((cov ?? []) as unknown as Cov[])
+    .filter((c) => !c.series.hardcover_checked_at || c.series.hardcover_checked_at < month)
+    .sort(
+      (a, b) =>
+        Number(b.series.source === 'gemini') - Number(a.series.source === 'gemini') ||
+        b.missing_positions.length - a.missing_positions.length,
+    )
+  for (const c of due) {
+    if (!budget.timeLeft()) break
+    const r = await refreshFromHardcover(db, budget, c.series)
+    report[c.series.name] = r
+      ? `${r.linked} linked${r.verified ? ', verified' : ''}${r.missing.length ? `; missing: ${r.missing.join(' | ')}` : ''}`
+      : 'not on Hardcover'
+  }
+  // Every list that only Gemini gave us (people looked these up, shelved or not).
+  const { data: gem } = await db
+    .from('series')
+    .select('id, name, hardcover_id')
+    .eq('source', 'gemini')
+    .or(`hardcover_checked_at.is.null,hardcover_checked_at.lt.${month}`)
+    .limit(20)
+  for (const g of (gem ?? []) as { id: string; name: string; hardcover_id: number | null }[]) {
+    if (!budget.timeLeft()) break
+    const r = await refreshFromHardcover(db, budget, g)
+    report[g.name] = r
+      ? `${r.linked} linked${r.verified ? ', verified' : ''}${r.missing.length ? `; missing: ${r.missing.join(' | ')}` : ''}`
+      : 'not on Hardcover'
+  }
+  // Series people asked for that we still don't have.
+  const { data: asked } = await db
+    .from('catalog_misses')
+    .select('id, query')
+    .eq('kind', 'series')
+    .is('resolved_at', null)
+    .limit(20)
+  for (const m of (asked ?? []) as { id: number; query: string }[]) {
+    if (!budget.timeLeft()) break
+    const hc = await hardcoverByName(m.query, null)
+    const r = hc ? await storeHardcoverSeries(db, budget, hc) : null
+    if (r?.seriesId) {
+      await db
+        .from('catalog_misses')
+        .update({ resolved_at: new Date().toISOString(), resolved_series_id: r.seriesId })
+        .eq('id', m.id)
+      report[`miss: ${m.query}`] = `${hc!.name}: ${r.linked} linked`
+    }
+  }
+  // Shelved books with no series.
+  const { data: books } = await db.rpc('series_gap_candidates', { p_limit: 40 })
+  for (const b of (books ?? []) as { book_id: string; title: string; authors: string[] }[]) {
+    if (!budget.timeLeft()) break
+    const r = await hardcoverForBook(db, budget, b.title, b.authors[0] ?? null)
+    if (r) report[`book: ${b.title}`] = r
+  }
+  return { checked: Object.keys(report).length, report }
+}
+
+/** A book with no series: ask Hardcover which series it is in, and store that series. */
+async function hardcoverForBook(db: Db, budget: Budget, title: string, author: string | null) {
+  if (!hardcoverToken()) return null
+  const ids = await seriesOfBook(title, author ?? undefined).catch(() => [] as number[])
+  for (const id of ids.slice(0, 2)) {
+    const hc = await seriesVolumes(id).catch(() => null)
+    if (!hc || !hc.volumes.some((v) => sameBookTitle(v.title, title))) continue
+    if (isEditionLine(hc.name)) continue
+    const r = await storeHardcoverSeries(db, budget, hc)
+    if (r?.linked) return `linked to ${hc.name} (Hardcover)`
+  }
+  return null
+}
+
 /** The series most English editions of a work print, with the book's place in it. */
 async function seriesFromEditions(workKey: string): Promise<{ name: string; n: number } | null> {
   const votes = new Map<string, { name: string; n: Map<number, number>; count: number }>()
@@ -230,6 +585,10 @@ async function gaps(db: Db, budget: Budget) {
           : 'linked'
       }
     }
+    if (result === 'none') {
+      const r = await hardcoverForBook(db, budget, b.title, b.authors[0] ?? null)
+      if (r) result = 'linked'
+    }
     if (result === 'none' && b.ol_work_key.startsWith('/works/')) {
       const ed = await seriesFromEditions(b.ol_work_key)
       if (ed) {
@@ -258,6 +617,26 @@ async function gaps(db: Db, budget: Budget) {
     .order('readers', { ascending: false })
     .limit(5)
   const filled: Record<string, string[]> = {}
+  // Hardcover first: incomplete series and Gemini-only lists of shelved books.
+  const { data: weak } = await db
+    .from('series_coverage')
+    .select('name, missing_positions, source, series!inner(id, name, hardcover_id)')
+    .order('readers', { ascending: false })
+    .limit(60)
+  type Weak = {
+    name: string
+    source: string
+    missing_positions: number[]
+    series: { id: string; name: string; hardcover_id: number | null }
+  }
+  const weakest = ((weak ?? []) as unknown as Weak[])
+    .filter((c) => c.source === 'gemini' || c.missing_positions.length)
+    .slice(0, 5)
+  for (const c of weakest) {
+    if (!budget.timeLeft() || !hardcoverToken()) break
+    const r = await refreshFromHardcover(db, budget, c.series)
+    if (r) filled[c.name] = [`Hardcover: ${r.linked} linked`, ...r.missing.map((m) => `missing: ${m}`)]
+  }
   for (const c of (open ?? []) as unknown as { name: string; series: { wikidata_qid: string } }[]) {
     if (!budget.timeLeft()) break
     const info = await seriesInfo(c.series.wikidata_qid).catch(() => null)
@@ -390,6 +769,9 @@ async function resolveBook(
 async function resolveSeries(db: Db, budget: Budget, name: string): Promise<string | null> {
   const { data: ours } = await db.rpc('find_series', { p_name: name }).maybeSingle<{ id: string }>()
   if (ours) return ours.id
+  const hc = await hardcoverByName(name, null)
+  const fromHc = hc ? await storeHardcoverSeries(db, budget, hc) : null
+  if (fromHc?.seriesId) return fromHc.seriesId
   for (const q of (await seriesByName(name).catch(() => [] as string[])).slice(0, 1)) {
     const info = await seriesInfo(q).catch(() => null)
     const stored = info ? await storeWikiSeries(db, budget, info) : null
@@ -451,7 +833,30 @@ async function newReleases(db: Db, budget: Budget) {
   for (const s of (data ?? []) as { series_id: string; name: string; author: string | null }[]) {
     if (!budget.timeLeft()) break
     const added: string[] = []
-    if (s.author) {
+    // Hardcover lists new volumes in their places; Open Library's newest works are the fallback.
+    const { data: row } = await db
+      .from('series')
+      .select('id, name, hardcover_id')
+      .eq('id', s.series_id)
+      .single()
+    const before = (
+      await db
+        .from('book_series')
+        .select('book_id', { count: 'exact', head: true })
+        .eq('series_id', s.series_id)
+    ).count
+    const fromHc = row && hardcoverToken() ? await refreshFromHardcover(db, budget, row) : null
+    if (fromHc) {
+      const after = (
+        await db
+          .from('book_series')
+          .select('book_id', { count: 'exact', head: true })
+          .eq('series_id', s.series_id)
+      ).count
+      if ((after ?? 0) > (before ?? 0)) added.push(`${(after ?? 0) - (before ?? 0)} from Hardcover`)
+      added.push(...fromHc.missing.map((m) => `not added: ${m}`))
+    }
+    if (s.author && !fromHc) {
       const { data: vols } = await db
         .from('book_series')
         .select('position, book:books(title, first_published)')
@@ -487,18 +892,16 @@ async function newReleases(db: Db, budget: Budget) {
         const [saved] = (await upsertBooks(db, [w], 0)) as { id: string }[]
         if (!saved?.id) continue
         budget.added()
-        await db
-          .from('book_series')
-          .upsert(
-            {
-              series_id: s.series_id,
-              book_id: saved.id,
-              position: ++position,
-              is_main: true,
-              source: 'openlibrary',
-            },
-            { onConflict: 'series_id,book_id', ignoreDuplicates: true },
-          )
+        await db.from('book_series').upsert(
+          {
+            series_id: s.series_id,
+            book_id: saved.id,
+            position: ++position,
+            is_main: true,
+            source: 'openlibrary',
+          },
+          { onConflict: 'series_id,book_id', ignoreDuplicates: true },
+        )
         added.push(w.title)
       }
     }
@@ -512,7 +915,8 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
   const body = await req.json().catch(() => ({}))
   const job = body.job as Job
-  if (!(job in PERIOD_HOURS)) return json({ error: 'job must be gaps, misses or new-releases' }, 400)
+  if (!(job in PERIOD_HOURS))
+    return json({ error: 'job must be gaps, misses, new-releases or hardcover' }, 400)
   const db = serviceClient()
 
   // At most one run per period: claim the slot first, so overlapping calls do nothing.
@@ -529,11 +933,13 @@ Deno.serve(async (req) => {
   const budget = new Budget(db)
   try {
     const result =
-      job === 'gaps'
-        ? await gaps(db, budget)
-        : job === 'misses'
-          ? await misses(db, budget)
-          : await newReleases(db, budget)
+      job === 'hardcover'
+        ? await hardcoverSweep(db, budget)
+        : job === 'gaps'
+          ? await gaps(db, budget)
+          : job === 'misses'
+            ? await misses(db, budget)
+            : await newReleases(db, budget)
     const summary = {
       ...result,
       imported: budget.imported,

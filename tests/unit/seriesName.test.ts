@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { isEditionLine, parseSeries, seriesKey } from '../../supabase/functions/_shared/series-name'
+import { cleanTitle, pickVolumes } from '../../supabase/functions/_shared/hardcover-volumes'
 
 describe('parseSeries', () => {
   it.each([
@@ -64,5 +65,44 @@ describe('isEditionLine', () => {
       'Otherland, Bd',
     ])
       expect(isEditionLine(n)).toBe(true)
+  })
+})
+
+describe('Hardcover volumes', () => {
+  const entry = (position: number | null, title: string, o: Record<string, unknown> = {}) => ({
+    position,
+    featured: (o.featured as boolean) ?? true,
+    book: {
+      id: Math.floor(Math.random() * 1e6),
+      title,
+      canonical_id: (o.canonical as number | null) ?? null,
+      compilation: (o.compilation as boolean) ?? false,
+      release_year: (o.year as number) ?? 2000,
+      default_physical_edition: { isbn_13: null, language: { code3: (o.lang as string) ?? 'eng' } },
+      contributions: [{ author: { name: 'Lee Child' } }],
+    },
+  })
+  it('cleans series suffixes from titles', () => {
+    expect(cleanTitle('The Enemy: A Jack Reacher Novel')).toBe('The Enemy')
+    expect(cleanTitle('Die Trying: Jack Reacher, Book 2')).toBe('Die Trying')
+    expect(cleanTitle('Dune (Dune #1)')).toBe('Dune')
+    expect(cleanTitle('Mistborn: The Final Empire')).toBe('Mistborn: The Final Empire')
+  })
+  it('picks one English record per place and skips sets, translations and unnumbered entries', () => {
+    const picked = pickVolumes([
+      entry(1, 'Killing Floor', { compilation: true }),
+      entry(1, 'Lee Child Collection: Killing Floor, Die Trying, Tripwire', { compilation: true, lang: '' }),
+      entry(1, 'Poziom śmierci', { canonical: 5, featured: false }),
+      entry(2, 'Die Trying: Jack Reacher, Book 2', { lang: 'fre' }),
+      entry(2, 'Die Trying'),
+      entry(3, 'Ausgeliefert', { lang: 'ger', featured: false }),
+      entry(null, "Jack Reacher's Rules"),
+      entry(16.5, 'Deep Down'),
+    ])
+    expect(picked.map((v) => [v.position, v.title])).toEqual([
+      [1, 'Killing Floor'],
+      [2, 'Die Trying'],
+      [16.5, 'Deep Down'],
+    ])
   })
 })
