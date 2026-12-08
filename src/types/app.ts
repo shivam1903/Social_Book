@@ -13,6 +13,12 @@ export type Profile = {
   last_log_date: string | null
   /** When the reader last opened Notifications; newer follows are unread. */
   follows_seen_at: string | null
+  /** print, ebook, audio */
+  reading_formats: string[]
+  reading_frequency: 'daily' | 'weekly' | 'sometimes' | null
+  /** Books the reader wants to finish in goal_year. */
+  yearly_goal: number | null
+  goal_year: number | null
 } & SocialFields
 
 /** Bio and social accounts, shown on a reader's profile. Handles are stored without the @. */

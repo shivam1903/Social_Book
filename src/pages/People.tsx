@@ -4,7 +4,7 @@ import { Input } from '@/components/ui/input'
 import { useDebounced } from '@/features/books/BookSearch'
 import { useSuggestedReaders } from '@/features/feed/discoverApi'
 import { usePeopleSearch } from '@/features/friends/api'
-import { ReaderCard, useReaderCards } from '@/features/friends/ReaderCard'
+import { byShelfShown, ReaderCard, useReaderCards } from '@/features/friends/ReaderCard'
 import { NETWORKS, SocialIcon, type SocialKey } from '@/features/profile/socials'
 import { cn } from '@/lib/utils'
 
@@ -16,8 +16,9 @@ export function People() {
   const searching = q.length >= 2
   const data = searching ? found : (suggested.data ?? [])
   const [on, setOn] = useState<SocialKey | null>(null)
-  const shown = on ? data.filter((p) => p[on]) : data
   const cards = useReaderCards(data.map((p) => p.id))
+  const ordered = searching ? data : byShelfShown(data, cards.data)
+  const shown = on ? ordered.filter((p) => p[on]) : ordered
   return (
     <section className="flex flex-col gap-4">
       <div>

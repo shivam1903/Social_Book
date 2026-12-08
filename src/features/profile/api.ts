@@ -17,6 +17,10 @@ export type ProfilePatch = Partial<
     | 'instagram_handle'
     | 'linkedin_handle'
     | 'follows_seen_at'
+    | 'reading_formats'
+    | 'reading_frequency'
+    | 'yearly_goal'
+    | 'goal_year'
   >
 >
 

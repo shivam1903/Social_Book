@@ -23,20 +23,48 @@ test('new user: sign-up -> onboarding -> feed, taste survives reload', async ({ 
     await page.goto(data.properties.action_link)
     await expect(page).toHaveURL(/\/onboarding$/)
 
+    const shot = (n: string) =>
+      process.env.SHOT && page.screenshot({ path: `${process.env.SHOT}/onb-${n}.png`, fullPage: true })
+    await page.getByLabel('Your name').fill('E2E Reader')
     await page.getByLabel('Username').fill(`e2e_${crypto.randomUUID().replace(/-/g, '').slice(0, 12)}`)
-    await page.getByLabel('Display name').fill('E2E Reader')
+    await shot('1')
     await page.getByRole('button', { name: 'Next' }).click()
 
+    // Step 2: taste and habits.
     for (const g of ['Fantasy', 'Mystery', 'Poetry']) await page.getByRole('button', { name: g }).click()
     await page.getByRole('button', { name: 'Cozy' }).click()
+    await page.getByRole('button', { name: 'Audiobooks' }).click()
+    await page.getByRole('radio', { name: 'A few times a week' }).click()
+    await shot('2')
     await page.getByRole('button', { name: 'Next' }).click()
-    // Step 3: pick 3 favourites from search.
+
+    // Step 3: this year's goal.
+    await page.getByRole('radio', { name: /^24 books/ }).click()
+    await shot('3')
+    await page.getByRole('button', { name: 'Next' }).click()
+
+    // Step 4: import is offered; pick 3 favourites from search instead.
+    await expect(page.getByTestId('onboarding-import')).toContainText('Coming from Goodreads or StoryGraph?')
     await page.getByRole('searchbox', { name: 'Search books' }).fill('tolkien')
     const add = page.getByRole('button', { name: /^Add .* to favourites$/ })
     for (let i = 1; i <= 3; i++) {
       await add.first().click()
       await expect(page.getByText(`${i} of 3–5 picked`)).toBeVisible()
     }
+    await shot('4')
+    await page.getByRole('button', { name: 'Next' }).click()
+
+    // Step 5: socials are optional.
+    await expect(page.getByTestId('social-instagram_handle')).toBeVisible()
+    await shot('5')
+    await page.getByRole('button', { name: 'Skip for now' }).click()
+
+    // Step 6: follow a reader.
+    const card = page.getByTestId('reader-card').first()
+    await expect(card).toBeVisible()
+    await card.getByRole('button', { name: 'Follow', exact: true }).click()
+    await expect(card.getByRole('button', { name: /Following/ })).toBeVisible()
+    await shot('6')
     await page.getByRole('button', { name: 'Start reading' }).click()
 
     await expect(page).toHaveURL(new RegExp(`${baseURL}/?$`))
@@ -49,6 +77,20 @@ test('new user: sign-up -> onboarding -> feed, taste survives reload', async ({ 
     await expect(page).toHaveURL(/\/profile$/)
     await page.reload()
     await expect(page.getByText(/Thriller/)).toBeVisible()
+
+    const { data: me } = await admin!
+      .from('profiles')
+      .select('reading_formats,reading_frequency,yearly_goal,goal_year')
+      .eq('id', userId)
+      .single()
+    expect(me).toEqual({
+      reading_formats: ['audio'],
+      reading_frequency: 'weekly',
+      yearly_goal: 24,
+      goal_year: new Date().getFullYear(),
+    })
+    await page.goto('/profile')
+    await expect(page.getByTestId('goal-card')).toContainText('of 24 books')
 
     // Favourites were saved as Read, 5 stars.
     await page.goto('/shelves')

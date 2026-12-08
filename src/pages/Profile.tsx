@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { useProfileStats } from '@/features/friends/api'
 import { StatGrid } from '@/features/friends/StatGrid'
+import { GoalCard } from '@/features/profile/GoalCard'
 import { useMyLogs, useMyStreak, useRecentLogs } from '@/features/logs/api'
 import { LogList } from '@/features/logs/LogList'
 import { useShelf } from '@/features/books/api'
@@ -40,6 +41,7 @@ export function Profile() {
       )}
 
       <StatGrid stats={stats} />
+      <GoalCard booksThisYear={stats?.books_this_year} />
 
       <div className="rounded-2xl border border-stone-200 bg-white p-4">
         <div className="flex items-baseline justify-between">

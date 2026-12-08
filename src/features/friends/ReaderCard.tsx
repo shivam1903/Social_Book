@@ -82,3 +82,14 @@ export function ReaderCard({ person, stats }: { person: PublicProfile; stats?: R
     </li>
   )
 }
+
+/** Readers whose books you can see first, so the list opens with something to look at. */
+export function byShelfShown<T extends { id: string }>(
+  people: T[],
+  stats: Map<string, ReaderStats> | undefined,
+): T[] {
+  if (!stats) return people
+  return [...people].sort(
+    (a, b) => (stats.get(b.id)?.covers.length ?? 0) - (stats.get(a.id)?.covers.length ?? 0),
+  )
+}

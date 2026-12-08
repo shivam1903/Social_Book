@@ -41,7 +41,8 @@ export function useSuggestedReaders() {
   const uid = session?.user.id
   const follows = useMyFollows()
   return useQuery({
-    queryKey: ['discover', 'readers', uid, follows.data?.following.size],
+    // Not keyed on who you follow: a reader you just followed stays in the list (as Following).
+    queryKey: ['discover', 'readers', uid],
     enabled: Boolean(uid) && Boolean(follows.data),
     meta: { quiet: true },
     queryFn: async () => {

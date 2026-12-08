@@ -1,3 +1,4 @@
+import { BookOpen, Headphones, Tablet } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
 import { Button } from '@/components/ui/button'
@@ -8,6 +9,27 @@ import { isUsernameAvailable, useUpdateProfile } from '@/features/profile/api'
 import { normaliseUsername, validateTaste } from '@/features/profile/taste'
 import { requestRecsRefresh } from '@/features/recs/api'
 import { TastePicker } from '@/features/profile/TastePicker'
+import { useShelf } from '@/features/books/api'
+import { useSuggestedReaders } from '@/features/feed/discoverApi'
+import { byShelfShown, ReaderCard, useReaderCards } from '@/features/friends/ReaderCard'
+import { LibraryImporter } from '@/features/imports/LibraryImporter'
+import { SocialRow } from '@/features/profile/SocialRow'
+import { NETWORKS, parseHandle, type SocialKey } from '@/features/profile/socials'
+import { cn } from '@/lib/utils'
+import type { Profile } from '@/types/app'
+
+const FORMATS = [
+  { value: 'print', label: 'Print books', icon: BookOpen },
+  { value: 'ebook', label: 'Ebooks', icon: Tablet },
+  { value: 'audio', label: 'Audiobooks', icon: Headphones },
+] as const
+const FREQUENCY: { value: NonNullable<Profile['reading_frequency']>; label: string }[] = [
+  { value: 'daily', label: 'Every day' },
+  { value: 'weekly', label: 'A few times a week' },
+  { value: 'sometimes', label: 'Now and then' },
+]
+const GOAL_PRESETS = [6, 12, 24, 52]
+const STEPS = 6
 
 export function Onboarding() {
   const { session, profile } = useAuth()
@@ -18,8 +40,22 @@ export function Onboarding() {
   const [displayName, setDisplayName] = useState(profile?.display_name ?? '')
   const [genres, setGenres] = useState<string[]>(profile?.genres ?? [])
   const [moods, setMoods] = useState<string[]>(profile?.moods ?? [])
+  const [formats, setFormats] = useState<string[]>(profile?.reading_formats ?? [])
+  const [frequency, setFrequency] = useState<Profile['reading_frequency']>(profile?.reading_frequency ?? null)
+  const year = new Date().getFullYear()
+  const [goal, setGoal] = useState(String(profile?.yearly_goal ?? 12))
+  const [socials, setSocials] = useState<Record<SocialKey, string>>({
+    x_handle: profile?.x_handle ?? '',
+    instagram_handle: profile?.instagram_handle ?? '',
+    linkedin_handle: profile?.linkedin_handle ?? '',
+  })
   const [error, setError] = useState<string | null>(null)
   const favCount = useFavouriteCount()
+  const { data: shelf = [] } = useShelf()
+  const booksIn = Math.max(favCount, shelf.filter((b) => b.status === 'read').length)
+  const readers = useSuggestedReaders()
+  const people = readers.data ?? []
+  const cards = useReaderCards(step === 6 ? people.map((p) => p.id) : [])
 
   async function saveName(e: FormEvent) {
     e.preventDefault()
@@ -43,8 +79,24 @@ export function Onboarding() {
     const tasteError = validateTaste(genres)
     if (tasteError) return setError(tasteError)
     setError(null)
-    await update.mutateAsync({ genres, moods })
+    await update.mutateAsync({ genres, moods, reading_formats: formats, reading_frequency: frequency })
     setStep(3)
+  }
+
+  async function saveGoal(skip = false) {
+    const n = Math.round(Number(goal))
+    if (!skip && !(n >= 1 && n <= 1000)) return setError('Pick a number from 1 to 1000.')
+    setError(null)
+    await update.mutateAsync(
+      skip ? { yearly_goal: null, goal_year: null } : { yearly_goal: n, goal_year: year },
+    )
+    setStep(4)
+  }
+
+  async function saveSocials() {
+    const parsed = Object.fromEntries(NETWORKS.map((n) => [n.key, parseHandle(n, socials[n.key]) || null]))
+    await update.mutateAsync(parsed)
+    setStep(6)
   }
 
   async function finish() {
@@ -55,8 +107,14 @@ export function Onboarding() {
 
   const steps = [
     { title: 'Make your reader card', sub: 'This is how friends will find you.' },
-    { title: 'What do you like to read?', sub: 'Pick a few genres and moods. You can change them any time.' },
-    { title: 'Three books you loved', sub: 'Pick 3 to 5 favourites. They shape your first recommendations.' },
+    { title: 'How do you read?', sub: 'Genres, moods and habits. You can change them any time.' },
+    { title: `Your ${year} reading goal`, sub: 'How many books do you want to finish this year?' },
+    {
+      title: 'Your books',
+      sub: 'Bring your library over, or pick three books you loved. They shape your first picks.',
+    },
+    { title: 'Link your socials', sub: 'Optional. Readers can tap these on your profile to find you.' },
+    { title: 'Follow some readers', sub: 'Their reading fills your feed. Follow as many as you like.' },
   ]
   const current = steps[step - 1]
 
@@ -64,9 +122,11 @@ export function Onboarding() {
     <div className="mx-auto flex min-h-full max-w-lg flex-col px-5 pb-28 pt-8">
       <div className="flex items-center justify-between text-sm">
         <span className="font-book text-lg font-semibold text-brand-700">Social Book</span>
-        <span className="text-stone-500">Step {step} of 3</span>
+        <span className="text-stone-500">
+          Step {step} of {STEPS}
+        </span>
       </div>
-      <div className="mt-3 grid grid-cols-3 gap-1.5" aria-hidden>
+      <div className="mt-3 grid grid-cols-6 gap-1" aria-hidden>
         {steps.map((_, i) => (
           <span
             key={i}
@@ -94,6 +154,15 @@ export function Onboarding() {
             </div>
           </div>
           <label className="flex flex-col gap-1.5 text-sm font-medium">
+            Your name
+            <Input
+              value={displayName}
+              onChange={(e) => setDisplayName(e.target.value)}
+              autoComplete="name"
+              autoFocus
+            />
+          </label>
+          <label className="flex flex-col gap-1.5 text-sm font-medium">
             Username
             <Input
               value={username}
@@ -103,10 +172,6 @@ export function Onboarding() {
               required
             />
             <span className="font-normal text-stone-500">Letters, numbers and underscores.</span>
-          </label>
-          <label className="flex flex-col gap-1.5 text-sm font-medium">
-            Display name
-            <Input value={displayName} onChange={(e) => setDisplayName(e.target.value)} autoComplete="name" />
           </label>
           {error && <p className="text-sm text-red-700">{error}</p>}
         </form>
@@ -121,13 +186,127 @@ export function Onboarding() {
               setMoods(n.moods)
             }}
           />
+          <fieldset className="flex flex-col gap-2">
+            <legend className="mb-2 font-semibold">You read</legend>
+            <div className="flex flex-wrap gap-2">
+              {FORMATS.map((f) => (
+                <button
+                  key={f.value}
+                  type="button"
+                  aria-pressed={formats.includes(f.value)}
+                  onClick={() =>
+                    setFormats(
+                      formats.includes(f.value)
+                        ? formats.filter((x) => x !== f.value)
+                        : [...formats, f.value],
+                    )
+                  }
+                  className={chip(formats.includes(f.value))}
+                >
+                  <f.icon className="size-4" aria-hidden /> {f.label}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+          <fieldset className="flex flex-col gap-2">
+            <legend className="mb-2 font-semibold">How often</legend>
+            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="How often you read">
+              {FREQUENCY.map((f) => (
+                <button
+                  key={f.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={frequency === f.value}
+                  onClick={() => setFrequency(f.value)}
+                  className={chip(frequency === f.value)}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+          </fieldset>
           {error && <p className="text-sm text-red-700">{error}</p>}
         </div>
       )}
       {step === 3 && (
         <div className="mt-6 flex flex-col gap-4">
-          <FavouritesPicker />
+          <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Suggested goals">
+            {GOAL_PRESETS.map((n) => (
+              <button
+                key={n}
+                type="button"
+                role="radio"
+                aria-checked={goal === String(n)}
+                onClick={() => setGoal(String(n))}
+                className={chip(goal === String(n))}
+              >
+                {n} books{n === 52 ? ' (one a week)' : n === 12 ? ' (one a month)' : ''}
+              </button>
+            ))}
+          </div>
+          <label className="flex items-center gap-3 text-sm font-medium">
+            Or exactly
+            <Input
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={1000}
+              value={goal}
+              onChange={(e) => setGoal(e.target.value)}
+              className="w-24"
+              aria-label={`Books to read in ${year}`}
+            />
+            books in {year}
+          </label>
+          <p className="text-sm text-stone-500">Your profile shows how close you are. Change it any time.</p>
+          {error && <p className="text-sm text-red-700">{error}</p>}
         </div>
+      )}
+      {step === 4 && (
+        <div className="mt-6 flex flex-col gap-6">
+          <details
+            className="rounded-2xl border border-brand-200 bg-brand-50 p-4"
+            data-testid="onboarding-import"
+          >
+            <summary className="cursor-pointer font-semibold">Coming from Goodreads or StoryGraph?</summary>
+            <p className="mt-1 text-sm text-stone-600">
+              Import your whole library: shelves, ratings, dates and reviews (reviews stay private).
+            </p>
+            <div className="mt-3">
+              <LibraryImporter inOnboarding />
+            </div>
+          </details>
+          <div className="flex flex-col gap-3">
+            <h2 className="font-semibold">Or pick three books you loved</h2>
+            <FavouritesPicker />
+          </div>
+        </div>
+      )}
+      {step === 5 && (
+        <ul className="mt-6 flex flex-col divide-y divide-stone-200 rounded-2xl border border-stone-200 bg-white">
+          {NETWORKS.map((n) => (
+            <SocialRow
+              key={n.key}
+              network={n}
+              value={socials[n.key]}
+              handle={parseHandle(n, socials[n.key]) || null}
+              onChange={(v) => setSocials({ ...socials, [n.key]: v })}
+            />
+          ))}
+        </ul>
+      )}
+      {step === 6 && (
+        <ul className="mt-6 flex flex-col gap-3">
+          {readers.isPending ? (
+            <li className="text-stone-500">Finding readers…</li>
+          ) : people.length ? (
+            byShelfShown(people, cards.data).map((p) => (
+              <ReaderCard key={p.id} person={p} stats={cards.data?.get(p.id)} />
+            ))
+          ) : (
+            <li className="text-stone-500">No one to suggest yet. Find friends later from your feed.</li>
+          )}
+        </ul>
       )}
 
       {/* The next step stays in thumb reach on a phone. */}
@@ -149,12 +328,39 @@ export function Onboarding() {
             </Button>
           )}
           {step === 3 && (
-            <Button onClick={finish} className="flex-1" disabled={update.isPending || favCount < MIN_FAVS}>
-              {favCount < MIN_FAVS ? `Pick ${MIN_FAVS - favCount} more` : 'Start reading'}
+            <>
+              <Button variant="ghost" onClick={() => saveGoal(true)} disabled={update.isPending}>
+                Skip
+              </Button>
+              <Button onClick={() => saveGoal()} className="flex-1" disabled={update.isPending}>
+                Next
+              </Button>
+            </>
+          )}
+          {step === 4 && (
+            <Button onClick={() => setStep(5)} className="flex-1" disabled={booksIn < MIN_FAVS}>
+              {booksIn < MIN_FAVS ? `Add ${MIN_FAVS - booksIn} more` : 'Next'}
+            </Button>
+          )}
+          {step === 5 && (
+            <Button onClick={saveSocials} className="flex-1" disabled={update.isPending}>
+              {NETWORKS.some((n) => socials[n.key]) ? 'Next' : 'Skip for now'}
+            </Button>
+          )}
+          {step === 6 && (
+            <Button onClick={finish} className="flex-1" disabled={update.isPending}>
+              Start reading
             </Button>
           )}
         </div>
       </div>
     </div>
+  )
+}
+
+function chip(on: boolean) {
+  return cn(
+    'flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm',
+    on ? 'border-brand-600 bg-brand-600 text-white' : 'border-stone-300 bg-white text-stone-700',
   )
 }
