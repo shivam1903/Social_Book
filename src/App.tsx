@@ -20,6 +20,7 @@ import { Placeholder } from '@/pages/Placeholder'
 import { Profile } from '@/pages/Profile'
 import { RecListPage } from '@/pages/RecListPage'
 import { SearchPage } from '@/pages/SearchPage'
+import { SeriesPage } from '@/pages/SeriesPage'
 import { SentRecs } from '@/pages/SentRecs'
 import { Shelves } from '@/pages/Shelves'
 import { SignIn } from '@/pages/SignIn'
@@ -69,6 +70,7 @@ export function AppRoutes() {
           />
           <Route path="search" element={<SearchPage />} />
           <Route path="book/:id" element={<BookPage />} />
+          <Route path="series/:id" element={<SeriesPage />} />
           <Route path="profile" element={<Profile />} />
           <Route path="profile/taste" element={<Taste />} />
           <Route path="profile/edit" element={<EditProfile />} />

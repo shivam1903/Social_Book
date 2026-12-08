@@ -4,6 +4,7 @@ import { useNavigate, useParams } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { useBook, useRemoveFromShelf, useSetShelf, useShelfEntry } from '@/features/books/api'
 import { BookCover } from '@/features/books/BookCover'
+import { SeriesBadge } from '@/features/books/series'
 import { ShelfMenu } from '@/features/books/ShelfMenu'
 import { ReadDates, ReviewBox } from '@/features/books/MyReading'
 import { StarRating } from '@/features/books/StarRating'
@@ -52,6 +53,7 @@ export function BookPage() {
           <div className="mt-3 flex items-end gap-4">
             <BookCover book={book} className="w-28 shrink-0 shadow-lg" />
             <div className="min-w-0 pb-1">
+              <SeriesBadge bookId={book.id} />
               <h1 className="text-2xl font-semibold leading-tight">{book.title}</h1>
               <p className="mt-1 text-white/85">{book.authors.join(', ')}</p>
               {book.original_title && (
