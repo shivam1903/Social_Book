@@ -146,6 +146,7 @@ export const copy = {
     marginNotes: 'Your margin notes',
     dnf: 'Did not finish (no shame)',
     match: 'Your type.',
+    passIt: 'Pass it to a friend',
   },
   log: {
     title: 'Today’s chapter',

@@ -1,7 +1,6 @@
 import { ArrowLeft, Send } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
-import { Button } from '@/components/ui/button'
 import { useBook, useRemoveFromShelf, useSetShelf, useShelfEntry } from '@/features/books/api'
 import { BookCover } from '@/features/books/BookCover'
 import { SeriesBadge } from '@/features/books/series'
@@ -12,6 +11,8 @@ import { RecommendSheet } from '@/features/friends/RecommendSheet'
 import { useBookOrigin } from '@/features/imports/api'
 import { useReceivedRecs } from '@/features/friends/recs'
 import { copy } from '@/copy'
+import { MarginNotes } from '@/features/books/MarginNotes'
+import { useRecs } from '@/features/recs/api'
 
 export function BookPage() {
   const { id } = useParams()
@@ -22,6 +23,8 @@ export function BookPage() {
   const remove = useRemoveFromShelf()
   const { data: received = [] } = useReceivedRecs()
   const { data: origin } = useBookOrigin(id)
+  const { data: recs = [] } = useRecs()
+  const rec = recs.find((r) => r.book_id === id && r.reason)
   const [recOpen, setRecOpen] = useState(false)
   const [sent, setSent] = useState<number | null>(null)
 
@@ -93,25 +96,48 @@ export function BookPage() {
         </p>
       )}
 
-      <ShelfMenu
-        status={entry?.status ?? null}
-        visibility={entry?.visibility ?? 'public'}
-        onStatus={(status) => setShelf.mutate({ bookId: book.id, status })}
-        onVisibility={(visibility) => setShelf.mutate({ bookId: book.id, visibility })}
-        onRemove={() => remove.mutate(book.id)}
-      />
+      <div className="flex items-start gap-2">
+        <div className="min-w-0 flex-1">
+          <ShelfMenu
+            status={entry?.status ?? null}
+            visibility={entry?.visibility ?? 'public'}
+            onStatus={(status) => setShelf.mutate({ bookId: book.id, status })}
+            onVisibility={(visibility) => setShelf.mutate({ bookId: book.id, visibility })}
+            onRemove={() => remove.mutate(book.id)}
+          />
+        </div>
+        <button
+          type="button"
+          aria-label="Recommend to a friend"
+          title={copy.book.passIt}
+          onClick={() => setRecOpen(true)}
+          className="flex size-12 shrink-0 items-center justify-center rounded-full border border-stone-300 text-brand-700 hover:bg-stone-100"
+        >
+          <Send className="size-5" aria-hidden />
+        </button>
+      </div>
       {entry && entry.status !== 'want' && (
-        <StarRating
-          value={entry.rating}
-          onChange={(rating) => setShelf.mutate({ bookId: book.id, rating })}
-        />
+        <div className="flex items-center justify-between gap-3">
+          <StarRating
+            value={entry.rating}
+            onChange={(rating) => setShelf.mutate({ bookId: book.id, rating })}
+          />
+          <span className="text-sm font-semibold text-stone-500">{copy.book.verdict}</span>
+        </div>
+      )}
+      {rec && (
+        <div className="flex items-center gap-3 rounded-[var(--radius-card)] border border-stone-200 bg-surface p-3">
+          <span className="font-book flex size-14 shrink-0 -rotate-3 items-center justify-center rounded-2xl bg-lime text-lg font-extrabold text-ink">
+            {rec.fit}%
+          </span>
+          <p className="text-sm text-stone-700">
+            <span className="font-bold text-stone-900">{copy.book.match}</span> {rec.reason}
+          </p>
+        </div>
       )}
       {entry?.status === 'read' && <ReadDates entry={entry} />}
       {entry && entry.status !== 'want' && <ReviewBox entry={entry} />}
 
-      <Button variant="outline" onClick={() => setRecOpen(true)}>
-        <Send className="size-4" aria-hidden /> Recommend to a friend
-      </Button>
       {sent !== null && (
         <p role="status" className="text-center text-sm text-green-800">
           Sent to {sent} {sent === 1 ? 'friend' : 'friends'}.
@@ -128,9 +154,13 @@ export function BookPage() {
         />
       )}
 
+      <MarginNotes bookId={book.id} />
+
       <h2 className="-mb-3 text-lg font-extrabold">About this book</h2>
       {book.description ? (
-        <p className="whitespace-pre-line leading-relaxed text-stone-700">{book.description}</p>
+        <p className="whitespace-pre-line leading-relaxed text-stone-700">
+          {book.description.replace(/\*{1,2}/g, '')}
+        </p>
       ) : (
         <p className="text-sm text-stone-500">
           {book.details_fetched_at ? copy.empty.description : copy.loading.description}
@@ -139,7 +169,7 @@ export function BookPage() {
       {tags.length > 0 && (
         <ul className="flex flex-wrap gap-1.5">
           {tags.map((s) => (
-            <li key={s} className="rounded-full bg-stone-100 px-2 py-0.5 text-xs text-stone-600">
+            <li key={s} className="rounded-full border border-stone-300 px-3 py-1 text-sm text-stone-700">
               {s}
             </li>
           ))}
