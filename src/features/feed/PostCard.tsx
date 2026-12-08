@@ -1,5 +1,5 @@
 import { StarRating } from '@/features/books/StarRating'
-import { Heart, MessageCircle, Pencil } from 'lucide-react'
+import { Heart, MessageCircle, Pencil, Trash2 } from 'lucide-react'
 import { Link } from 'react-router'
 import { Avatar } from '@/components/ui/avatar'
 import { useAuth } from '@/features/auth/AuthProvider'
@@ -7,7 +7,7 @@ import { BookCover } from '@/features/books/BookCover'
 import { cn } from '@/lib/utils'
 import type { FeedPost } from '@/types/app'
 import { dayLabel, localDateString } from '@/features/logs/heatmapData'
-import { timeAgo, useQuoteImage, useToggleKudos } from './api'
+import { timeAgo, useDeletePost, useQuoteImage, useToggleKudos } from './api'
 import { copy } from '@/copy'
 
 /** A session logged for an earlier day than it was posted. */
@@ -38,7 +38,40 @@ function headline(p: FeedPost): string {
       return pick(f.quote, p.id)
     case 'recommended':
       return pick(f.recommended, p.id)
+    case 'goal':
+      return pick(f.goal, p.id)(Number(p.caption) || 0)
   }
+}
+
+/** The goal-reached banner: a big number on a sunny card, with a scatter of confetti. */
+function GoalBanner({ goal, year }: { goal: number; year: number }) {
+  const dots = [
+    'left-[8%] top-3 bg-coral rotate-12',
+    'left-[22%] bottom-4 bg-brand-500 -rotate-6',
+    'right-[30%] top-4 bg-coral -rotate-12',
+    'right-[10%] top-8 bg-brand-500 rotate-45',
+    'right-[18%] bottom-3 bg-ink/40 rotate-6',
+    'left-[40%] top-2 bg-ink/30 -rotate-45',
+  ]
+  return (
+    <div
+      className="relative mt-3 overflow-hidden rounded-xl bg-lime px-5 py-5 text-ink"
+      data-testid="goal-banner"
+    >
+      {dots.map((d) => (
+        <span key={d} aria-hidden className={cn('absolute h-1.5 w-3 rounded-sm', d)} />
+      ))}
+      <p className="relative text-xs font-bold tracking-wide text-ink/70">{copy.feed.goalBanner(year)}</p>
+      <p className="font-book relative mt-1 text-5xl font-extrabold leading-none">
+        {goal}
+        <span className="ml-2 text-xl font-bold">/ {goal} books</span>
+      </p>
+      <div className="relative mt-3 h-2 overflow-hidden rounded-full bg-ink/10">
+        <span className="block h-full w-full rounded-full bg-brand-600" />
+      </div>
+      <p className="relative mt-2 text-sm text-ink/80">{copy.feed.goalLast}:</p>
+    </div>
+  )
 }
 
 function QuoteImage({ path }: { path: string }) {
@@ -69,7 +102,9 @@ export function PostCard({ post, onComments }: { post: FeedPost; onComments: (id
   const { session } = useAuth()
   const mine = post.author.id === session?.user.id
   const name = post.author.display_name ?? post.author.username
-  const note = post.kind !== 'quote' ? (post.log?.note ?? post.caption) : null
+  const goal = post.kind === 'goal'
+  const note = post.kind !== 'quote' && !goal ? (post.log?.note ?? post.caption) : null
+  const remove = useDeletePost()
   return (
     <article className="rounded-2xl border border-stone-200 bg-surface p-4" data-testid="post">
       <header className="flex items-center gap-3">
@@ -89,7 +124,7 @@ export function PostCard({ post, onComments }: { post: FeedPost; onComments: (id
                     '',
                   )}
             </span>
-            {post.book && <span className="font-book font-semibold"> {post.book.title}</span>}
+            {post.book && !goal && <span className="font-book font-semibold"> {post.book.title}</span>}
           </p>
           <p className="text-xs text-stone-500">
             {timeAgo(post.created_at)}
@@ -125,6 +160,7 @@ export function PostCard({ post, onComments }: { post: FeedPost; onComments: (id
       ) : null}
       {note && <p className="mt-3 leading-relaxed text-stone-700">{note}</p>}
 
+      {goal && <GoalBanner goal={Number(post.caption) || 0} year={new Date(post.created_at).getFullYear()} />}
       {post.book && (
         <Link
           to={`/book/${post.book.id}`}
@@ -161,6 +197,16 @@ export function PostCard({ post, onComments }: { post: FeedPost; onComments: (id
           <MessageCircle className="size-5" aria-hidden />
           {post.comment_count}
         </button>
+        {mine && goal && (
+          <button
+            type="button"
+            onClick={() => remove.mutate(post.id)}
+            disabled={remove.isPending}
+            className="ml-auto flex items-center gap-1.5 rounded-full px-2 py-1.5 hover:bg-stone-100"
+          >
+            <Trash2 className="size-4" aria-hidden /> Remove post
+          </button>
+        )}
         {mine && post.kind === 'log' && post.log?.id && (
           <Link
             to={`/profile/logs?edit=${post.log.id}`}

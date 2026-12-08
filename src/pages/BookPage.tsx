@@ -18,6 +18,7 @@ import { useRecs } from '@/features/recs/api'
 import { ListPicker } from '@/features/lists/ListPicker'
 import { BookTags } from '@/features/books/BookTags'
 import { BookReviews } from '@/features/books/BookReviews'
+import { BookStats } from '@/features/books/BookStats'
 
 export function BookPage() {
   const { id } = useParams()
@@ -66,6 +67,7 @@ export function BookPage() {
               <SeriesBadge bookId={book.id} />
               <h1 className="text-[1.9rem] leading-tight font-extrabold">{book.title}</h1>
               <p className="mt-1 text-white/85">{book.authors.join(', ')}</p>
+              <BookStats bookId={book.id} />
               {book.original_title && (
                 <p className="mt-1 text-sm italic text-white/70">Original title: {book.original_title}</p>
               )}
