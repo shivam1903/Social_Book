@@ -102,6 +102,6 @@ test('finishing a book shows the wrap screen with confetti', async ({ page, base
   await expect(wrap).toBeVisible()
   await expect(wrap).toContainText('Book 1 of 12')
   if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/wrap.png` })
-  await wrap.getByRole('button', { name: 'Back to the bookmark' }).click()
+  await wrap.getByRole('button', { name: 'Done' }).click()
   await expect(wrap).toBeHidden()
 })

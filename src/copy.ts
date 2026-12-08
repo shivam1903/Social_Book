@@ -46,7 +46,7 @@ export const copy = {
     tbrTitle: 'Your TBR pile is suspiciously light',
     showMyType: 'Show me my type',
     pasteReel: 'Paste a Reel or Short',
-    genres: 'No favourite aisles yet.',
+    genres: 'No favourite genres yet.',
     book: 'This one’s gone missing from the stacks.',
     description: 'The back cover is blank on this one.',
     theirFollowers: 'No followers yet. A quiet corner of the library.',
@@ -138,7 +138,7 @@ export const copy = {
   },
   book: {
     tbrAdded: 'It’s on your TBR pile',
-    verdict: 'Your verdict',
+    verdict: 'Your rating',
     reread: 'Read it again',
     readCount: (n: number) =>
       n === 1
@@ -147,10 +147,10 @@ export const copy = {
           ? 'Read twice. A comfort book?'
           : `Read ${n} times. Clearly a favourite.`,
     addEarlier: 'Add an earlier read',
-    moodsTitle: 'How it felt',
+    moodsTitle: 'Moods',
     moodsHint: (n: number) => `Pick up to ${n}. The numbers are other readers.`,
-    tagsTitle: 'Filed under',
-    reviewsTitle: (n: number) => (n === 1 ? 'One reader’s verdict' : `${n} readers’ verdicts`),
+    tagsTitle: 'Tags',
+    reviewsTitle: (n: number) => (n === 1 ? 'One review' : `${n} reviews`),
     rereadHelper: 'Your first read stays in your history.',
     whoPeeks: 'Who gets to peek',
     privateHelper: 'Private books stay secret, but still whisper to your For you picks.',
@@ -179,8 +179,8 @@ export const copy = {
     top: 'Librarian’s top pick',
     rows: {
       friend: 'On your friends’ nightstands',
-      video: 'Fished out of your Reels',
-      taste: 'More books in your key',
+      video: 'From videos you imported',
+      taste: 'Like the books you love',
     },
   },
   series: {
@@ -194,12 +194,12 @@ export const copy = {
     goalReached: (goal: number) =>
       `That’s your ${goal}-book dare done. Every book from here is a bonus round.`,
     noGoal: 'Another spine on the shelf. Your For you picks just got smarter.',
-    review: 'Leave your verdict',
-    close: 'Back to the bookmark',
+    review: 'Write a review',
+    close: 'Done',
   },
   social: {
     tasteTwins: 'Taste twins',
-    bookClub: 'Find your book club',
+    bookClub: 'Find more readers',
   },
   lists: {
     title: 'Your lists',
@@ -245,9 +245,9 @@ export const copy = {
     reviewPrivate: 'A diary entry: only you can see it unless you share it.',
     heatmap: 'Tap a day to flip back to what you read.',
     diary: 'Your reading diary. Fix a day, the pages or the note, or add a quote from that sitting.',
-    listsPick: 'Pick a mood, an aisle, or describe it',
+    listsPick: 'Pick a mood, a genre, or describe it',
     nextInSeries: 'The saga continues',
     quoteNoBook: 'Pick a book from the Log tab first, so we know whose words these are.',
-    appearance: 'Paper & Pine by day, Night Shelf by night, or your pick.',
+    appearance: 'Light, dark, or follow your device.',
   },
 } as const
