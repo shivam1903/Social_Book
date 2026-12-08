@@ -243,7 +243,7 @@ async function ourSeriesFor(db: Db, hc: HcSeries, author: string | null): Promis
 async function storeHardcoverSeries(db: Db, budget: Budget, hc: HcSeries) {
   const author = hc.author ?? hc.volumes[0]?.authors[0] ?? null
   const vols = hc.volumes.filter((v) => !v.authors.length || v.authors.some((a) => sameWriter(a, author)))
-  const whole = vols.filter((v) => Number.isInteger(v.position))
+  const whole = vols.filter((v) => v.main)
   if (!whole.length || isEditionLine(hc.name)) return null
   const ours = await ourSeriesFor(db, hc, author)
   const plainName = hc.name.replace(/\s*\([^)]*\)\s*/g, ' ').trim()
@@ -264,11 +264,25 @@ async function storeHardcoverSeries(db: Db, budget: Budget, hc: HcSeries) {
     ]),
   )
 
+  // What this series already lists (titles too: catalogues spell the writer differently,
+  // "J.K. Rowling" and "J. K. Rowling", so books_by_author can miss a book we have).
+  const { data: prior } = ours
+    ? await db.from('book_series').select('book_id, position, book:books(title)').eq('series_id', ours.id)
+    : { data: [] }
+  const priorRows = (prior ?? []) as unknown as {
+    book_id: string
+    position: number | null
+    book: { title: string } | null
+  }[]
+
   const matched: { v: (typeof vols)[number]; id: string; had: boolean }[] = []
   const missing: string[] = []
   for (const v of vols) {
     let id =
-      (v.isbn13 && byIsbn.get(v.isbn13)) || byWriter.find((b) => sameBookTitle(b.title, v.title))?.id || null
+      (v.isbn13 && byIsbn.get(v.isbn13)) ||
+      priorRows.find((p) => p.book && sameBookTitle(p.book.title, v.title))?.book_id ||
+      byWriter.find((b) => sameBookTitle(b.title, v.title))?.id ||
+      null
     const had = Boolean(id)
     if (!id && budget.timeLeft()) {
       const got = await importByTitle(db, budget, v.title, author)
@@ -304,13 +318,8 @@ async function storeHardcoverSeries(db: Db, budget: Budget, hc: HcSeries) {
   if (!matched.length) return { seriesId: ours?.id ?? null, linked: 0, missing, verified: false }
 
   // Agreement with what we had before.
-  const { data: prior } = ours
-    ? await db.from('book_series').select('book_id, position').eq('series_id', ours.id)
-    : { data: [] }
-  const priorPos = new Map(
-    ((prior ?? []) as { book_id: string; position: number | null }[]).map((p) => [p.book_id, p.position]),
-  )
-  const wholeMatched = matched.filter((m) => Number.isInteger(m.v.position))
+  const priorPos = new Map(priorRows.map((p) => [p.book_id, p.position]))
+  const wholeMatched = matched.filter((m) => m.v.main)
   const agree = wholeMatched.filter(
     (m) => priorPos.has(m.id) && (priorPos.get(m.id) === null || Number(priorPos.get(m.id)) === m.v.position),
   ).length
@@ -391,13 +400,15 @@ async function storeHardcoverSeries(db: Db, budget: Budget, hc: HcSeries) {
       series_id: seriesId,
       book_id: m.id,
       position: m.v.position,
-      is_main: Number.isInteger(m.v.position),
+      is_main: m.v.main,
       source: 'hardcover',
     })),
     { onConflict: 'series_id,book_id', ignoreDuplicates: true },
   )
   for (const m of matched)
     await db.from('books').update({ hardcover_id: m.v.bookId }).eq('id', m.id).is('hardcover_id', null)
+  // A verified Wikidata list of the same name decides what is a main volume.
+  await db.rpc('tidy_series', { p_series: seriesId })
   return { seriesId, linked: matched.length, missing, verified }
 }
 

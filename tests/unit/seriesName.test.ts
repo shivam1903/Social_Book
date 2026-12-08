@@ -46,6 +46,8 @@ describe('isEditionLine', () => {
       "Hitchhiker's Guide to the Galaxy",
       'Memory, sorrow and thorn',
       'His Dark Materials',
+      'Irish Country',
+      'The Greek Gods',
       'H.I.V.E.  Higher Institute of Villainous Education',
     ])
       expect(isEditionLine(n)).toBe(false)
@@ -63,6 +65,9 @@ describe('isEditionLine', () => {
       'Sheikusupia zenshū',
       'Roberts, Nora. Inn BoonsBoro trilogy',
       'Otherland, Bd',
+      'Harry Potter Deutsch',
+      'Harry Potter English',
+      'Harry Potter Traditional Chinese',
     ])
       expect(isEditionLine(n)).toBe(true)
   })
@@ -77,6 +82,7 @@ describe('Hardcover volumes', () => {
       title,
       canonical_id: (o.canonical as number | null) ?? null,
       compilation: (o.compilation as boolean) ?? false,
+      book_category_id: (o.category as number) ?? 1,
       release_year: (o.year as number) ?? 2000,
       default_physical_edition: { isbn_13: null, language: { code3: (o.lang as string) ?? 'eng' } },
       contributions: [{ author: { name: 'Lee Child' } }],
@@ -87,6 +93,11 @@ describe('Hardcover volumes', () => {
     expect(cleanTitle('Die Trying: Jack Reacher, Book 2')).toBe('Die Trying')
     expect(cleanTitle('Dune (Dune #1)')).toBe('Dune')
     expect(cleanTitle('Mistborn: The Final Empire')).toBe('Mistborn: The Final Empire')
+    expect(cleanTitle('Harry Potter and the Cursed Child - Parts One & Two by J.K. Rowling')).toBe(
+      'Harry Potter and the Cursed Child',
+    )
+    expect(cleanTitle('8. Harry Potter and the Cursed Child')).toBe('Harry Potter and the Cursed Child')
+    expect(cleanTitle('Stand by Me')).toBe('Stand by Me')
   })
   it('picks one English record per place and skips sets, translations and unnumbered entries', () => {
     const picked = pickVolumes([
@@ -98,11 +109,15 @@ describe('Hardcover volumes', () => {
       entry(3, 'Ausgeliefert', { lang: 'ger', featured: false }),
       entry(null, "Jack Reacher's Rules"),
       entry(16.5, 'Deep Down'),
+      entry(17, 'Jack Reacher: The Graphic Novel', { category: 4 }),
+      entry(18, 'Second Son', { category: 3 }),
     ])
     expect(picked.map((v) => [v.position, v.title])).toEqual([
       [1, 'Killing Floor'],
       [2, 'Die Trying'],
       [16.5, 'Deep Down'],
+      [18, 'Second Son'],
     ])
+    expect(picked.map((v) => v.main)).toEqual([true, true, false, false])
   })
 })
