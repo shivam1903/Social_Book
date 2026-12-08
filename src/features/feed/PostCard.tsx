@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils'
 import type { FeedPost } from '@/types/app'
 import { dayLabel, localDateString } from '@/features/logs/heatmapData'
 import { timeAgo, useQuoteImage, useToggleKudos } from './api'
+import { copy } from '@/copy'
 
 /** A session logged for an earlier day than it was posted. */
 function backdated(logDate: string, createdAt: string): boolean {
@@ -113,14 +114,14 @@ export function PostCard({ post, onComments }: { post: FeedPost; onComments: (id
         <button
           type="button"
           aria-pressed={post.i_kudoed}
-          aria-label={`Kudos (${post.kudos_count})`}
+          aria-label={`${copy.feed.cheers} (${post.kudos_count})`}
           onClick={() => kudos.mutate({ postId: post.id, on: !post.i_kudoed })}
           className={cn(
             'flex items-center gap-1.5 rounded-full px-2 py-1.5 hover:bg-stone-100',
-            post.i_kudoed && 'text-mark-600',
+            post.i_kudoed && 'text-coral-text',
           )}
         >
-          <Heart className={cn('size-5', post.i_kudoed && 'fill-mark-400 text-mark-400')} aria-hidden />
+          <Heart className={cn('size-5', post.i_kudoed && 'fill-coral text-coral')} aria-hidden />
           {post.kudos_count}
         </button>
         <button
