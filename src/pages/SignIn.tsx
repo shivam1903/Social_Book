@@ -52,7 +52,8 @@ export function SignIn() {
         <ShelfArt />
         <h1 className="mt-6 text-4xl font-semibold text-brand-700">Social Book</h1>
         <p className="mx-auto mt-2 max-w-64 text-stone-600">
-          Log what you read, see what friends are reading, and find your next book.
+          Your reading life, out loud. Track every page, swap books with friends, and meet your next
+          favourite.
         </p>
       </div>
 
@@ -63,13 +64,13 @@ export function SignIn() {
         </p>
       ) : status === 'sent' ? (
         <p className="rounded-xl bg-green-50 p-4 text-center text-green-900">
-          Check <strong>{email}</strong> for a sign-in link.
+          Your library card is on its way. Check <strong>{email}</strong> and tap the link to step inside.
         </p>
       ) : (
         <>
           <form onSubmit={sendLink} className="flex flex-col gap-3">
             <label htmlFor="email" className="text-sm font-medium">
-              Email
+              Where should we send your library card?
             </label>
             <Input
               id="email"
@@ -78,11 +79,14 @@ export function SignIn() {
               autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@example.com"
+              placeholder="bookworm@example.com"
             />
             <Button type="submit" disabled={status === 'sending'}>
-              {status === 'sending' ? 'Sending…' : 'Email me a sign-in link'}
+              {status === 'sending' ? 'Stamping your card…' : 'Email me a sign-in link'}
             </Button>
+            <p className="text-center text-xs text-stone-500">
+              No passwords to forget. Just a link, like a bookmark.
+            </p>
             {error && <p className="text-sm text-red-700">{error}</p>}
           </form>
           {googleOn && (
