@@ -70,12 +70,55 @@ export const copy = {
   },
   feed: {
     headline: (pages: number) => `Your friends turned ${pages} pages today`,
-    turnedPages: (pages: number) => `turned ${pages} ${pages === 1 ? 'page' : 'pages'} of`,
-    lostMinutes: (minutes: number) => `lost ${minutes} minutes inside`,
-    readSession: 'slipped between the covers of',
-    sharedQuote: 'underlined a line in',
-    finished: 'closed the cover on',
-    recommended: 'is passing around',
+    /**
+     * Each post type has a handful of lines; a post always gets the same one (picked from its
+     * id), so the feed varies without a post changing on refresh. Lines end where the book's
+     * title goes.
+     */
+    pages: [
+      (n: number) => `turned ${n} ${n === 1 ? 'page' : 'pages'} of`,
+      (n: number) => `devoured ${n} ${n === 1 ? 'page' : 'pages'} of`,
+      (n: number) => `moved the bookmark ${n} ${n === 1 ? 'page' : 'pages'} deeper into`,
+      (n: number) => `flew through ${n} ${n === 1 ? 'page' : 'pages'} of`,
+      (n: number) => `added ${n} ${n === 1 ? 'page' : 'pages'} to the adventure in`,
+      (n: number) => `wandered ${n} ${n === 1 ? 'page' : 'pages'} further into`,
+    ],
+    minutes: [
+      (n: number) => `lost ${n} minutes inside`,
+      (n: number) => `spent ${n} happy minutes with`,
+      (n: number) => `disappeared for ${n} minutes into`,
+      (n: number) => `traded ${n} minutes of real life for`,
+      (n: number) => `curled up for ${n} minutes with`,
+    ],
+    session: [
+      'slipped between the covers of',
+      'stole a quiet moment with',
+      'opened up',
+      'went back to the world of',
+      'kept the story going in',
+    ],
+    finished: [
+      'closed the cover on',
+      'reached the last page of',
+      'said goodbye to the characters of',
+      'just finished',
+      'can add another spine to the shelf:',
+      'turned the final page of',
+    ],
+    quote: [
+      'underlined a line in',
+      'caught a line worth stealing from',
+      'folded a page corner in',
+      'found words to keep in',
+      'highlighted something good in',
+    ],
+    recommended: [
+      'is passing around',
+      'can’t stop talking about',
+      'thinks you should read',
+      'is pressing a copy of this into hands:',
+      'is shouting from the stacks about',
+    ],
     cheers: 'Cheers',
   },
   book: {

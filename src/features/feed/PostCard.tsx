@@ -15,20 +15,28 @@ function backdated(logDate: string, createdAt: string): boolean {
   return logDate < localDateString(new Date(createdAt), tz)
 }
 
+/** A post always gets the same line, picked from its id. */
+function pick<T>(lines: readonly T[], id: string): T {
+  let h = 0
+  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) | 0
+  return lines[Math.abs(h) % lines.length]
+}
+
 function headline(p: FeedPost): string {
+  const f = copy.feed
   switch (p.kind) {
     case 'log':
       return p.log?.pages
-        ? copy.feed.turnedPages(p.log.pages)
+        ? pick(f.pages, p.id)(p.log.pages)
         : p.log?.minutes
-          ? copy.feed.lostMinutes(p.log.minutes)
-          : copy.feed.readSession
+          ? pick(f.minutes, p.id)(p.log.minutes)
+          : pick(f.session, p.id)
     case 'finished':
-      return copy.feed.finished
+      return pick(f.finished, p.id)
     case 'quote':
-      return copy.feed.sharedQuote
+      return pick(f.quote, p.id)
     case 'recommended':
-      return copy.feed.recommended
+      return pick(f.recommended, p.id)
   }
 }
 
@@ -73,7 +81,12 @@ export function PostCard({ post, onComments }: { post: FeedPost; onComments: (id
               {name}
             </Link>{' '}
             <span className="text-stone-600">
-              {post.book ? headline(post) : headline(post).replace(/ (of|inside|in|on|around:)$/, '')}
+              {post.book
+                ? headline(post)
+                : headline(post).replace(
+                    / (of|inside|in|on|into|with|from|about|up|finished|around|hands:|shelf:)$/,
+                    '',
+                  )}
             </span>
             {post.book && <span className="font-book font-semibold"> {post.book.title}</span>}
           </p>

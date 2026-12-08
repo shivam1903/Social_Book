@@ -34,9 +34,7 @@ test('follow a reader, see their new log on top, kudos persists, profile page', 
     await page.goto('/')
     const first = page.getByTestId('post').first()
     await expect(first).toContainText('Bee Reader')
-    await expect(first).toContainText(
-      /turned \d+ pages? of|lost \d+ minutes inside|slipped between the covers/,
-    )
+    await expect(first).toContainText(/33 pages/)
     await expect(first.getByText('Pages', { exact: true }).locator('..')).toContainText('33')
 
     await first.getByRole('button', { name: 'Cheers (0)' }).click()
