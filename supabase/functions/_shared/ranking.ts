@@ -19,9 +19,9 @@ export function shelfWeight(
   // Gave up on it: the clearest "not for me" there is.
   if (s.status === 'dnf') return w.dnf
   if (s.status === 'paused') return w.paused
-  if (s.rating === 5) return w.fiveStar
-  if (s.rating === 4) return w.fourStar
-  if (s.rating === 3) return w.threeStar
+  if (s.rating !== null && s.rating >= 4.5) return w.fiveStar
+  if (s.rating !== null && s.rating >= 3.5) return w.fourStar
+  if (s.rating !== null && s.rating >= 2.5) return w.threeStar
   if (s.status === 'reading' || s.logged) return w.readingOrLogged
   if (s.status === 'read') return w.readUnrated
   return w.want
@@ -142,7 +142,7 @@ export function templateReason(
     const why = anchor.favourite
       ? 'one of your favourites'
       : anchor.rating
-        ? `which you rated ${anchor.rating} star${anchor.rating > 1 ? 's' : ''}`
+        ? `which you rated ${anchor.rating} star${anchor.rating !== 1 ? 's' : ''}`
         : 'on your shelves'
     return `Similar to ${anchor.title}, ${why}.`
   }

@@ -95,6 +95,7 @@ export function useFinishBook() {
       queryClient.invalidateQueries({ queryKey: ['shelf'] })
       queryClient.invalidateQueries({ queryKey: ['feed'] })
       queryClient.invalidateQueries({ queryKey: ['profile-stats'] })
+      queryClient.invalidateQueries({ queryKey: ['read-throughs'] })
       void requestRecsRefresh(true)
     },
   })

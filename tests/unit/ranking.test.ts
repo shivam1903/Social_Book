@@ -21,6 +21,8 @@ describe('shelf weights', () => {
     expect(shelfWeight({ ...base, favourite: true })).toBe(2)
     expect(shelfWeight({ ...base, rating: 5 })).toBe(2)
     expect(shelfWeight({ ...base, rating: 4 })).toBe(1)
+    expect(shelfWeight({ ...base, rating: 4.5 })).toBe(2)
+    expect(shelfWeight({ ...base, rating: 3.5 })).toBe(1)
     expect(shelfWeight({ ...base, status: 'reading' })).toBe(1)
     expect(shelfWeight({ ...base, status: 'want' })).toBe(0.5)
     expect(shelfWeight({ ...base, rating: 1 })).toBe(-1)

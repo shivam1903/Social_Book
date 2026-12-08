@@ -12,6 +12,7 @@ import { useBookOrigin } from '@/features/imports/api'
 import { useReceivedRecs } from '@/features/friends/recs'
 import { copy } from '@/copy'
 import { MarginNotes } from '@/features/books/MarginNotes'
+import { ReadThroughs } from '@/features/books/ReadThroughs'
 import { useRecs } from '@/features/recs/api'
 
 export function BookPage() {
@@ -136,6 +137,7 @@ export function BookPage() {
         </div>
       )}
       {entry?.status === 'read' && <ReadDates entry={entry} />}
+      {entry && entry.status !== 'want' && <ReadThroughs entry={entry} />}
       {entry && entry.status !== 'want' && <ReviewBox entry={entry} />}
 
       {sent !== null && (

@@ -43,7 +43,8 @@ describe('library import', () => {
     expect(source).toBe('storygraph')
     expect(rows[0]).toMatchObject({
       author: 'Susanna Clarke',
-      rating: 4,
+      // StoryGraph's quarter stars round to our half stars.
+      rating: 4.5,
       readOn: '2023-02-10',
       status: 'read',
     })

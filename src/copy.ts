@@ -139,7 +139,15 @@ export const copy = {
   book: {
     tbrAdded: 'It’s on your TBR pile',
     verdict: 'Your verdict',
-    reread: '+ Went back for more',
+    reread: 'Read it again',
+    readCount: (n: number) =>
+      n === 1
+        ? 'Read once'
+        : n === 2
+          ? 'Read twice. A comfort book?'
+          : `Read ${n} times. Clearly a favourite.`,
+    addEarlier: 'Add an earlier read',
+    rereadHelper: 'Your first read stays in your history.',
     whoPeeks: 'Who gets to peek',
     privateHelper: 'Private books stay secret, but still whisper to your For you picks.',
     remove: 'Take it off my shelves',

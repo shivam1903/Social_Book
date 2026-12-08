@@ -198,6 +198,7 @@ export function useSetShelf() {
       void queryClient.invalidateQueries({ queryKey: key })
       // Read dates count toward the streak.
       void queryClient.invalidateQueries({ queryKey: ['streak'] })
+      void queryClient.invalidateQueries({ queryKey: ['read-throughs'] })
     },
   })
 }

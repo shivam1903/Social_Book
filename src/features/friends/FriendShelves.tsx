@@ -1,5 +1,5 @@
-import { Star } from 'lucide-react'
 import { useState } from 'react'
+import { StarRating } from '@/features/books/StarRating'
 import { Link } from 'react-router'
 import { BookCover } from '@/features/books/BookCover'
 import { cn } from '@/lib/utils'
@@ -90,11 +90,7 @@ function ShelfGrid({ items, showRating }: { items: FriendShelfItem[]; showRating
                 {b.book.title}
               </span>
               {showRating && b.rating ? (
-                <span className="flex items-center gap-0.5" aria-label={`Rated ${b.rating} out of 5`}>
-                  {Array.from({ length: b.rating }, (_, i) => (
-                    <Star key={i} className="size-3 fill-mark-400 text-mark-400" aria-hidden />
-                  ))}
-                </span>
+                <StarRating size="sm" value={b.rating} />
               ) : null}
             </Link>
           </li>

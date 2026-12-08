@@ -65,8 +65,8 @@ function isbn13(v: string | undefined): string | null {
 
 function rating(v: string | undefined): number | null {
   const n = Number(v)
-  // StoryGraph allows quarter stars; our shelf has whole stars.
-  return Number.isFinite(n) && n > 0 ? Math.min(5, Math.max(1, Math.round(n))) : null
+  // StoryGraph allows quarter stars; our shelf has half stars.
+  return Number.isFinite(n) && n > 0 ? Math.min(5, Math.max(0.5, Math.round(n * 2) / 2)) : null
 }
 
 /** Goodreads reviews are HTML. */
