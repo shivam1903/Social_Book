@@ -55,7 +55,7 @@ export function BookPage() {
             <BookCover book={book} className="w-28 shrink-0 shadow-lg" />
             <div className="min-w-0 pb-1">
               <SeriesBadge bookId={book.id} />
-              <h1 className="text-2xl font-semibold leading-tight">{book.title}</h1>
+              <h1 className="text-[1.9rem] leading-tight font-extrabold">{book.title}</h1>
               <p className="mt-1 text-white/85">{book.authors.join(', ')}</p>
               {book.original_title && (
                 <p className="mt-1 text-sm italic text-white/70">Original title: {book.original_title}</p>
@@ -128,7 +128,7 @@ export function BookPage() {
         />
       )}
 
-      <h2 className="-mb-3 text-lg font-semibold">About this book</h2>
+      <h2 className="-mb-3 text-lg font-extrabold">About this book</h2>
       {book.description ? (
         <p className="whitespace-pre-line leading-relaxed text-stone-700">{book.description}</p>
       ) : (

@@ -17,7 +17,7 @@ export function MyLogs() {
       <Link to="/profile" className="flex items-center gap-1 text-sm text-stone-600">
         <ArrowLeft className="size-4" aria-hidden /> Profile
       </Link>
-      <h1 className="text-2xl font-semibold">Your logs</h1>
+      <h1 className="text-[1.9rem] leading-tight font-extrabold">Your logs</h1>
       <p className="-mt-2 text-sm text-stone-600">{copy.hints.diary}</p>
       {isPending ? (
         <p className="text-stone-500">{copy.loading.diary}</p>

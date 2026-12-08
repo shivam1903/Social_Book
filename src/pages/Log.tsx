@@ -84,7 +84,7 @@ export function Log() {
     <section className="flex flex-col gap-5">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold">Log reading</h1>
+          <h1 className="text-[1.9rem] leading-tight font-extrabold">Log reading</h1>
           <p className="text-sm text-stone-600">{copy.hints.log}</p>
         </div>
         <p aria-label="Current streak" className="mt-1">

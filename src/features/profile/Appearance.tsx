@@ -33,7 +33,7 @@ export function Appearance() {
   }
   return (
     <section className="flex flex-col gap-2">
-      <h2 className="font-semibold" id="appearance">
+      <h2 className="font-extrabold" id="appearance">
         Appearance
       </h2>
       <p className="-mt-1 text-sm text-stone-500">{copy.hints.appearance}</p>

@@ -29,7 +29,7 @@ export function Shelves() {
   return (
     <section className="flex flex-col gap-4">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">Shelves</h1>
+        <h1 className="text-[1.9rem] leading-tight font-extrabold">Shelves</h1>
         <div className="flex items-center gap-3">
           <Link to="/add-past" className="flex items-center gap-1 text-sm font-medium text-brand-600">
             <BookPlus className="size-4" aria-hidden /> Add past reads
@@ -141,7 +141,7 @@ function ReadHistory({ items }: { items: ShelfItem[] }) {
     <div className="flex flex-col gap-6">
       {[...groups].map(([year, list]) => (
         <section key={year} aria-label={year} className="flex flex-col gap-3">
-          <h2 className="flex items-baseline justify-between text-lg font-semibold">
+          <h2 className="flex items-baseline justify-between text-lg font-extrabold">
             {year}
             <span className="font-sans text-sm font-normal text-stone-500">
               {list.length} {list.length === 1 ? 'book' : 'books'}

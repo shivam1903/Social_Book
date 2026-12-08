@@ -29,7 +29,7 @@ export function Notifications() {
 
   return (
     <section className="flex flex-col gap-4">
-      <h1 className="text-2xl font-bold">Notifications</h1>
+      <h1 className="text-[1.9rem] leading-tight font-extrabold">Notifications</h1>
       {isPending && <p className="text-stone-500">{copy.loading.notifications}</p>}
       {!isPending && items.length === 0 && (
         <div className="rounded-2xl border border-stone-200 bg-surface p-6 text-center">

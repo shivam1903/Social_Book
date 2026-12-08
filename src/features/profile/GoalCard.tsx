@@ -69,7 +69,7 @@ export function GoalCard({ booksThisYear }: { booksThisYear: number | undefined 
       data-testid="goal-card"
     >
       <div className="flex items-baseline justify-between">
-        <h2 className="flex items-center gap-1.5 font-semibold">
+        <h2 className="flex items-center gap-1.5 font-extrabold">
           <Target className="size-4 text-brand-600" aria-hidden /> {year} goal
         </h2>
         <button type="button" onClick={() => setEditing(true)} className="text-sm font-medium text-brand-700">

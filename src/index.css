@@ -103,6 +103,8 @@
   --color-ink: #17261f;
   --color-lime: #c8f169;
   --color-coral: #ff7a59;
+  --color-paper-cream: #f6ecd2;
+  --color-marker: #ffe36e;
   --color-coral-text: var(--coral-text);
 
   /* Primary green: actions, links, the current tab. */

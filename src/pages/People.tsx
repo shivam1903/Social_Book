@@ -23,7 +23,7 @@ export function People() {
   return (
     <section className="flex flex-col gap-4">
       <div>
-        <h1 className="text-2xl font-bold">Find friends</h1>
+        <h1 className="text-[1.9rem] leading-tight font-extrabold">Find friends</h1>
         <p className="mt-1 text-sm text-stone-500">{copy.hints.people}</p>
       </div>
       <div className="relative">
@@ -38,7 +38,7 @@ export function People() {
           onChange={(e) => setText(e.target.value)}
         />
       </div>
-      {!searching && data.length > 0 && <h2 className="-mb-2 text-lg font-semibold">Readers to follow</h2>}
+      {!searching && data.length > 0 && <h2 className="-mb-2 text-lg font-extrabold">Readers to follow</h2>}
       {data.length > 0 && (
         <>
           {/* Find readers you already follow elsewhere. */}

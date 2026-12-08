@@ -30,7 +30,7 @@ export function Profile() {
       <div className="flex items-center gap-4">
         <Avatar name={name} url={profile?.avatar_url} className="size-16 text-2xl" />
         <div className="min-w-0 flex-1">
-          <h1 className="truncate text-2xl font-semibold">{name}</h1>
+          <h1 className="truncate text-[1.9rem] leading-tight font-extrabold">{name}</h1>
           <p className="truncate text-sm text-stone-500">@{profile?.username}</p>
           <FollowCounts base="/profile" stats={stats} />
         </div>
@@ -48,7 +48,7 @@ export function Profile() {
 
       <div className="rounded-2xl border border-stone-200 bg-surface p-4">
         <div className="flex items-baseline justify-between">
-          <h2 className="font-semibold">Last 12 weeks</h2>
+          <h2 className="font-extrabold">Last 12 weeks</h2>
           <p className="text-sm text-stone-500">
             Best streak{' '}
             <span className="font-semibold tabular-nums text-stone-800">{streak?.best_streak ?? 0}</span>
@@ -62,7 +62,7 @@ export function Profile() {
 
       <section aria-labelledby="your-logs" className="flex flex-col gap-2">
         <div className="flex items-baseline justify-between">
-          <h2 id="your-logs" className="font-semibold">
+          <h2 id="your-logs" className="font-extrabold">
             Your logs
           </h2>
           {mine?.more && (
@@ -75,7 +75,7 @@ export function Profile() {
       </section>
 
       <div className="flex flex-col gap-2">
-        <h2 className="font-semibold">Your taste</h2>
+        <h2 className="font-extrabold">Your taste</h2>
         {taste.length ? (
           <ul className="flex flex-wrap gap-1.5">
             {taste.map((t) => (

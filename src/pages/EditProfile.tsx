@@ -105,7 +105,7 @@ export function EditProfile() {
 
   return (
     <form onSubmit={save} className="flex flex-col gap-6">
-      <h1 className="text-2xl font-bold">Edit profile</h1>
+      <h1 className="text-[1.9rem] leading-tight font-extrabold">Edit profile</h1>
 
       <div className="flex items-center gap-4">
         <Avatar name={name || profile?.username} url={photo} className="size-20 text-3xl" />
@@ -154,7 +154,7 @@ export function EditProfile() {
       </label>
 
       <section aria-labelledby="socials" className="flex flex-col gap-2">
-        <h2 id="socials" className="font-semibold">
+        <h2 id="socials" className="font-extrabold">
           Socials
         </h2>
         <p className="-mt-1 text-sm text-stone-500">{copy.hints.socials}</p>
@@ -172,7 +172,7 @@ export function EditProfile() {
       </section>
 
       <div className="flex flex-col gap-2">
-        <h2 className="font-semibold">Your taste</h2>
+        <h2 className="font-extrabold">Your taste</h2>
         {taste.length > 0 && (
           <ul className="flex flex-wrap gap-1.5">
             {taste.map((t) => (

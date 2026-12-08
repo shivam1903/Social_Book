@@ -42,7 +42,7 @@ export function UserProfile() {
       {canSee ? (
         <>
           <FriendShelves userId={person.id} name={name} />
-          <h2 className="-mb-2 font-semibold">Activity</h2>
+          <h2 className="-mb-2 font-extrabold">Activity</h2>
           <FeedList
             authorId={person.id}
             empty={<p className="text-center text-stone-500">{copy.empty.readerActivity}</p>}

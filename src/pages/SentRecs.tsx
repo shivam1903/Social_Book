@@ -8,7 +8,7 @@ export function SentRecs() {
   const { data = [], isPending } = useSentRecs()
   return (
     <section className="flex flex-col gap-4">
-      <h1 className="text-2xl font-bold">Sent recommendations</h1>
+      <h1 className="text-[1.9rem] leading-tight font-extrabold">Sent recommendations</h1>
       {isPending && <p className="text-stone-500">{copy.loading.sentRecs}</p>}
       {!isPending && data.length === 0 && <p className="text-stone-500">{copy.empty.sentRecs}</p>}
       <ul className="flex flex-col gap-3">

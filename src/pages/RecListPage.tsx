@@ -50,7 +50,7 @@ export function RecListPage() {
       </button>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="text-2xl font-semibold leading-tight">{heading}</h1>
+          <h1 className="text-[1.9rem] leading-tight font-extrabold">{heading}</h1>
           {q &&
             (q.moods.length > 0 || q.genres.length > 0) &&
             (q.moods.length + q.genres.length > 1 || q.ask) && (

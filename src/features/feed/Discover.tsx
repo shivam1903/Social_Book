@@ -12,7 +12,7 @@ type ShelfBook = Pick<Book, 'id' | 'title' | 'authors' | 'cover_url'> & { note?:
 function Section({ icon, title, children }: { icon: ReactNode; title: string; children: ReactNode }) {
   return (
     <section className="flex flex-col gap-2">
-      <h2 className="flex items-center gap-2 text-lg font-semibold">
+      <h2 className="flex items-center gap-2 text-lg font-extrabold">
         {icon}
         {title}
       </h2>

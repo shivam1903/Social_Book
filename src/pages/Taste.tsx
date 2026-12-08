@@ -25,7 +25,7 @@ export function Taste() {
 
   return (
     <section className="flex flex-col gap-6">
-      <h1 className="text-2xl font-bold">Your taste</h1>
+      <h1 className="text-[1.9rem] leading-tight font-extrabold">Your taste</h1>
       <TastePicker
         genres={genres}
         moods={moods}

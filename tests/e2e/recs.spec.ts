@@ -69,7 +69,9 @@ test('recommend a book to a mutual friend: shelf chip, badge, sender status', as
     await expect(pageA.getByTestId('sent-rec').first()).toContainText('Reading now')
     // The recommended post appears in Ana's feed.
     await pageA.goto('/')
-    await expect(pageA.getByTestId('post').first()).toContainText('recommended')
+    await expect(pageA.getByTestId('post').first()).toContainText(
+      /passing around|can’t stop talking about|thinks you should read|pressing a copy|shouting from the stacks/,
+    )
   } finally {
     await admin!.auth.admin.deleteUser(aId)
     await admin!.auth.admin.deleteUser(bId)

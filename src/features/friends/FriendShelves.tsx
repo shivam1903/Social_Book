@@ -23,7 +23,7 @@ export function FriendShelves({ userId, name }: { userId: string; name: string }
   return (
     <div className="flex flex-col gap-4">
       <section aria-labelledby="friend-reading" className="flex flex-col gap-2">
-        <h2 id="friend-reading" className="font-semibold">
+        <h2 id="friend-reading" className="font-extrabold">
           Reading now
         </h2>
         {reading.length ? (

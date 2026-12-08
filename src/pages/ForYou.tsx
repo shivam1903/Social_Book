@@ -121,7 +121,7 @@ export function ForYou() {
   return (
     <section className="flex flex-col gap-4">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">For you</h1>
+        <h1 className="text-[1.9rem] leading-tight font-extrabold">For you</h1>
         <div className="flex gap-1">
           <Link
             to="/import"

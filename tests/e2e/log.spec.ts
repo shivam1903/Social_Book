@@ -38,7 +38,7 @@ test('log reading in 3 taps, streak shows, quote photo posts', async ({ page, ba
   try {
     await page.goto('/')
     // Tap 1: Log tab. Tap 2: type pages (book preselected). Tap 3: Save.
-    await page.getByRole('link', { name: 'Log' }).click()
+    await page.getByRole('link', { name: 'Log', exact: true }).click()
     await page.getByLabel('Pages read').fill('25')
     await page.getByRole('button', { name: 'Save log' }).click()
     await expect(page.getByRole('status')).toContainText('1-day streak')

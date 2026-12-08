@@ -2,17 +2,19 @@ import { UserPlus } from 'lucide-react'
 import { Link } from 'react-router'
 import { Discover } from '@/features/feed/Discover'
 import { FeedList } from '@/features/feed/FeedList'
+import { FeedHeader } from '@/features/feed/FeedHeader'
 import { copy } from '@/copy'
 
 export function Feed() {
   return (
     <section className="flex flex-col gap-4">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">Feed</h1>
-        <Link to="/people" className="flex items-center gap-1 text-sm font-medium text-brand-600">
-          <UserPlus className="size-4" aria-hidden /> Find friends
-        </Link>
-      </div>
+      <FeedHeader />
+      <Link
+        to="/people"
+        className="-mt-2 flex items-center gap-1 self-end text-sm font-semibold text-brand-600"
+      >
+        <UserPlus className="size-4" aria-hidden /> Find friends
+      </Link>
       <FeedList
         before={<Discover compact />}
         empty={

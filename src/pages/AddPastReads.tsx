@@ -67,7 +67,7 @@ export function AddPastReads() {
   return (
     <section className="flex flex-col gap-4 pb-16">
       <div>
-        <h1 className="text-2xl font-bold">Add books you’ve read</h1>
+        <h1 className="text-[1.9rem] leading-tight font-extrabold">Add books you’ve read</h1>
         <p className="mt-1 text-sm text-stone-600">{copy.hints.addPastPage}</p>
       </div>
       <Link
@@ -404,7 +404,7 @@ function SeriesTab({ picked, toggle, shelved, authors }: TabProps & { authors: s
         <div className="flex flex-col gap-2">
           <div className="flex items-end justify-between gap-2">
             <div className="min-w-0">
-              <h2 className="text-lg font-semibold leading-tight">{result.series}</h2>
+              <h2 className="text-lg font-extrabold leading-tight">{result.series}</h2>
               <p className="text-sm text-stone-500">
                 {result.author ? `${result.author} · ` : ''}
                 {result.books.length} books
@@ -477,7 +477,7 @@ function ConfirmSheet({
         className="mx-auto flex max-h-[85vh] w-full max-w-lg flex-col gap-4 overflow-y-auto rounded-t-3xl bg-surface p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]"
       >
         <div className="flex items-center justify-between">
-          <h2 className="font-semibold">
+          <h2 className="font-extrabold">
             Add {picked.length} {picked.length === 1 ? 'book' : 'books'}
           </h2>
           <button type="button" aria-label="Close" onClick={onClose}>

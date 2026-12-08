@@ -110,7 +110,7 @@ export function ListsPanel() {
 
       {recent.length > 0 && (
         <section aria-labelledby="recent-asks" className="flex flex-col gap-2">
-          <h2 id="recent-asks" className="text-lg font-semibold">
+          <h2 id="recent-asks" className="text-lg font-extrabold">
             Your recent lists
           </h2>
           <ul className="flex flex-col divide-y divide-stone-200 rounded-2xl border border-stone-200 bg-surface">
@@ -186,7 +186,7 @@ function ChipSection({
   const full = picked.length >= MAX_PICKS
   return (
     <section aria-label={title} className="flex flex-col gap-2">
-      <h2 className="text-lg font-semibold">{title}</h2>
+      <h2 className="text-lg font-extrabold">{title}</h2>
       <ul className="flex flex-wrap gap-2">
         {items.map((i) => {
           const on = picked.includes(i)

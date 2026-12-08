@@ -100,7 +100,7 @@ export function ShelfMenu({
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
-              <h2 className="font-semibold">Your shelf</h2>
+              <h2 className="font-extrabold">Your shelf</h2>
               <button type="button" onClick={() => setOpen(false)} aria-label="Close">
                 <X className="size-5" aria-hidden />
               </button>

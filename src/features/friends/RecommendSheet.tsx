@@ -37,7 +37,7 @@ export function RecommendSheet({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between">
-          <h2 className="font-semibold">Recommend “{title}”</h2>
+          <h2 className="font-extrabold">Recommend “{title}”</h2>
           <button type="button" onClick={() => onClose()} aria-label="Close">
             <X className="size-5" />
           </button>

@@ -66,10 +66,21 @@ export const copy = {
   streak: {
     title: (day: number) => `Day ${day}. Don’t break the spine.`,
     helper: (next: number) => `One page today and it’s Day ${next}`,
+    done: 'Today’s pages are in. The spine holds.',
+    start: 'Day 1 starts with one page.',
+    startHelper: 'Log any reading today to light the flame',
     sticker: (days: number) => `${days}-day streak`,
   },
   feed: {
-    headline: (pages: number) => `Your friends turned ${pages} pages today`,
+    greetings: {
+      morning: 'Good morning',
+      afternoon: 'Good afternoon',
+      evening: 'Good evening',
+      late: 'Burning the midnight oil',
+    },
+    headlinePre: 'Your friends turned',
+    headlinePost: 'today',
+    headlineQuiet: 'What’s on your nightstand today?',
     /**
      * Each post type has a handful of lines; a post always gets the same one (picked from its
      * id), so the feed varies without a post changing on refresh. Lines end where the book's

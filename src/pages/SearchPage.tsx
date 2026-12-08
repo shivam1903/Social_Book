@@ -7,7 +7,7 @@ export function SearchPage() {
   return (
     <section className="flex flex-col gap-4">
       <div>
-        <h1 className="text-2xl font-bold">Find a book</h1>
+        <h1 className="text-[1.9rem] leading-tight font-extrabold">Find a book</h1>
         <p className="mt-1 text-sm text-stone-500">
           Search by title or author. Have a pile to add?{' '}
           <Link to="/add-past" className="font-medium text-brand-600">

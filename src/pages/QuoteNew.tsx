@@ -88,7 +88,7 @@ export function QuoteNew() {
 
   return (
     <section className="flex flex-col gap-4">
-      <h1 className="text-2xl font-bold">Add a quote</h1>
+      <h1 className="text-[1.9rem] leading-tight font-extrabold">Add a quote</h1>
       {book && <p className="-mt-2 text-stone-600">{book.title}</p>}
 
       {!src && !preview && (

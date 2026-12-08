@@ -301,7 +301,7 @@ export function Onboarding() {
             </div>
           </details>
           <div className="flex flex-col gap-3">
-            <h2 className="font-semibold">Or name three books that stole your heart</h2>
+            <h2 className="font-extrabold">Or name three books that stole your heart</h2>
             <FavouritesPicker />
           </div>
         </div>

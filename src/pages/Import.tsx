@@ -69,7 +69,7 @@ export function Import() {
 
   return (
     <section className="flex flex-col gap-4">
-      <h1 className="text-2xl font-bold">Import books</h1>
+      <h1 className="text-[1.9rem] leading-tight font-extrabold">Import books</h1>
       <p className="-mt-2 text-sm text-stone-600">{copy.hints.importVideoPage}</p>
       <Link
         to="/import/library"

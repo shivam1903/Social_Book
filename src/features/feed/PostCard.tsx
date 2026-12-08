@@ -47,7 +47,7 @@ function QuoteImage({ path }: { path: string }) {
       src={url}
       alt="Quote photo"
       loading="lazy"
-      className="mt-3 max-h-[32rem] w-full rounded-xl bg-stone-100 object-contain"
+      className="mx-auto mt-3 max-h-[32rem] w-[96%] -rotate-1 rounded-lg border-4 border-paper-cream bg-paper-cream object-contain shadow-md"
     />
   ) : (
     <div className="mt-3 aspect-[4/3] w-full animate-pulse rounded-xl bg-stone-200" />
@@ -108,11 +108,13 @@ export function PostCard({ post, onComments }: { post: FeedPost; onComments: (id
 
       {post.quote?.image_path && <QuoteImage path={post.quote.image_path} />}
       {post.quote?.text && (
-        <blockquote className="mt-3 border-l-4 border-mark-400 pl-3 font-book text-lg italic leading-snug text-stone-800">
-          {post.quote.text}
-          {post.quote.page && (
-            <span className="font-sans text-sm not-italic text-stone-500"> (p. {post.quote.page})</span>
-          )}
+        <blockquote className="mx-1 mt-3 -rotate-1 rounded-lg bg-paper-cream px-4 py-3 shadow-md">
+          <p className="font-book text-lg font-semibold leading-snug text-ink">
+            <span className="box-decoration-clone bg-[linear-gradient(transparent_55%,var(--color-marker)_55%)] [-webkit-box-decoration-break:clone]">
+              {post.quote.text}
+            </span>
+          </p>
+          {post.quote.page && <p className="mt-1.5 text-right text-xs text-ink/60">p. {post.quote.page}</p>}
         </blockquote>
       )}
       {note && <p className="mt-3 leading-relaxed text-stone-700">{note}</p>}

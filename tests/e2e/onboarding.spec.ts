@@ -70,7 +70,7 @@ test('new user: sign-up -> onboarding -> feed, taste survives reload', async ({ 
     await page.getByRole('button', { name: 'Open the first page' }).click()
 
     await expect(page).toHaveURL(new RegExp(`${baseURL}/?$`))
-    await expect(page.getByRole('heading', { name: 'Feed' })).toBeVisible()
+    await expect(page.getByTestId('streak-card')).toBeVisible()
 
     // Change taste in Profile > Edit taste, then reload.
     await page.goto('/profile/taste')
