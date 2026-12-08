@@ -35,19 +35,23 @@ function RecCard({ rec, onShelf, featured }: { rec: Rec; onShelf: boolean; featu
   return (
     <li
       className={cn(
-        'flex gap-3 rounded-2xl border bg-surface p-3',
-        featured ? 'gap-4 border-brand-200 p-4' : 'border-stone-200',
+        'flex gap-3 rounded-[var(--radius-card)] border bg-surface p-3',
+        featured ? 'gap-4 border-brand-200 p-4 shadow-sm' : 'border-stone-200',
       )}
       data-testid="rec"
     >
       <Link to={`/book/${rec.book_id}`} className="shrink-0">
-        <BookCover book={rec.book} className={featured ? 'w-24 shadow-md' : 'w-16'} />
+        <BookCover book={rec.book} className={featured ? 'w-28 shadow-lg' : 'w-16'} />
       </Link>
       <div className="flex min-w-0 flex-1 flex-col">
-        {featured && <p className="mb-1 text-xs font-semibold text-brand-600">Top pick</p>}
+        {featured && (
+          <span className="mb-1.5 inline-flex -rotate-2 self-start rounded-full bg-coral px-2.5 py-0.5 text-xs font-extrabold text-ink">
+            {copy.picks.top}
+          </span>
+        )}
         <Link
           to={`/book/${rec.book_id}`}
-          className={cn('font-book line-clamp-2 font-semibold leading-tight', featured && 'text-lg')}
+          className={cn('font-book line-clamp-2 leading-tight font-extrabold', featured && 'text-xl')}
         >
           {rec.book.title}
         </Link>
@@ -87,6 +91,29 @@ function RecCard({ rec, onShelf, featured }: { rec: Rec; onShelf: boolean; featu
         </div>
       </div>
     </li>
+  )
+}
+
+/** The top pick on its own, then the rest in rows by where they came from. */
+function PickRows({ items, onShelf, grouped }: { items: Rec[]; onShelf: Set<string>; grouped: boolean }) {
+  const [top, ...rest] = items
+  const card = (r: Rec, featured = false) => (
+    <RecCard key={r.book_id} rec={r} onShelf={onShelf.has(r.book_id)} featured={featured} />
+  )
+  if (!grouped) return <ul className="flex flex-col gap-3">{items.map((r, i) => card(r, i === 0))}</ul>
+  const rows = (['friend', 'video', 'taste'] as const)
+    .map((source) => ({ source, recs: rest.filter((r) => r.source === source) }))
+    .filter((row) => row.recs.length > 0)
+  return (
+    <div className="flex flex-col gap-6">
+      <ul className="flex flex-col gap-3">{card(top, true)}</ul>
+      {rows.map((row) => (
+        <section key={row.source} aria-label={copy.picks.rows[row.source]} className="flex flex-col gap-2">
+          <h2 className="text-lg leading-tight font-extrabold">{copy.picks.rows[row.source]}</h2>
+          <ul className="flex flex-col gap-3">{row.recs.map((r) => card(r))}</ul>
+        </section>
+      ))}
+    </div>
   )
 }
 
@@ -201,11 +228,7 @@ export function ForYou() {
           </EmptyState>
         )
       ) : (
-        <ul className="flex flex-col gap-3">
-          {items.map((r, i) => (
-            <RecCard key={r.book_id} rec={r} onShelf={onShelf.has(r.book_id)} featured={i === 0} />
-          ))}
-        </ul>
+        <PickRows items={items} onShelf={onShelf} grouped={tab === 'discover'} />
       )}
     </section>
   )

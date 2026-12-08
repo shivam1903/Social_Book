@@ -157,6 +157,17 @@ export const copy = {
     finished: (title: string) => `That’s a wrap on ${title}!`,
     brag: 'Brag a little',
   },
+  picks: {
+    top: 'Librarian’s top pick',
+    rows: {
+      friend: 'On your friends’ nightstands',
+      video: 'Fished out of your Reels',
+      taste: 'More books in your key',
+    },
+  },
+  series: {
+    notDone: (after: string) => `${after} ended. The story isn’t done with you.`,
+  },
   finished: {
     titlePre: 'That’s a wrap on',
     sticker: (n: number, goal: number) => `Book ${n} of ${goal}`,
