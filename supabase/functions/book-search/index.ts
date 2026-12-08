@@ -3,6 +3,7 @@
 import { BOOK_COLUMNS, upsertBooks } from '../_shared/catalog.ts'
 import { corsHeaders, json } from '../_shared/cors.ts'
 import { serviceClient } from '../_shared/db.ts'
+import { logMiss } from '../_shared/misses.ts'
 import { bookText, embed, toPgVector } from '../_shared/embed.ts'
 import {
   fetchWork,
@@ -65,6 +66,7 @@ Deno.serve(async (req) => {
       results = await searchOpenLibrary(q, 12)
     } catch (err) {
       console.warn('open library unavailable', err)
+      if (q.length >= 3) await logMiss(db, 'book', q, null, 'unavailable')
       return json({ books: [], unavailable: true })
     }
     // A search that is an author's name ("Jeffrey Archer") gets the author's other books too,
@@ -79,6 +81,8 @@ Deno.serve(async (req) => {
       }
     }
     const books = await upsertBooks(db, results)
+    // Nothing anywhere (our own catalogue was searched in the app first): keep the text to retry.
+    if (!books.length && q.length >= 3) await logMiss(db, 'book', q, null, 'no_results')
     return json({ books })
   } catch (err) {
     console.error(err)

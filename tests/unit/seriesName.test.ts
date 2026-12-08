@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseSeries, seriesKey } from '../../supabase/functions/_shared/series-name'
+import { isEditionLine, parseSeries, seriesKey } from '../../supabase/functions/_shared/series-name'
 
 describe('parseSeries', () => {
   it.each([
@@ -26,5 +26,43 @@ describe('seriesKey', () => {
   it('matches spellings of one series', () => {
     expect(seriesKey('The Clifton Chronicles')).toBe(seriesKey('Clifton chronicles'))
     expect(seriesKey('Ram Chandra Series')).toBe(seriesKey('Ram Chandra'))
+  })
+})
+
+describe('isEditionLine', () => {
+  it('keeps story series', () => {
+    for (const n of [
+      'Robert Langdon',
+      'William Warwick',
+      'Clifton chronicles',
+      'Jack Reacher',
+      'Expanse',
+      'Harry Potter',
+      'Alex Rider',
+      'Thursday Murder Club',
+      'Anita Blake, Vampire Hunter',
+      'Tales of the Otori',
+      "Hitchhiker's Guide to the Galaxy",
+      'Memory, sorrow and thorn',
+      'His Dark Materials',
+      'H.I.V.E.  Higher Institute of Villainous Education',
+    ])
+      expect(isEditionLine(n)).toBe(false)
+  })
+  it('drops publisher lines, collected works and translations', () => {
+    for (const n of [
+      'Penguin classics',
+      'novels of Jane Austen',
+      'Obras de Jeffrey Archer',
+      'Kelisidi tan an',
+      "Fu'ermosi tan an",
+      'Percy Jackson e Os Olimpianos',
+      'Booth, Edwin  The prompt-',
+      'Harry Potter  Français',
+      'Sheikusupia zenshū',
+      'Roberts, Nora. Inn BoonsBoro trilogy',
+      'Otherland, Bd',
+    ])
+      expect(isEditionLine(n)).toBe(true)
   })
 })

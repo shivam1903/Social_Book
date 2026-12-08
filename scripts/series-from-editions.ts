@@ -19,7 +19,7 @@ import { join } from 'node:path'
 import { createInterface } from 'node:readline'
 import { Readable } from 'node:stream'
 import { createGunzip } from 'node:zlib'
-import { parseSeries, seriesKey as keyOf } from '../supabase/functions/_shared/series-name.ts'
+import { isEditionLine, parseSeries, seriesKey as keyOf } from '../supabase/functions/_shared/series-name.ts'
 
 const args = process.argv.slice(2)
 const cmd = args[0]
@@ -109,7 +109,7 @@ async function load() {
     if (!byWork.has(work)) continue
     for (const raw of rest.split('\u001f')) {
       const p = parseSeries(raw)
-      if (!p) continue
+      if (!p || isEditionLine(p.name)) continue
       const k = keyOf(p.name)
       if (k.length < 3) continue
       const v = bySeries.get(k) ?? { names: new Map(), works: new Map(), english: 0 }

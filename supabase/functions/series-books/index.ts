@@ -15,6 +15,7 @@ import {
   type CatalogBook,
 } from '../_shared/openlibrary.ts'
 import { isJunk } from '../_shared/dedupe.ts'
+import { logMiss } from '../_shared/misses.ts'
 import { mayBeForeign } from '../_shared/english.ts'
 import { sameBookTitle } from '../_shared/ranking.ts'
 
@@ -351,7 +352,10 @@ Deno.serve(async (req) => {
       if (!geminiConfigured())
         return json({ error: 'Series lookup is not set up yet (missing Gemini key).' }, 503)
       const listed = await geminiJson<Listed>([{ text: prompt(name) }], SCHEMA, 40_000)
-      if (!listed.found || !listed.books?.length) return json({ series: null, books: [] })
+      if (!listed.found || !listed.books?.length) {
+        await logMiss(db, 'series', name, null, 'not_found')
+        return json({ series: null, books: [] })
+      }
 
       // A second name for the same series (e.g. "hp" vs "harry potter") reuses the first lookup.
       const canonical = keyOf(listed.series)
@@ -448,6 +452,9 @@ Deno.serve(async (req) => {
             .from('series_cache')
             .upsert([{ key: canonical, ...record }, ...(canonical === key ? [] : [{ key, ...record }])])
         await saveUnverified(db, listed.series, listed.author ?? null, rows)
+        // Volumes we could not find in any catalogue: keep their titles to retry.
+        for (const r of rows.filter((r) => !r.book_id).slice(0, 15))
+          await logMiss(db, 'book', r.title, listed.author ?? null, 'series_volume')
         cached = { key, ...record }
       }
     }

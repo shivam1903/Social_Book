@@ -6,6 +6,7 @@ import { BOOK_COLUMNS, upsertBooks } from '../_shared/catalog.ts'
 import { corsHeaders, json } from '../_shared/cors.ts'
 import { serviceClient, userClient } from '../_shared/db.ts'
 import { geminiConfigured, geminiJson } from '../_shared/gemini.ts'
+import { logMiss } from '../_shared/misses.ts'
 import { searchByTitleAuthor } from '../_shared/openlibrary.ts'
 import { cosine, fitPercent, titleKey } from '../_shared/ranking.ts'
 import { youtubeId, youtubeText } from '../_shared/youtube.ts'
@@ -184,6 +185,8 @@ Deno.serve(async (req) => {
           console.error('open library lookup failed', f.title, e)
         }
       }
+      // Only the title and author read from the video or photo, never who imported it.
+      if (!book && (f.confidence ?? 0.5) >= 0.5) await logMiss(db, 'import', f.title, f.author, 'unmatched')
       const emb = parseVec((book?.embedding as string) ?? null)
       const fit = taste && emb ? fitPercent(cosine(taste, emb)) : null
       return {

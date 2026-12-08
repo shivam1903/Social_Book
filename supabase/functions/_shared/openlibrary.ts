@@ -288,3 +288,15 @@ export async function newReleasesOpenLibrary(
     .map(fromSearchDoc)
     .slice(0, limit)
 }
+
+/** The series fields printed on a work's editions ("Jack Reacher #12"), English ones first. */
+export async function editionSeries(workKey: string, limit = 60): Promise<string[]> {
+  const res = await olFetch(`https://openlibrary.org${workKey}/editions.json?limit=${limit}`, 15_000).catch(
+    () => null,
+  )
+  if (!res?.ok) return []
+  const body = (await res.json()) as { entries?: { series?: string[]; languages?: { key: string }[] }[] }
+  const english = (e: { languages?: { key: string }[] }) =>
+    !e.languages?.length || e.languages.some((l) => l.key === '/languages/eng')
+  return (body.entries ?? []).filter(english).flatMap((e) => e.series ?? [])
+}
