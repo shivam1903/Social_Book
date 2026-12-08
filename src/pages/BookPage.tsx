@@ -4,7 +4,8 @@ import { useNavigate, useParams } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { useBook, useRemoveFromShelf, useSetShelf, useShelfEntry } from '@/features/books/api'
 import { BookCover } from '@/features/books/BookCover'
-import { ShelfButtons } from '@/features/books/ShelfButtons'
+import { SeriesBadge } from '@/features/books/series'
+import { ShelfMenu } from '@/features/books/ShelfMenu'
 import { ReadDates, ReviewBox } from '@/features/books/MyReading'
 import { StarRating } from '@/features/books/StarRating'
 import { RecommendSheet } from '@/features/friends/RecommendSheet'
@@ -52,6 +53,7 @@ export function BookPage() {
           <div className="mt-3 flex items-end gap-4">
             <BookCover book={book} className="w-28 shrink-0 shadow-lg" />
             <div className="min-w-0 pb-1">
+              <SeriesBadge bookId={book.id} />
               <h1 className="text-2xl font-semibold leading-tight">{book.title}</h1>
               <p className="mt-1 text-white/85">{book.authors.join(', ')}</p>
               {book.original_title && (
@@ -90,20 +92,18 @@ export function BookPage() {
         </p>
       )}
 
-      <ShelfButtons
-        value={entry?.status ?? null}
-        onChange={(status) => setShelf.mutate({ bookId: book.id, status })}
+      <ShelfMenu
+        status={entry?.status ?? null}
+        visibility={entry?.visibility ?? 'followers'}
+        onStatus={(status) => setShelf.mutate({ bookId: book.id, status })}
+        onVisibility={(visibility) => setShelf.mutate({ bookId: book.id, visibility })}
+        onRemove={() => remove.mutate(book.id)}
       />
-      {entry && (
-        <div className="flex items-center justify-between">
-          <StarRating
-            value={entry.rating}
-            onChange={(rating) => setShelf.mutate({ bookId: book.id, rating })}
-          />
-          <Button variant="ghost" size="sm" onClick={() => remove.mutate(book.id)}>
-            Remove
-          </Button>
-        </div>
+      {entry && entry.status !== 'want' && (
+        <StarRating
+          value={entry.rating}
+          onChange={(rating) => setShelf.mutate({ bookId: book.id, rating })}
+        />
       )}
       {entry?.status === 'read' && <ReadDates entry={entry} />}
       {entry && entry.status !== 'want' && <ReviewBox entry={entry} />}

@@ -47,12 +47,14 @@ export function useSuggestedReaders() {
     queryFn: async () => {
       const { data, error } = await supabase!
         .from('public_profiles')
-        .select('id,username,display_name,avatar_url,streak_days,best_streak')
+        .select(
+          'id,username,display_name,avatar_url,streak_days,best_streak,bio,x_handle,instagram_handle,linkedin_handle',
+        )
         .neq('id', uid!)
         .order('last_log_date', { ascending: false, nullsFirst: false })
-        .limit(20)
+        .limit(40)
       if (error) throw error
-      return (data as PublicProfile[]).filter((p) => !follows.data!.following.has(p.id)).slice(0, 5)
+      return (data as PublicProfile[]).filter((p) => !follows.data!.following.has(p.id)).slice(0, 12)
     },
   })
 }

@@ -6,6 +6,7 @@ import { useMyFollows, useProfileByUsername, useProfileStats } from '@/features/
 import { FollowButton } from '@/features/friends/FollowButton'
 import { StatGrid } from '@/features/friends/StatGrid'
 import { FollowCounts } from '@/features/friends/FollowCounts'
+import { useFriendShelf } from '@/features/friends/api'
 import { FriendShelves } from '@/features/friends/FriendShelves'
 import { SocialLinks } from '@/features/profile/socials'
 
@@ -47,10 +48,20 @@ export function UserProfile() {
           />
         </>
       ) : (
-        <p className="rounded-2xl border border-stone-200 bg-white p-4 text-center text-stone-600">
-          Follow {name} to see what they’re reading, their shelves and their activity.
-        </p>
+        <>
+          <p className="rounded-2xl border border-stone-200 bg-white p-4 text-center text-stone-600">
+            Follow {name} to see their activity and the books they share with followers.
+          </p>
+          {/* Books they share with everyone. */}
+          <PublicShelves userId={person.id} name={name} />
+        </>
       )}
     </section>
   )
+}
+
+/** A non-follower sees only the books shared with everyone, and nothing when there are none. */
+function PublicShelves({ userId, name }: { userId: string; name: string }) {
+  const { data = [] } = useFriendShelf(userId)
+  return data.length ? <FriendShelves userId={userId} name={name} /> : null
 }

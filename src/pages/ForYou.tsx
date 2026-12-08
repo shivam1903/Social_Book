@@ -5,6 +5,7 @@ import { useSetShelf, useShelf } from '@/features/books/api'
 import { BookCover } from '@/features/books/BookCover'
 import { useDismiss, useRecs, useRefreshRecs, type Rec } from '@/features/recs/api'
 import { ListsPanel } from '@/features/recs/ListsPanel'
+import { NextInSeries } from '@/features/recs/NextInSeries'
 import { FromFriends } from '@/features/friends/FromFriends'
 import { useReceivedRecs } from '@/features/friends/recs'
 import { cn } from '@/lib/utils'
@@ -171,6 +172,7 @@ export function ForYou() {
               ? 'Books your friends recommended to you. They’re also on your Want to read shelf.'
               : 'Your full list: books close to what you love, boosted by friends and saved videos.'}
       </p>
+      {tab === 'discover' && <NextInSeries onShelf={onShelf} />}
       {tab === 'lists' ? (
         <ListsPanel />
       ) : tab === 'friends' ? (

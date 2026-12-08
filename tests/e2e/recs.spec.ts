@@ -61,7 +61,8 @@ test('recommend a book to a mutual friend: shelf chip, badge, sender status', as
     const saved = pageB.waitForResponse(
       (r) => r.url().includes('user_books') && r.request().method() === 'PATCH',
     )
-    await pageB.getByRole('button', { name: 'Reading' }).click()
+    await pageB.getByRole('button', { name: 'Shelf options' }).click()
+    await pageB.getByRole('radio', { name: /^Reading/ }).click()
     await saved
 
     await pageA.goto('/profile/sent')

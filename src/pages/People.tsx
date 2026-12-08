@@ -1,12 +1,12 @@
 import { Search } from 'lucide-react'
 import { useState } from 'react'
-import { Link } from 'react-router'
-import { Avatar } from '@/components/ui/avatar'
 import { Input } from '@/components/ui/input'
 import { useDebounced } from '@/features/books/BookSearch'
 import { useSuggestedReaders } from '@/features/feed/discoverApi'
 import { usePeopleSearch } from '@/features/friends/api'
-import { FollowButton } from '@/features/friends/FollowButton'
+import { ReaderCard, useReaderCards } from '@/features/friends/ReaderCard'
+import { NETWORKS, SocialIcon, type SocialKey } from '@/features/profile/socials'
+import { cn } from '@/lib/utils'
 
 export function People() {
   const [text, setText] = useState('')
@@ -15,6 +15,9 @@ export function People() {
   const suggested = useSuggestedReaders()
   const searching = q.length >= 2
   const data = searching ? found : (suggested.data ?? [])
+  const [on, setOn] = useState<SocialKey | null>(null)
+  const shown = on ? data.filter((p) => p[on]) : data
+  const cards = useReaderCards(data.map((p) => p.id))
   return (
     <section className="flex flex-col gap-4">
       <div>
@@ -37,20 +40,39 @@ export function People() {
       </div>
       {!searching && data.length > 0 && <h2 className="-mb-2 text-lg font-semibold">Readers to follow</h2>}
       {data.length > 0 && (
-        <ul className="divide-y divide-stone-200 rounded-2xl border border-stone-200 bg-white px-4">
-          {data.map((p) => (
-            <li key={p.id} className="flex items-center gap-3 py-2">
-              <Link to={`/u/${p.username}`} className="flex min-w-0 flex-1 items-center gap-3">
-                <Avatar name={p.display_name ?? p.username} url={p.avatar_url} />
-                <span className="min-w-0">
-                  <span className="block truncate font-medium">{p.display_name ?? p.username}</span>
-                  <span className="block truncate text-sm text-stone-500">@{p.username}</span>
-                </span>
-              </Link>
-              <FollowButton userId={p.id} />
-            </li>
-          ))}
-        </ul>
+        <>
+          {/* Find readers you already follow elsewhere. */}
+          <div className="-mb-1 flex gap-1.5 overflow-x-auto" role="group" aria-label="Filter readers">
+            {[
+              { key: null, name: 'All', icon: null },
+              ...NETWORKS.map((n) => ({ key: n.key, name: `On ${n.name}`, icon: n.icon })),
+            ].map((f) => (
+              <button
+                key={f.name}
+                type="button"
+                aria-pressed={on === f.key}
+                onClick={() => setOn(f.key)}
+                className={cn(
+                  'flex shrink-0 items-center gap-1 rounded-full border px-3 py-1 text-sm',
+                  on === f.key
+                    ? 'border-brand-600 bg-brand-50 font-medium text-brand-800'
+                    : 'border-stone-200 text-stone-600',
+                )}
+              >
+                {f.icon && <SocialIcon path={f.icon} className="size-3.5" />}
+                {f.name}
+              </button>
+            ))}
+          </div>
+          <ul className="flex flex-col gap-3">
+            {shown.map((p) => (
+              <ReaderCard key={p.id} person={p} stats={cards.data?.get(p.id)} />
+            ))}
+          </ul>
+          {shown.length === 0 && (
+            <p className="text-center text-sm text-stone-500">No one here has linked that yet.</p>
+          )}
+        </>
       )}
       {q.length >= 2 && !isFetching && data.length === 0 && (
         <p className="text-center text-sm text-stone-500">Nobody found for “{q}”.</p>

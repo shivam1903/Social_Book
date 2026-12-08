@@ -18,20 +18,25 @@ test("a friend's profile shows what they're reading and their shelves, only once
   const { data: books } = await admin!
     .from('books')
     .select('id,title')
+    .in('title', ['Piranesi', 'The Hobbit', 'Dune'])
     .is('dup_of', null)
     .eq('junk', false)
     .not('cover_url', 'is', null)
     .order('popularity', { ascending: false })
-    .limit(3)
-  const [reading, read, want] = books!
-  await admin!.from('user_books').insert([
+  const [reading, read, want] = ['Piranesi', 'The Hobbit', 'Dune'].map((t) =>
+    books!.find((b) => b.title === t)!,
+  )
+  const { error: insErr } = await admin!.from('user_books').insert([
     { user_id: friendId, book_id: reading.id, status: 'reading' },
-    { user_id: friendId, book_id: read.id, status: 'read', rating: 4 },
-    { user_id: friendId, book_id: want.id, status: 'want' },
+    { user_id: friendId, book_id: read.id, status: 'read', rating: 4, visibility: 'public' },
+    { user_id: friendId, book_id: want.id, status: 'want', visibility: 'private' },
   ])
+  expect(insErr).toBeNull()
   try {
     await page.goto(`/u/${username}`)
-    await expect(page.getByText(/Follow E2E to see what they’re reading/)).toBeVisible()
+    await expect(page.getByText(/Follow E2E to see their activity/)).toBeVisible()
+    // Before following, only the book shared with everyone shows.
+    await expect(page.getByTestId('friend-shelf')).toContainText(read.title)
     await expect(page.getByTestId('friend-reading')).toHaveCount(0)
 
     await page.getByRole('button', { name: 'Follow', exact: true }).click()
@@ -39,8 +44,9 @@ test("a friend's profile shows what they're reading and their shelves, only once
     await expect(page.getByTestId('friend-shelf')).toContainText(read.title)
     await expect(page.getByLabel('Rated 4 out of 5')).toBeVisible()
     if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/friend.png` })
+    // A book they keep to themselves never shows.
     await page.getByRole('tab', { name: /Want to read/ }).click()
-    await expect(page.getByTestId('friend-shelf')).toContainText(want.title)
+    await expect(page.getByText('Nothing on Want to read yet.')).toBeVisible()
   } finally {
     await admin!.auth.admin.deleteUser(friendId)
   }

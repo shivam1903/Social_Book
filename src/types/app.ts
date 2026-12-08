@@ -59,7 +59,11 @@ export type UserBook = {
   read_precision: ReadPrecision | null
   review: string | null
   updated_at: string
+  /** Who can see it on your shelves. */
+  visibility: Visibility
 }
+
+export type Visibility = 'public' | 'followers' | 'private'
 
 export type ReadPrecision = 'day' | 'month' | 'year' | 'range' | 'unknown'
 

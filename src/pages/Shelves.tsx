@@ -14,7 +14,7 @@ export function Shelves() {
   const [params] = useSearchParams()
   const initial = params.get('tab')
   const [tab, setTab] = useState<ShelfStatus>(
-    initial === 'want' || initial === 'read' || initial === 'reading' ? initial : 'reading',
+    initial && initial in SHELF_LABELS ? (initial as ShelfStatus) : 'reading',
   )
   const { data = [], isPending } = useShelf()
   const setShelf = useSetShelf()
@@ -51,6 +51,27 @@ export function Shelves() {
           </button>
         ))}
       </div>
+      {/* Paused and Did not finish: smaller, and only once something is on them. */}
+      {(counts.paused > 0 || counts.dnf > 0 || tab === 'paused' || tab === 'dnf') && (
+        <div role="tablist" aria-label="More shelves" className="-mt-2 flex gap-2 text-sm">
+          {(['paused', 'dnf'] as ShelfStatus[]).map((s) => (
+            <button
+              key={s}
+              role="tab"
+              aria-selected={tab === s}
+              onClick={() => setTab(s)}
+              className={cn(
+                'rounded-full border px-3 py-1',
+                tab === s
+                  ? 'border-brand-600 bg-brand-50 font-semibold text-brand-800'
+                  : 'border-stone-200 text-stone-600',
+              )}
+            >
+              {SHELF_LABELS[s]} <span className="text-stone-500">{counts[s]}</span>
+            </button>
+          ))}
+        </div>
+      )}
       {isPending ? (
         <p className="text-stone-500">Loading…</p>
       ) : items.length === 0 ? (

@@ -4,7 +4,7 @@ import { RANKING } from './ranking-config.ts'
 export type Vec = number[]
 
 export type ShelfSignal = {
-  status: 'want' | 'reading' | 'read'
+  status: 'want' | 'reading' | 'read' | 'paused' | 'dnf'
   rating: number | null
   favourite: boolean
   logged: boolean
@@ -16,6 +16,9 @@ export function shelfWeight(
 ): number {
   if (s.rating !== null && s.rating <= 2) return w.lowRating
   if (s.favourite) return w.favourite
+  // Gave up on it: the clearest "not for me" there is.
+  if (s.status === 'dnf') return w.dnf
+  if (s.status === 'paused') return w.paused
   if (s.rating === 5) return w.fiveStar
   if (s.rating === 4) return w.fourStar
   if (s.rating === 3) return w.threeStar
