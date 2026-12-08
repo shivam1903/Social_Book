@@ -218,10 +218,9 @@ async function ourSeriesFor(db: Db, hc: HcSeries, author: string | null): Promis
   const cols = 'id, name, source, verified, planned_volumes, hardcover_id'
   const { data: byId } = await db.from('series').select(cols).eq('hardcover_id', hc.id).maybeSingle()
   if (byId) return byId as OurSeries
-  const { data: named } = await db
-    .rpc('find_series', { p_name: hc.name })
-    .select(cols)
-    .maybeSingle<OurSeries>()
+  // "Alex Rider (Books)" is our "Alex Rider".
+  const plain = hc.name.replace(/\s*\([^)]*\)\s*/g, ' ').trim()
+  const { data: named } = await db.rpc('find_series', { p_name: plain }).select(cols).maybeSingle<OurSeries>()
   if (!named) return null
   const { data: linked } = await db
     .from('book_series')
@@ -245,8 +244,9 @@ async function storeHardcoverSeries(db: Db, budget: Budget, hc: HcSeries) {
   const author = hc.author ?? hc.volumes[0]?.authors[0] ?? null
   const vols = hc.volumes.filter((v) => !v.authors.length || v.authors.some((a) => sameWriter(a, author)))
   const whole = vols.filter((v) => Number.isInteger(v.position))
-  if (!whole.length) return null
+  if (!whole.length || isEditionLine(hc.name)) return null
   const ours = await ourSeriesFor(db, hc, author)
+  const plainName = hc.name.replace(/\s*\([^)]*\)\s*/g, ' ').trim()
 
   // Our books by this writer, and by ISBN.
   const { data: mine } = author
@@ -325,12 +325,12 @@ async function storeHardcoverSeries(db: Db, budget: Budget, hc: HcSeries) {
   const planned = new Set(whole.map((v) => v.position)).size
   let seriesId: string
   if (!ours) {
-    const base = `${slugify(hc.name)}-hc`
+    const base = `${slugify(plainName)}-hc`
     const { data: made, error } = await db
       .from('series')
       .upsert(
         {
-          name: hc.name,
+          name: plainName,
           slug: base,
           source: 'hardcover',
           hardcover_id: hc.id,
@@ -358,7 +358,7 @@ async function storeHardcoverSeries(db: Db, budget: Budget, hc: HcSeries) {
       .from('series')
       .update({
         ...(ours.hardcover_id ? {} : { hardcover_id: hc.id }),
-        ...(replace ? { source: 'hardcover', name: hc.name } : {}),
+        ...(replace ? { source: 'hardcover', name: plainName } : {}),
         ...(verified && !ours.verified ? { verified: true } : {}),
         ...(replace || !ours.planned_volumes || planned > ours.planned_volumes
           ? { planned_volumes: planned }
@@ -541,7 +541,12 @@ async function hardcoverForBook(db: Db, budget: Budget, title: string, author: s
   const ids = await seriesOfBook(title, author ?? undefined).catch(() => [] as number[])
   for (const id of ids.slice(0, 2)) {
     const hc = await seriesVolumes(id).catch(() => null)
-    if (!hc || !hc.volumes.some((v) => sameBookTitle(v.title, title))) continue
+    // The same book (Kalam's "Wings of Fire" is not the dragon series): same title and writer.
+    if (
+      !hc ||
+      !hc.volumes.some((v) => sameBookTitle(v.title, title) && v.authors.some((a) => sameWriter(a, author)))
+    )
+      continue
     if (isEditionLine(hc.name)) continue
     const r = await storeHardcoverSeries(db, budget, hc)
     if (r?.linked) return `linked to ${hc.name} (Hardcover)`

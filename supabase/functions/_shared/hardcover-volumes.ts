@@ -32,7 +32,7 @@ export type Entry = {
 }
 
 const NOISE =
-  /\b(unabridged|audiobook|audio cd|paperback|hardcover|box(ed)? set|complete set|collection|omnibus|coming soon|sampler|preview)\b|\bby [A-Z][a-z]+ [A-Z]/i
+  /\b(unabridged|audiobook|audio cd|paperback|hardcover|box ?(ed )?sets?|complete set|collection|omnibus|coming soon|sampler|preview)\b|\bby [A-Z][a-z]+ [A-Z]/i
 const nonEnglish = (t: string) => /[^\t\n\r -~’–—é]/.test(t)
 /** "The Enemy: A Jack Reacher Novel" -> "The Enemy". */
 export const cleanTitle = (t: string) =>
