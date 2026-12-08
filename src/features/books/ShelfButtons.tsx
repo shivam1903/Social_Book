@@ -6,7 +6,12 @@ export const SHELF_LABELS: Record<ShelfStatus, string> = {
   want: 'Want to read',
   reading: 'Reading',
   read: 'Read',
+  paused: 'Paused',
+  dnf: 'Did not finish',
 }
+
+/** The three main shelves, shown as buttons. */
+export const MAIN_SHELVES: ShelfStatus[] = ['want', 'reading', 'read']
 
 export function ShelfButtons({
   value,
@@ -17,7 +22,7 @@ export function ShelfButtons({
 }) {
   return (
     <div className="grid grid-cols-3 gap-2" role="group" aria-label="Shelf">
-      {(Object.keys(SHELF_LABELS) as ShelfStatus[]).map((s) => (
+      {MAIN_SHELVES.map((s) => (
         <button
           key={s}
           type="button"

@@ -214,7 +214,7 @@ export function useRemoveFromShelf() {
 }
 
 export function countByStatus(items: Pick<UserBook, 'status'>[]): Record<ShelfStatus, number> {
-  const counts: Record<ShelfStatus, number> = { want: 0, reading: 0, read: 0 }
+  const counts: Record<ShelfStatus, number> = { want: 0, reading: 0, read: 0, paused: 0, dnf: 0 }
   for (const i of items) counts[i.status]++
   return counts
 }
