@@ -92,7 +92,7 @@ export async function seriesVolumes(id: number): Promise<HcSeries | null> {
   const data = await gql<{ series: S[] }>(
     `query ($id: Int!) { series(where: {id: {_eq: $id}}) { id name is_completed author { id name }
       book_series(order_by: {position: asc}, limit: 400) { position featured
-        book { id title canonical_id compilation release_year
+        book { id title canonical_id compilation book_category_id release_year
           default_physical_edition { isbn_13 language { code3 } }
           contributions(limit: 3) { author { name } } } } } }`,
     { id },

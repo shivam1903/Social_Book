@@ -7,6 +7,8 @@ export type HcVolume = {
   year: number | null
   isbn13: string | null
   authors: string[]
+  /** A numbered novel of the series, not a novella, story, script or companion. */
+  main: boolean
 }
 export type HcSeries = {
   id: number
@@ -25,6 +27,7 @@ export type Entry = {
     title: string
     canonical_id: number | null
     compilation: boolean | null
+    book_category_id?: number | null
     release_year: number | null
     default_physical_edition: { isbn_13: string | null; language: { code3: string } | null } | null
     contributions: { author: { name: string } | null }[]
@@ -34,9 +37,21 @@ export type Entry = {
 const NOISE =
   /\b(unabridged|audiobook|audio cd|paperback|hardcover|box ?(ed )?sets?|complete set|collection|omnibus|coming soon|sampler|preview)\b|\bby [A-Z][a-z]+ [A-Z]/i
 const nonEnglish = (t: string) => /[^\t\n\r -~’–—é]/.test(t)
-/** "The Enemy: A Jack Reacher Novel" -> "The Enemy". */
+// Hardcover book categories: 1 Book, 2 Novella, 3 Short Story, 4 Graphic Novel, 7 Poetry,
+// 8 Collection, 12 Script, 16 Sampler ... Graphic novels, collections and samplers are other
+// editions, not volumes; novellas, stories and scripts are volumes outside the main count.
+const SKIP_CATEGORY = new Set([4, 5, 6, 8, 13, 14, 15, 16, 17])
+const SIDE_CATEGORY = new Set([2, 3, 7, 12])
+
+/**
+ * "The Enemy: A Jack Reacher Novel" -> "The Enemy"; "Harry Potter and the Cursed Child - Parts One
+ * & Two by J.K. Rowling" -> "Harry Potter and the Cursed Child"; "8. Title" -> "Title".
+ */
 export const cleanTitle = (t: string) =>
   t
+    .replace(/^\s*#?\d{1,3}\s*[.:)-]\s+/, '')
+    .replace(/\s+by\s+[A-Z][\w.'-]*(\s+[A-Z][\w.'-]*){1,3}\s*$/, '')
+    .replace(/\s*[-–—:,]\s*parts? (one|1)\s*(&|and)\s*(two|2)\b.*$/i, '')
     .replace(/\s*[:(]\s*(a|an|the)?\s*[^:()]*\b(novel|thriller|mystery|book \d+|#\d+)\)?\s*$/i, '')
     .replace(/\s*\([^)]*#\s*\d+[^)]*\)\s*$/, '')
     .trim()
@@ -46,6 +61,7 @@ export function pickVolumes(entries: Entry[]): HcVolume[] {
   const byPos = new Map<number, Entry[]>()
   for (const e of entries) {
     if (e.position === null || e.position <= 0) continue
+    if (SKIP_CATEGORY.has(e.book.book_category_id ?? 1)) continue
     byPos.set(e.position, [...(byPos.get(e.position) ?? []), e])
   }
   const out: HcVolume[] = []
@@ -75,6 +91,10 @@ export function pickVolumes(entries: Entry[]): HcVolume[] {
       title: cleanTitle(best.book.title),
       year: best.book.release_year,
       isbn13: best.book.default_physical_edition?.isbn_13 ?? null,
+      main:
+        Number.isInteger(position) &&
+        !SIDE_CATEGORY.has(best.book.book_category_id ?? 1) &&
+        !(best.book.compilation && /[,/&] /.test(best.book.title)),
       authors: best.book.contributions.map((c) => c.author?.name).filter((n): n is string => Boolean(n)),
     })
   }
