@@ -471,6 +471,16 @@ async function refreshFromHardcover(
  * The Hardcover sweep: series of shelved books (Gemini-only lists and gaps first), series people
  * looked for, and shelved books with no series. Each is looked at once a month.
  */
+/** One series by name (our record of it), compared with Hardcover now. */
+async function hardcoverOne(db: Db, budget: Budget, name: string) {
+  const { data: s } = await db
+    .rpc('find_series', { p_name: name })
+    .select('id, name, hardcover_id')
+    .maybeSingle<{ id: string; name: string; hardcover_id: number | null }>()
+  if (!s) return { error: `no series named ${name}` }
+  return { [s.name]: await refreshFromHardcover(db, budget, s) }
+}
+
 async function hardcoverSweep(db: Db, budget: Budget) {
   if (!hardcoverToken()) return { error: 'HARDCOVER_TOKEN is not set' }
   const month = new Date(Date.now() - 30 * 86_400_000).toISOString()
@@ -963,7 +973,9 @@ Deno.serve(async (req) => {
   try {
     const result =
       job === 'hardcover'
-        ? await hardcoverSweep(db, budget)
+        ? typeof body.series === 'string' && body.series.trim()
+          ? await hardcoverOne(db, budget, body.series.trim().slice(0, 100))
+          : await hardcoverSweep(db, budget)
         : job === 'gaps'
           ? await gaps(db, budget)
           : job === 'misses'
