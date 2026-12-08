@@ -1,5 +1,5 @@
 import { StarRating } from '@/features/books/StarRating'
-import { Heart, MessageCircle, Pencil, Trash2 } from 'lucide-react'
+import { BookOpen, Flame, Heart, MessageCircle, Pencil, Trash2 } from 'lucide-react'
 import { Link } from 'react-router'
 import { Avatar } from '@/components/ui/avatar'
 import { useAuth } from '@/features/auth/AuthProvider'
@@ -23,6 +23,18 @@ function pick<T>(lines: readonly T[], id: string): T {
   return lines[Math.abs(h) % lines.length]
 }
 
+/** Milestones the database celebrates; keep in step with streak_milestones() and book_milestones(). */
+const MARKS = {
+  streak: [10, 30, 60, 100, 150, 200, 365, 500, 730, 1000],
+  books: [10, 25, 50, 100, 150, 200, 250, 500, 750, 1000],
+} as const
+
+/** A milestone post's caption is 'streak:<days>' or 'books:<count>'. */
+export function parseMilestone(caption: string | null): { kind: 'streak' | 'books'; value: number } | null {
+  const m = /^(streak|books):(\d+)$/.exec(caption ?? '')
+  return m ? { kind: m[1] as 'streak' | 'books', value: Number(m[2]) } : null
+}
+
 function headline(p: FeedPost): string {
   const f = copy.feed
   switch (p.kind) {
@@ -40,6 +52,11 @@ function headline(p: FeedPost): string {
       return pick(f.recommended, p.id)
     case 'goal':
       return pick(f.goal, p.id)(Number(p.caption) || 0)
+    case 'milestone': {
+      const m = parseMilestone(p.caption)
+      if (!m) return pick(f.finished, p.id)
+      return pick(m.kind === 'streak' ? f.streakMilestone : f.booksMilestone, p.id)(m.value)
+    }
   }
 }
 
@@ -74,6 +91,41 @@ function GoalBanner({ goal, year }: { goal: number; year: number }) {
   )
 }
 
+/** A streak or books-read milestone: a big number on a bright card, with a little confetti. */
+function MilestoneBanner({ kind, value }: { kind: 'streak' | 'books'; value: number }) {
+  const next = MARKS[kind].find((n) => n > value)
+  const Icon = kind === 'streak' ? Flame : BookOpen
+  const dots = [
+    'left-[10%] top-3 bg-coral rotate-12',
+    'left-[28%] bottom-3 bg-brand-500 -rotate-6',
+    'right-[34%] top-3 bg-ink/30 -rotate-45',
+    'right-[24%] bottom-4 bg-coral rotate-6',
+  ]
+  return (
+    <div
+      className={cn(
+        'relative mt-3 flex items-center gap-4 overflow-hidden rounded-xl px-5 py-5 text-ink',
+        kind === 'streak' ? 'bg-coral/25' : 'bg-lime',
+      )}
+      data-testid="milestone-banner"
+    >
+      {dots.map((d) => (
+        <span key={d} aria-hidden className={cn('absolute h-1.5 w-3 rounded-sm', d)} />
+      ))}
+      <span className="relative grid size-14 shrink-0 place-items-center rounded-full bg-paper-cream shadow-sm">
+        <Icon className={cn('size-7', kind === 'streak' ? 'text-coral' : 'text-brand-600')} aria-hidden />
+      </span>
+      <div className="relative min-w-0">
+        <p className="font-book text-5xl font-extrabold leading-none tabular-nums">{value}</p>
+        <p className="mt-1 text-sm font-bold text-ink/75">
+          {kind === 'streak' ? copy.feed.streakBanner : copy.feed.booksBanner}
+        </p>
+        {next && <p className="mt-0.5 text-xs text-ink/60">{copy.feed.milestoneNext(next)}</p>}
+      </div>
+    </div>
+  )
+}
+
 function QuoteImage({ path }: { path: string }) {
   const { data: url } = useQuoteImage(path)
   return url ? (
@@ -103,7 +155,9 @@ export function PostCard({ post, onComments }: { post: FeedPost; onComments: (id
   const mine = post.author.id === session?.user.id
   const name = post.author.display_name ?? post.author.username
   const goal = post.kind === 'goal'
-  const note = post.kind !== 'quote' && !goal ? (post.log?.note ?? post.caption) : null
+  const milestone = post.kind === 'milestone' ? parseMilestone(post.caption) : null
+  const banner = goal || post.kind === 'milestone'
+  const note = post.kind !== 'quote' && !banner ? (post.log?.note ?? post.caption) : null
   const remove = useDeletePost()
   return (
     <article className="rounded-2xl border border-stone-200 bg-surface p-4" data-testid="post">
@@ -124,7 +178,7 @@ export function PostCard({ post, onComments }: { post: FeedPost; onComments: (id
                     '',
                   )}
             </span>
-            {post.book && !goal && <span className="font-book font-semibold"> {post.book.title}</span>}
+            {post.book && !banner && <span className="font-book font-semibold"> {post.book.title}</span>}
           </p>
           <p className="text-xs text-stone-500">
             {timeAgo(post.created_at)}
@@ -161,6 +215,7 @@ export function PostCard({ post, onComments }: { post: FeedPost; onComments: (id
       {note && <p className="mt-3 leading-relaxed text-stone-700">{note}</p>}
 
       {goal && <GoalBanner goal={Number(post.caption) || 0} year={new Date(post.created_at).getFullYear()} />}
+      {milestone && <MilestoneBanner kind={milestone.kind} value={milestone.value} />}
       {post.book && (
         <Link
           to={`/book/${post.book.id}`}
@@ -197,7 +252,7 @@ export function PostCard({ post, onComments }: { post: FeedPost; onComments: (id
           <MessageCircle className="size-5" aria-hidden />
           {post.comment_count}
         </button>
-        {mine && goal && (
+        {mine && banner && (
           <button
             type="button"
             onClick={() => remove.mutate(post.id)}

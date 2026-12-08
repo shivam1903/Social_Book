@@ -265,6 +265,22 @@ export const copy = {
     ],
     goalBanner: (year: number) => `${year} goal reached`,
     goalLast: 'The book that sealed it',
+    /** Milestone posts: a streak of n days, or n books read in all. */
+    streakMilestone: [
+      (n: number) => `has read ${n} days in a row!`,
+      (n: number) => `kept the reading flame lit for ${n} straight days.`,
+      (n: number) => `hit a ${n}-day reading streak. The spine holds!`,
+      (n: number) => `showed up for books ${n} days running.`,
+    ],
+    booksMilestone: [
+      (n: number) => `just finished book number ${n}!`,
+      (n: number) => `has now read ${n} books. What a shelf.`,
+      (n: number) => `reached ${n} books read. Time for a bigger bookcase.`,
+      (n: number) => `crossed the ${n}-book mark.`,
+    ],
+    streakBanner: 'Day streak',
+    booksBanner: 'Books read',
+    milestoneNext: (n: number) => `Next stop: ${n}`,
     cheers: 'Cheers',
   },
   book: {
