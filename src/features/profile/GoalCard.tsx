@@ -78,7 +78,9 @@ export function GoalCard({ booksThisYear }: { booksThisYear: number | undefined 
       </div>
       <p className="text-sm text-stone-700">
         <span className="font-book text-xl font-semibold tabular-nums">{done}</span> of {goal} books
-        {done >= goal ? '. The end! Goal reached.' : `, ${goal - done} chapters of your year to go`}
+        {done >= goal
+          ? '. The end! Goal reached.'
+          : `, ${goal - done} ${goal - done === 1 ? 'chapter' : 'chapters'} of your year to go`}
       </p>
       <div
         className="h-2 overflow-hidden rounded-full bg-stone-100"
