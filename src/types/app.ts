@@ -101,7 +101,7 @@ export type Quote = {
   created_at: string
 }
 
-export type PostKind = 'log' | 'quote' | 'finished' | 'recommended'
+export type PostKind = 'log' | 'quote' | 'finished' | 'recommended' | 'goal'
 
 export type PublicProfile = {
   id: string

@@ -139,3 +139,15 @@ export function timeAgo(iso: string, now = Date.now()): string {
 }
 
 export type { PublicProfile }
+
+/** Deletes one of your own posts (the goal-reached banner, for now). */
+export function useDeletePost() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (postId: string) => {
+      const { error } = await supabase!.from('posts').delete().eq('id', postId)
+      if (error) throw error
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['feed'] }),
+  })
+}

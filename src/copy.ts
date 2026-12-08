@@ -134,6 +134,15 @@ export const copy = {
       'is pressing a copy of this into hands:',
       'is shouting from the stacks about',
     ],
+    goal: [
+      (goal: number) => `smashed their ${goal}-book reading goal!`,
+      (goal: number) => `just shelved book number ${goal}. Goal reached!`,
+      (goal: number) => `read all ${goal} books they promised themselves this year.`,
+      (goal: number) => `finished the ${goal}-book dare. Bragging rights unlocked.`,
+      (goal: number) => `hit ${goal} books for the year. Every page from here is a bonus.`,
+    ],
+    goalBanner: (year: number) => `${year} goal reached`,
+    goalLast: 'The book that sealed it',
     cheers: 'Cheers',
   },
   book: {

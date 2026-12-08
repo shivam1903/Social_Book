@@ -76,21 +76,41 @@ export function GoalCard({ booksThisYear }: { booksThisYear: number | undefined 
           Change
         </button>
       </div>
-      <p className="text-sm text-stone-700">
-        <span className="font-book text-xl font-semibold tabular-nums">{done}</span> of {goal} books
-        {done >= goal
-          ? '. The end! Goal reached.'
-          : `, ${goal - done} ${goal - done === 1 ? 'chapter' : 'chapters'} of your year to go`}
-      </p>
-      <div
-        className="h-2 overflow-hidden rounded-full bg-stone-100"
-        role="progressbar"
-        aria-label={`${year} reading goal`}
-        aria-valuemin={0}
-        aria-valuemax={goal}
-        aria-valuenow={Math.min(done, goal)}
-      >
-        <div className="h-full rounded-full bg-brand-600" style={{ width: `${pct}%` }} />
+      <div className="flex items-center gap-4">
+        <div
+          className="relative size-20 shrink-0"
+          role="progressbar"
+          aria-label={`${year} reading goal`}
+          aria-valuemin={0}
+          aria-valuemax={goal}
+          aria-valuenow={Math.min(done, goal)}
+        >
+          <svg viewBox="0 0 36 36" className="size-full -rotate-90" aria-hidden>
+            <circle cx="18" cy="18" r="15.5" fill="none" strokeWidth="3.5" className="stroke-stone-100" />
+            {pct > 0 && (
+              <circle
+                cx="18"
+                cy="18"
+                r="15.5"
+                fill="none"
+                strokeWidth="3.5"
+                strokeLinecap="round"
+                pathLength={100}
+                strokeDasharray={`${pct} 100`}
+                className={done >= goal ? 'stroke-coral' : 'stroke-brand-600'}
+              />
+            )}
+          </svg>
+          <span className="font-book absolute inset-0 flex items-center justify-center text-lg font-extrabold">
+            {pct}%
+          </span>
+        </div>
+        <p className="text-sm text-stone-700">
+          <span className="font-book text-xl font-semibold tabular-nums">{done}</span> of {goal} books
+          {done >= goal
+            ? '. The end! Goal reached.'
+            : `, ${goal - done} ${goal - done === 1 ? 'chapter' : 'chapters'} of your year to go`}
+        </p>
       </div>
     </div>
   )

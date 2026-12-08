@@ -9,7 +9,7 @@ import { FollowButton } from '@/features/friends/FollowButton'
 import { Heatmap } from '@/features/logs/Heatmap'
 import { useMyStreak, useRecentLogs } from '@/features/logs/api'
 import { GoalCard } from '@/features/profile/GoalCard'
-import { FriendsReading, NowReading, QuoteOfTheDay } from '@/components/DeskExtras'
+import { FriendsReading, NowReading, PopularHere, QuoteOfTheDay } from '@/components/DeskExtras'
 
 /** The laptop's right-hand column: your goal, your last 12 weeks, and readers to follow. */
 export function DeskRail() {
@@ -38,6 +38,7 @@ export function DeskRail() {
       </section>
       <QuoteOfTheDay />
       <FriendsReading />
+      <PopularHere />
       {!onPeople && (readers.data?.length ?? 0) > 0 && (
         <section className="rounded-[var(--radius-card)] border border-stone-200 bg-surface p-4">
           <h2 className="font-extrabold">{copy.social.tasteTwins}</h2>

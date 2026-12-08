@@ -3,6 +3,7 @@ import { Avatar } from '@/components/ui/avatar'
 import { BookCover } from '@/features/books/BookCover'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { useFeed } from '@/features/feed/api'
+import { usePopularHere } from '@/features/feed/discoverApi'
 import type { ReadingLog, ShelfItem } from '@/types/app'
 
 const card = 'rounded-[var(--radius-card)] border border-stone-200 bg-surface p-4'
@@ -104,6 +105,35 @@ export function FriendsReading() {
           </li>
         ))}
       </ul>
+    </section>
+  )
+}
+
+/** The books Social Book readers shelved most this month. */
+export function PopularHere() {
+  const { data = [] } = usePopularHere()
+  if (data.length === 0) return null
+  return (
+    <section className={card} aria-label="Popular on Social Book">
+      <h2 className="font-extrabold">Popular on Social Book</h2>
+      <ol className="mt-3 flex flex-col gap-2.5">
+        {data.slice(0, 5).map((b, i) => (
+          <li key={b.id}>
+            <Link to={`/book/${b.id}`} className="flex items-center gap-3">
+              <span className="font-book w-4 shrink-0 text-center font-extrabold text-stone-400">
+                {i + 1}
+              </span>
+              <BookCover book={b} tilt={false} className="w-8 shrink-0" />
+              <span className="min-w-0 flex-1">
+                <span className="font-book block truncate text-sm font-bold">{b.title}</span>
+                <span className="block truncate text-xs text-stone-500">
+                  {b.readers} {b.readers === 1 ? 'reader' : 'readers'}
+                </span>
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ol>
     </section>
   )
 }
