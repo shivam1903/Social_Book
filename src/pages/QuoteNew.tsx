@@ -1,12 +1,14 @@
-import { Camera, Loader2, ScanText } from 'lucide-react'
+import { Camera, Images, Loader2, ScanText } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import Cropper, { type Area } from 'react-easy-crop'
-import { useNavigate, useSearchParams } from 'react-router'
+import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
 import { useBook } from '@/features/books/api'
 import { usePostQuote } from '@/features/quotes/api'
+import { useLogReading } from '@/features/logs/api'
+import { dayLabel } from '@/features/logs/heatmapData'
 import { compressForUpload, cropImage, ocrImage } from '@/features/quotes/image'
 import { copy } from '@/copy'
 
@@ -19,12 +21,25 @@ const SHAPES = {
 } as const
 type Shape = keyof typeof SHAPES
 
+/** Reading typed on the Log screen but not saved yet, passed along as router state. */
+export type PendingLog = {
+  pages: number | null
+  minutes: number | null
+  note: string
+  logDate: string | null // null = today
+}
+export type QuoteNewState = { pendingLog?: PendingLog }
+
 export function QuoteNew() {
   const [params] = useSearchParams()
   const bookId = params.get('book') ?? undefined
   const { data: book } = useBook(bookId)
   const navigate = useNavigate()
   const post = usePostQuote()
+  const logReading = useLogReading()
+  const pendingLog = (useLocation().state as QuoteNewState | null)?.pendingLog
+  const [saveLog, setSaveLog] = useState(true)
+  const [logSaved, setLogSaved] = useState(false)
 
   const [src, setSrc] = useState<string | null>(null)
   const [crop, setCrop] = useState({ x: 0, y: 0 })
@@ -80,6 +95,11 @@ export function QuoteNew() {
 
   async function submit() {
     if (!bookId) return
+    // Save the unsaved pages first, once, so a failed quote upload can be retried without logging twice.
+    if (pendingLog && saveLog && !logSaved) {
+      await logReading.mutateAsync({ bookId, ...pendingLog })
+      setLogSaved(true)
+    }
     await post.mutateAsync({ bookId, image, text, page: page ? Number(page) : null })
     navigate('/')
   }
@@ -92,18 +112,33 @@ export function QuoteNew() {
       {book && <p className="-mt-2 text-stone-600">{book.title}</p>}
 
       {!src && !preview && (
-        <label className="flex cursor-pointer flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-stone-300 bg-surface p-8 text-stone-600">
-          <Camera className="size-8" aria-hidden />
-          Take or choose a photo of the page
-          <input
-            type="file"
-            accept="image/*"
-            capture="environment"
-            className="sr-only"
-            aria-label="Quote photo"
-            onChange={onFile}
-          />
-        </label>
+        <div className="flex flex-col gap-2">
+          {/* No `capture` here: iOS then offers Photo Library, Take Photo and Choose File. */}
+          <label className="flex cursor-pointer flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-stone-300 bg-surface p-8 text-stone-600">
+            <Images className="size-8" aria-hidden />
+            Choose a photo of the page
+            <span className="text-xs text-stone-500">From your library, files or camera</span>
+            <input
+              type="file"
+              accept="image/*"
+              className="sr-only"
+              aria-label="Quote photo"
+              onChange={onFile}
+            />
+          </label>
+          <label className="flex cursor-pointer items-center justify-center gap-2 rounded-full border border-stone-300 bg-surface px-4 py-2 text-sm font-medium text-stone-700">
+            <Camera className="size-4" aria-hidden />
+            Take a photo now
+            <input
+              type="file"
+              accept="image/*"
+              capture="environment"
+              className="sr-only"
+              aria-label="Use camera"
+              onChange={onFile}
+            />
+          </label>
+        </div>
       )}
 
       {src && (
@@ -189,9 +224,31 @@ export function QuoteNew() {
         Page (optional)
         <Input type="number" inputMode="numeric" value={page} onChange={(e) => setPage(e.target.value)} />
       </label>
-      <Button size="lg" onClick={submit} disabled={post.isPending || (!image && !text.trim())}>
-        {post.isPending ? copy.saving.quote : 'Share quote'}
+      {pendingLog && !logSaved && (
+        <label className="flex items-center gap-3 rounded-2xl bg-brand-50 p-3 text-sm">
+          <input
+            type="checkbox"
+            checked={saveLog}
+            onChange={(e) => setSaveLog(e.target.checked)}
+            className="size-5 accent-brand-600"
+          />
+          <span>
+            Also log{' '}
+            <span className="font-semibold">
+              {pendingLog.pages != null ? `${pendingLog.pages} pages` : `${pendingLog.minutes} min`}
+            </span>{' '}
+            for {pendingLog.logDate ? dayLabel(pendingLog.logDate) : 'today'}
+          </span>
+        </label>
+      )}
+      <Button
+        size="lg"
+        onClick={submit}
+        disabled={post.isPending || logReading.isPending || (!image && !text.trim())}
+      >
+        {post.isPending || logReading.isPending ? copy.saving.quote : 'Share quote'}
       </Button>
+      {logReading.error && <p className="text-sm text-red-700">{logReading.error.message}</p>}
       {post.error && <p className="text-sm text-red-700">{post.error.message}</p>}
     </section>
   )

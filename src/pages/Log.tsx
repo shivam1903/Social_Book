@@ -14,6 +14,7 @@ import { copy } from '@/copy'
 import { StreakSticker } from '@/components/ui/stickers'
 import { FinishedCelebration } from '@/features/logs/FinishedCelebration'
 import type { Book } from '@/types/app'
+import type { QuoteNewState } from '@/pages/QuoteNew'
 
 export function Log() {
   const { data: shelf = [], isPending } = useShelf()
@@ -282,6 +283,19 @@ export function Log() {
 
           <Link
             to={`/quote/new?book=${selected}`}
+            // Carry pages/minutes typed here but not yet saved, so the quote screen can save them too.
+            state={
+              Number(amount) > 0
+                ? ({
+                    pendingLog: {
+                      pages: unit === 'pages' ? Number(amount) : null,
+                      minutes: unit === 'minutes' ? Number(amount) : null,
+                      note,
+                      logDate: day === today ? null : day,
+                    },
+                  } satisfies QuoteNewState)
+                : undefined
+            }
             className="flex items-center gap-3 rounded-2xl border border-stone-200 bg-surface p-3"
           >
             <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
