@@ -28,7 +28,7 @@ export function useRecentLogs(days = 84) {
       const since = new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10)
       const { data, error } = await supabase!
         .from('reading_logs')
-        .select('*, book:books(id,title,authors,cover_url)')
+        .select('*, book:books(id,title,authors,cover_url,page_count)')
         .eq('user_id', session!.user.id)
         .gte('log_date', since)
         .order('created_at', { ascending: false })
@@ -90,6 +90,18 @@ export function useLogReading() {
   })
 }
 
+/** Moves the bookmark to a page (0 clears it) without logging any pages. */
+export function useSetBookmark() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ bookId, page }: { bookId: string; page: number }) => {
+      const { error } = await supabase!.rpc('set_bookmark', { p_book: bookId, p_page: page })
+      if (error) throw error
+    },
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['shelf'] }),
+  })
+}
+
 /** Marks a book as Read with a rating and posts a "finished" item. */
 export function useFinishBook() {
   const queryClient = useQueryClient()
@@ -127,7 +139,7 @@ export function useMyLogs(limit = 20) {
     queryFn: async () => {
       const { data, error } = await supabase!
         .from('reading_logs')
-        .select('*, book:books(id,title,authors,cover_url)')
+        .select('*, book:books(id,title,authors,cover_url,page_count)')
         .eq('user_id', session!.user.id)
         .order('log_date', { ascending: false })
         .order('created_at', { ascending: false })

@@ -9,6 +9,7 @@ import { useBook } from '@/features/books/api'
 import { usePostQuote } from '@/features/quotes/api'
 import { useLogReading } from '@/features/logs/api'
 import { dayLabel } from '@/features/logs/heatmapData'
+import { FinishPrompt } from '@/features/logs/FinishPrompt'
 import { compressForUpload, cropImage, ocrImage } from '@/features/quotes/image'
 import { copy } from '@/copy'
 
@@ -43,6 +44,9 @@ export function QuoteNew() {
   const pendingLog = (useLocation().state as QuoteNewState | null)?.pendingLog
   const [saveLog, setSaveLog] = useState(true)
   const [logSaved, setLogSaved] = useState(false)
+  // The saved log reached the last page: ask "Finished it?" before leaving.
+  const [reachedEnd, setReachedEnd] = useState(false)
+  const [askFinish, setAskFinish] = useState(false)
 
   const [src, setSrc] = useState<string | null>(null)
   const [crop, setCrop] = useState({ x: 0, y: 0 })
@@ -99,15 +103,28 @@ export function QuoteNew() {
   async function submit() {
     if (!bookId) return
     // Save the unsaved pages first, once, so a failed quote upload can be retried without logging twice.
+    let end = reachedEnd
     if (pendingLog && saveLog && !logSaved) {
-      await logReading.mutateAsync({ bookId, ...pendingLog })
+      const res = await logReading.mutateAsync({ bookId, ...pendingLog })
       setLogSaved(true)
+      end = !res.bookmark_moved && Boolean(res.page_count) && res.end_page >= res.page_count!
+      setReachedEnd(end)
     }
     await post.mutateAsync({ bookId, image, text, page: page ? Number(page) : null })
-    navigate('/')
+    if (end && book) setAskFinish(true)
+    else navigate('/')
   }
 
   if (!bookId) return <p>{copy.hints.quoteNoBook}</p>
+  if (askFinish && book)
+    return (
+      <section className="flex flex-col gap-4">
+        <p role="status" className="rounded-xl bg-green-50 p-3 text-green-900">
+          Quote shared. {copy.log.lastPage}
+        </p>
+        <FinishPrompt book={book} onDone={() => navigate('/')} />
+      </section>
+    )
 
   return (
     <section className="flex flex-col gap-4">

@@ -338,6 +338,11 @@ export const copy = {
     finished: (title: string) => `That’s a wrap on ${title}!`,
     brag: 'Brag a little',
   },
+  bookmark: {
+    fix: 'Fix my bookmark',
+    fixHelp: 'Bookmark in the wrong spot? Pop it on the right page. No pages get logged.',
+    save: 'Move bookmark',
+  },
   picks: {
     top: 'Librarian’s top pick',
     rows: {

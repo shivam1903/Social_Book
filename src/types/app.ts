@@ -94,7 +94,7 @@ export type ReadingLog = {
   /** Where the bookmark was before this sitting, and the page it reached. */
   start_page?: number | null
   end_page?: number | null
-  book?: Pick<Book, 'id' | 'title' | 'authors' | 'cover_url'> | null
+  book?: (Pick<Book, 'id' | 'title' | 'authors' | 'cover_url'> & Partial<Pick<Book, 'page_count'>>) | null
 }
 
 export type Quote = {

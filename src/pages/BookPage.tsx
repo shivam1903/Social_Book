@@ -14,6 +14,7 @@ import { copy } from '@/copy'
 import { MarginNotes } from '@/features/books/MarginNotes'
 import { ReadThroughs } from '@/features/books/ReadThroughs'
 import { BookProgress } from '@/features/logs/BookProgress'
+import { BookmarkFixer } from '@/features/logs/BookmarkFixer'
 import { cleanDescription } from '@/features/books/description'
 import { useRecs } from '@/features/recs/api'
 import { ListPicker } from '@/features/lists/ListPicker'
@@ -127,7 +128,13 @@ export function BookPage() {
         </button>
       </div>
       {entry?.status === 'reading' && (
-        <BookProgress bookmark={entry.current_page} pageCount={book.page_count} />
+        <div className="flex flex-col gap-1">
+          <BookProgress bookmark={entry.current_page} pageCount={book.page_count} />
+          <BookmarkFixer
+            bookId={book.id}
+            bookmark={entry.current_page && entry.current_page > 0 ? entry.current_page : null}
+          />
+        </div>
       )}
       {entry && entry.status !== 'want' && (
         <div className="flex items-center justify-between gap-3">
