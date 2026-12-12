@@ -154,6 +154,7 @@ export type ShelfPatch = {
   finished_at?: string | null
   visibility?: Visibility
   review_shared?: boolean
+  page_count_override?: number | null
 }
 
 export function useSetShelf() {

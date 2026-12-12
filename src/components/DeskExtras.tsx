@@ -4,24 +4,25 @@ import { BookCover } from '@/features/books/BookCover'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { useFeed } from '@/features/feed/api'
 import { usePopularHere } from '@/features/feed/discoverApi'
-import { bookmarkPercent } from '@/features/logs/bookmark'
+import { bookmarkPercent, editionPages } from '@/features/logs/bookmark'
+import { copy } from '@/copy'
 import type { ShelfItem } from '@/types/app'
 
 const card = 'rounded-[var(--radius-card)] border border-stone-200 bg-surface p-4'
 
 /** The books on your nightstand, with how far through each one your bookmark is. */
-export function NowReading({ shelf }: { shelf: ShelfItem[] }) {
+export function NowReading({ shelf, className }: { shelf: ShelfItem[]; className?: string }) {
   const reading = shelf.filter((s) => s.status === 'reading').slice(0, 2)
   if (reading.length === 0) return null
   return (
-    <section className={card} aria-label="On your nightstand">
+    <section className={className ?? card} aria-label="On your nightstand">
       <h2 className="font-extrabold">On your nightstand</h2>
       <ul className="mt-3 flex flex-col gap-3">
         {reading.map((s) => {
-          const pct = bookmarkPercent(s.current_page, s.book.page_count)
+          const pct = bookmarkPercent(s.current_page, editionPages(s))
           return (
-            <li key={s.book_id}>
-              <Link to={`/book/${s.book_id}`} className="flex items-center gap-3">
+            <li key={s.book_id} className="flex items-center gap-2">
+              <Link to={`/book/${s.book_id}`} className="flex min-w-0 flex-1 items-center gap-3">
                 <BookCover book={s.book} className="w-11 shrink-0" />
                 <span className="min-w-0 flex-1">
                   <span className="font-book block truncate text-sm font-bold">{s.book.title}</span>
@@ -38,6 +39,13 @@ export function NowReading({ shelf }: { shelf: ShelfItem[] }) {
                     </span>
                   )}
                 </span>
+              </Link>
+              <Link
+                to={`/log?book=${s.book_id}`}
+                aria-label={`Log ${s.book.title}`}
+                className="shrink-0 rounded-full bg-brand-600 px-3 py-1 text-xs font-bold text-on-primary"
+              >
+                {copy.bookmark.log}
               </Link>
             </li>
           )

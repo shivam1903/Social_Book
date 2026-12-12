@@ -5,10 +5,13 @@ export function BookProgress({
   bookmark,
   pageCount,
   className,
+  label,
 }: {
   bookmark: number | null | undefined
   pageCount: number | null | undefined
   className?: string
+  /** Words before the page, e.g. "Bookmark left on" for a paused book. */
+  label?: string
 }) {
   if (bookmark == null || bookmark <= 0) return null
   const pct = bookmarkPercent(bookmark, pageCount)
@@ -29,10 +32,13 @@ export function BookProgress({
       <p className="mt-1 text-xs text-stone-600">
         {pct !== null ? (
           <>
-            Page {bookmark} of {pageCount}, <span className="font-semibold text-stone-900">{pct}%</span>
+            {label ? `${label} page` : 'Page'} {bookmark} of {pageCount},{' '}
+            <span className="font-semibold text-stone-900">{pct}%</span>
           </>
         ) : (
-          <>Bookmark on page {bookmark}</>
+          <>
+            {label ?? 'Bookmark on'} page {bookmark}
+          </>
         )}
       </p>
     </div>

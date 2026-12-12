@@ -1,6 +1,6 @@
-import { ArrowLeft, Send } from 'lucide-react'
+import { ArrowLeft, BookOpenCheck, Send } from 'lucide-react'
 import { useState } from 'react'
-import { useNavigate, useParams } from 'react-router'
+import { Link, useNavigate, useParams } from 'react-router'
 import { useBook, useRemoveFromShelf, useSetShelf, useShelfEntry } from '@/features/books/api'
 import { BookCover } from '@/features/books/BookCover'
 import { SeriesBadge } from '@/features/books/series'
@@ -15,6 +15,8 @@ import { MarginNotes } from '@/features/books/MarginNotes'
 import { ReadThroughs } from '@/features/books/ReadThroughs'
 import { BookProgress } from '@/features/logs/BookProgress'
 import { BookmarkFixer } from '@/features/logs/BookmarkFixer'
+import { EditPages } from '@/features/logs/EditPages'
+import { editionPages } from '@/features/logs/bookmark'
 import { cleanDescription } from '@/features/books/description'
 import { useRecs } from '@/features/recs/api'
 import { ListPicker } from '@/features/lists/ListPicker'
@@ -127,13 +129,36 @@ export function BookPage() {
           <Send className="size-5" aria-hidden />
         </button>
       </div>
-      {entry?.status === 'reading' && (
-        <div className="flex flex-col gap-1">
-          <BookProgress bookmark={entry.current_page} pageCount={book.page_count} />
-          <BookmarkFixer
-            bookId={book.id}
-            bookmark={entry.current_page && entry.current_page > 0 ? entry.current_page : null}
-          />
+      {entry && ['reading', 'paused', 'dnf'].includes(entry.status) && (
+        <div className="flex flex-col gap-1.5" data-testid="book-progress-area">
+          {entry.status === 'reading' ? (
+            <div className="flex items-center gap-3">
+              <BookProgress
+                bookmark={entry.current_page}
+                pageCount={editionPages({ ...entry, book })}
+                className="min-w-0 flex-1"
+              />
+              <Link
+                to={`/log?book=${book.id}`}
+                className="flex shrink-0 items-center gap-1.5 rounded-full bg-brand-600 px-4 py-2 text-sm font-bold text-on-primary"
+              >
+                <BookOpenCheck className="size-4" aria-hidden /> {copy.bookmark.log}
+              </Link>
+            </div>
+          ) : (
+            <BookProgress
+              bookmark={entry.current_page}
+              pageCount={editionPages({ ...entry, book })}
+              label={copy.bookmark.stoppedAt}
+            />
+          )}
+          <div className="flex flex-wrap gap-x-4 gap-y-1.5">
+            <BookmarkFixer
+              bookId={book.id}
+              bookmark={entry.current_page && entry.current_page > 0 ? entry.current_page : null}
+            />
+            <EditPages bookId={book.id} override={entry.page_count_override} catalogue={book.page_count} />
+          </div>
         </div>
       )}
       {entry && entry.status !== 'want' && (

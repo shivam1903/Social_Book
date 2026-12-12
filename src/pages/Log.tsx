@@ -1,6 +1,6 @@
 import { Flame, BookPlus, Camera, Check, ChevronRight, Link2 } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useShelf } from '@/features/books/api'
@@ -8,7 +8,8 @@ import { BookCover } from '@/features/books/BookCover'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { dayLabel, localDateString, shiftDate } from '@/features/logs/heatmapData'
 import { useLogReading, useMyStreak, useRecentLogs } from '@/features/logs/api'
-import { bookmarkPercent, previewBookmark } from '@/features/logs/bookmark'
+import { bookmarkPercent, editionPages, previewBookmark } from '@/features/logs/bookmark'
+import { EditPages } from '@/features/logs/EditPages'
 import { cn } from '@/lib/utils'
 import { copy } from '@/copy'
 import { StreakSticker } from '@/components/ui/stickers'
@@ -26,7 +27,9 @@ export function Log() {
 
   const reading = shelf.filter((s) => s.status === 'reading')
   const lastLogged = logs.find((l) => reading.some((r) => r.book_id === l.book_id))?.book_id
-  const [bookId, setBookId] = useState<string | null>(null)
+  // /log?book=<id> (the Log buttons on the book page, shelves and nightstand) picks that book.
+  const [params] = useSearchParams()
+  const [bookId, setBookId] = useState<string | null>(params.get('book'))
   const [unit, setUnit] = useState<'page' | 'minutes'>('page')
   const [amount, setAmount] = useState('')
   const [startPage, setStartPage] = useState('')
@@ -45,12 +48,13 @@ export function Log() {
   const day = logDate ?? today
   const [picking, setPicking] = useState(false)
 
-  const selected = bookId ?? lastLogged ?? reading[0]?.book_id ?? null
+  const picked = bookId && reading.some((r) => r.book_id === bookId) ? bookId : null
+  const selected = picked ?? lastLogged ?? reading[0]?.book_id ?? null
   const book = reading.find((r) => r.book_id === selected)
 
   // A bookmark of 0 is no bookmark: the "already read up to" field still shows.
   const bookmark = book?.current_page && book.current_page > 0 ? book.current_page : null
-  const pageCount = book?.book.page_count ?? null
+  const pageCount = editionPages(book)
   const percent = bookmarkPercent(bookmark, pageCount)
   // An earlier day with later logs of this book fits between them: the database works it out.
   const laterLogged = logs.some((l) => l.book_id === selected && l.log_date > day)
@@ -206,8 +210,18 @@ export function Log() {
                     />
                   </span>
                 )}
-                {bookmark !== null && selected && (
-                  <BookmarkFixer key={selected} bookId={selected} bookmark={bookmark} />
+                {selected && (
+                  <div className="flex flex-wrap gap-x-4 gap-y-1.5">
+                    {bookmark !== null && (
+                      <BookmarkFixer key={`f${selected}`} bookId={selected} bookmark={bookmark} />
+                    )}
+                    <EditPages
+                      key={`p${selected}`}
+                      bookId={selected}
+                      override={book?.page_count_override}
+                      catalogue={book?.book.page_count}
+                    />
+                  </div>
                 )}
               </div>
             )}
@@ -217,7 +231,13 @@ export function Log() {
                 inputMode="numeric"
                 min={1}
                 aria-label={unit === 'page' ? 'Page number' : 'Minutes read'}
-                placeholder={unit === 'page' ? copy.log.pagePlaceholder : 'Minutes'}
+                placeholder={
+                  unit === 'page'
+                    ? bookmark !== null
+                      ? copy.bookmark.pastPage(bookmark)
+                      : copy.log.pagePlaceholder
+                    : 'Minutes'
+                }
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
                 className="flex-1 text-lg"
@@ -411,6 +431,13 @@ export function Log() {
               book={finishing}
               onDone={finishDone}
               onFinished={() => (setWrapped(finishing), finishDone(true))}
+              // Finishing from mid-book logs the pages left, today, so the last page counts.
+              {...(finishing.id === selected && bookmark !== null && pageCount && bookmark < pageCount
+                ? {
+                    note: copy.bookmark.finishRest(pageCount - bookmark),
+                    beforeFinish: () => logReading.mutateAsync({ bookId: finishing.id, endPage: pageCount }),
+                  }
+                : {})}
             />
           )}
         </>

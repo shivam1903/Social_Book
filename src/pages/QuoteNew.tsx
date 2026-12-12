@@ -5,7 +5,7 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
-import { useBook } from '@/features/books/api'
+import { useBook, useShelfEntry } from '@/features/books/api'
 import { usePostQuote } from '@/features/quotes/api'
 import { useLogReading } from '@/features/logs/api'
 import { dayLabel } from '@/features/logs/heatmapData'
@@ -59,7 +59,11 @@ export function QuoteNew() {
   const [image, setImage] = useState<File | null>(null)
   const [preview, setPreview] = useState<string | null>(null)
   const [text, setText] = useState('')
-  const [page, setPage] = useState('')
+  // The page starts as the one you just reached, else where your bookmark is.
+  const { data: entry } = useShelfEntry(bookId)
+  const [pageTyped, setPage] = useState<string | null>(null)
+  const startPage = pendingLog?.endPage ?? (entry?.current_page || null)
+  const page = pageTyped ?? (startPage ? String(startPage) : '')
   const [ocrBusy, setOcrBusy] = useState(false)
   const [busy, setBusy] = useState(false)
 

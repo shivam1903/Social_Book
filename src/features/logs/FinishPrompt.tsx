@@ -14,6 +14,8 @@ export function FinishPrompt({
   book,
   onDone,
   onFinished,
+  beforeFinish,
+  note,
   className,
 }: {
   book: Pick<Book, 'id' | 'title' | 'cover_url'>
@@ -21,8 +23,14 @@ export function FinishPrompt({
   onDone: (finished: boolean) => void
   /** Show the celebration yourself (when this prompt may unmount once the book leaves Reading). */
   onFinished?: () => void
+  /** Runs first on Mark as read, e.g. logging the pages left to the last page. */
+  beforeFinish?: () => Promise<unknown>
+  /** A line under the question, e.g. what Mark as read will also log. */
+  note?: string
   className?: string
 }) {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
   const finish = useFinishBook()
   const [rating, setRating] = useState<number | null>(null)
   const [wrapped, setWrapped] = useState(false)
@@ -36,15 +44,26 @@ export function FinishPrompt({
       }
     >
       <p className="font-medium">{copy.hints.finished}</p>
+      {note && <p className="-mt-2 text-center text-sm text-stone-600">{note}</p>}
       <StarRating value={rating} onChange={setRating} />
       <div className="flex gap-2">
         <Button
           onClick={async () => {
-            await finish.mutateAsync({ bookId: book.id, rating })
+            setBusy(true)
+            setError(null)
+            try {
+              if (beforeFinish) await beforeFinish()
+              await finish.mutateAsync({ bookId: book.id, rating })
+            } catch (e) {
+              setError(e instanceof Error ? e.message : String(e))
+              return
+            } finally {
+              setBusy(false)
+            }
             if (onFinished) onFinished()
             else setWrapped(true)
           }}
-          disabled={finish.isPending}
+          disabled={busy}
         >
           Mark as read
         </Button>
@@ -52,7 +71,7 @@ export function FinishPrompt({
           Not yet
         </Button>
       </div>
-      {finish.error && <p className="text-sm text-red-700">{finish.error.message}</p>}
+      {error && <p className="text-sm text-red-700">{error}</p>}
     </div>
   )
 }
