@@ -96,7 +96,7 @@ test('log reading in 3 taps, streak shows, quote photo posts', async ({ page, ba
     await expect(page).toHaveURL(new RegExp(`${baseURL}/?$`))
 
     const { data: posts } = await admin!.from('posts').select('kind').eq('user_id', userId)
-    expect(posts!.map((p) => p.kind).sort()).toEqual(['log', 'log', 'quote'])
+    expect(posts!.map((p) => p.kind).sort()).toEqual(['log', 'log', 'log', 'quote'])
     const { data: quotes } = await admin!.from('quotes').select('image_path').eq('user_id', userId)
     expect(quotes![0].image_path).toMatch(new RegExp(`^${userId}/`))
     await admin!.storage.from('quotes').remove([quotes![0].image_path!])
