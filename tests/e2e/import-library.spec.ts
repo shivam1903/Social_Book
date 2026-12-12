@@ -37,9 +37,16 @@ test('import a Goodreads library: shelves, rating, date read, review; unknown bo
   await expect(page.getByTestId('library-missing')).toContainText('Zzqx Notabook Whatsoever')
   if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/import-done.png` })
 
+  // Currently Reading books get asked where you are (sets the bookmark, logs nothing).
+  const where = page.getByTestId('where-are-you')
+  await expect(where).toContainText('Piranesi')
+  await where.getByLabel(/Page you're on in Piranesi/).fill('120')
+  await where.getByRole('button', { name: 'Save bookmarks' }).click()
+  await expect(page.getByText(/Bookmarks in\./)).toBeVisible()
+
   const { data: rows } = await admin!
     .from('user_books')
-    .select('status,rating,review,read_precision,finished_at,source,book:books(title)')
+    .select('status,rating,review,read_precision,finished_at,source,current_page,book:books(title)')
     .eq('user_id', userId)
   const by = Object.fromEntries((rows ?? []).map((r) => [(r.book as unknown as { title: string }).title, r]))
   expect(by['The Hunger Games']).toMatchObject({
@@ -50,7 +57,7 @@ test('import a Goodreads library: shelves, rating, date read, review; unknown bo
     source: 'import',
   })
   expect(by['The Hunger Games'].finished_at).toContain('2021-03-14')
-  expect(by['Piranesi']).toMatchObject({ status: 'reading', rating: 4 })
+  expect(by['Piranesi']).toMatchObject({ status: 'reading', rating: 4, current_page: 120 })
   expect(by['The Kite Runner']).toMatchObject({ status: 'want', rating: null })
 
   // Importing again changes nothing.

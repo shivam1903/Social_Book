@@ -79,11 +79,44 @@ export function useNewFollowers() {
   }
 }
 
-/** The bell's count: unseen book recommendations plus new followers. */
+export type ProgressNote = {
+  id: string
+  kind: 'half' | 'finished'
+  created_at: string
+  author: Pick<PublicProfile, 'id' | 'username' | 'display_name' | 'avatar_url'>
+  book: { id: string; title: string; authors: string[]; cover_url: string | null }
+  unread: boolean
+}
+
+/** People you follow crossing halfway through a book, or finishing it. */
+export function useProgressNotes() {
+  const { session, profile } = useAuth()
+  const seen = profile?.follows_seen_at ?? null
+  const q = useQuery({
+    queryKey: ['progress-notes', session?.user.id],
+    enabled: Boolean(session),
+    queryFn: async () => {
+      const { data, error } = await supabase!.rpc('progress_notifications', { p_limit: 30 })
+      if (error) throw error
+      return data as Omit<ProgressNote, 'unread'>[]
+    },
+  })
+  return {
+    ...q,
+    data: (q.data ?? []).map((n) => ({ ...n, unread: !seen || n.created_at > seen })),
+  }
+}
+
+/** The bell's count: unseen book recommendations, new followers and friends' reading milestones. */
 export function useUnreadRecCount() {
   const { data = [] } = useReceivedRecs()
   const { data: followers } = useNewFollowers()
-  return data.filter((r) => !r.seen_at).length + followers.filter((f) => f.unread).length
+  const { data: notes } = useProgressNotes()
+  return (
+    data.filter((r) => !r.seen_at).length +
+    followers.filter((f) => f.unread).length +
+    notes.filter((n) => n.unread).length
+  )
 }
 
 export function useMarkRecsSeen() {

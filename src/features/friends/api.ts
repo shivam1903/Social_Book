@@ -130,7 +130,16 @@ export type FriendShelfItem = {
   started_at: string | null
   finished_at: string | null
   updated_at: string
-  book: { id: string; title: string; authors: string[]; cover_url: string | null }
+  book: {
+    id: string
+    title: string
+    authors: string[]
+    cover_url: string | null
+    /** Their edition's page count when they set one, else the catalogue's. */
+    page_count?: number | null
+  }
+  /** Their bookmark, for books you can see on their shelves. */
+  current_page?: number | null
 }
 
 /** A friend's shelves (only if you follow them), most recently changed first. */

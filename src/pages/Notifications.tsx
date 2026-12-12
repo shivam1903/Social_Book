@@ -4,7 +4,7 @@ import { Avatar } from '@/components/ui/avatar'
 import { BookCover } from '@/features/books/BookCover'
 import { FollowButton } from '@/features/friends/FollowButton'
 import { timeAgo } from '@/features/feed/api'
-import { useMarkRecsSeen, useNewFollowers, useReceivedRecs } from '@/features/friends/recs'
+import { useMarkRecsSeen, useNewFollowers, useProgressNotes, useReceivedRecs } from '@/features/friends/recs'
 import { cn } from '@/lib/utils'
 import { copy } from '@/copy'
 import { EmptyState } from '@/components/EmptyState'
@@ -12,13 +12,16 @@ import { EmptyState } from '@/components/EmptyState'
 export function Notifications() {
   const { data = [], isPending: recsPending } = useReceivedRecs()
   const { data: followers, isPending: followsPending } = useNewFollowers()
+  const { data: notes } = useProgressNotes()
   const markSeen = useMarkRecsSeen()
-  const hasUnseen = data.some((r) => !r.seen_at) || followers.some((f) => f.unread)
+  const hasUnseen =
+    data.some((r) => !r.seen_at) || followers.some((f) => f.unread) || notes.some((n) => n.unread)
   const isPending = recsPending || followsPending
   // Recommendations and new followers together, newest first.
   const items = [
     ...data.map((r) => ({ kind: 'rec' as const, at: r.created_at, rec: r })),
     ...followers.map((f) => ({ kind: 'follow' as const, at: f.followed_at ?? '', follow: f })),
+    ...notes.map((n) => ({ kind: 'progress' as const, at: n.created_at, note: n })),
   ].sort((a, b) => b.at.localeCompare(a.at))
 
   useEffect(() => {
@@ -74,6 +77,36 @@ export function Notifications() {
                   <p className="mt-1 text-xs text-stone-500">{timeAgo(item.at)}</p>
                 </div>
                 <FollowButton userId={f.id} />
+              </li>
+            )
+          }
+          if (item.kind === 'progress') {
+            const n = item.note
+            const name = n.author.display_name ?? n.author.username
+            return (
+              <li
+                key={`p-${n.id}`}
+                data-testid="progress-notification"
+                className={cn(
+                  'flex items-center gap-3 rounded-2xl border bg-surface p-3',
+                  n.unread ? 'border-brand-200 bg-brand-50/40' : 'border-stone-200',
+                )}
+              >
+                <Link to={`/book/${n.book.id}`} className="shrink-0">
+                  <BookCover book={n.book} className="w-12" />
+                </Link>
+                <div className="min-w-0 flex-1 text-sm">
+                  <p>
+                    <Link to={`/u/${n.author.username}`} className="font-semibold">
+                      {name}
+                    </Link>{' '}
+                    {n.kind === 'half' ? copy.bookmark.halfway : copy.bookmark.finishedNote}{' '}
+                    <Link to={`/book/${n.book.id}`} className="font-book font-semibold">
+                      {n.book.title}
+                    </Link>
+                  </p>
+                  <p className="mt-1 text-xs text-stone-500">{timeAgo(n.created_at)}</p>
+                </div>
               </li>
             )
           }

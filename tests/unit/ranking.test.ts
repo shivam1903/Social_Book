@@ -7,6 +7,7 @@ import {
   fitPercent,
   rankWithAuthorCap,
   scoreCandidate,
+  progressOf,
   shelfWeight,
   tasteSentence,
   tasteVector,
@@ -30,6 +31,22 @@ describe('shelf weights', () => {
     expect(shelfWeight({ ...base, status: 'dnf' })).toBe(-1)
     expect(shelfWeight({ ...base, status: 'dnf', rating: 3 })).toBe(-1)
     expect(shelfWeight({ ...base, status: 'paused' })).toBe(0.5)
+  })
+  it('weighs books by how far the bookmark got', () => {
+    expect(progressOf(30, 300)).toBeCloseTo(0.1)
+    expect(progressOf(30, null)).toBeNull()
+    expect(progressOf(400, 300)).toBe(1)
+    // Abandoned early: a paused book barely counts, a dropped one still pushes away.
+    expect(shelfWeight({ ...base, status: 'paused', progress: 0.1 })).toBe(0)
+    expect(shelfWeight({ ...base, status: 'paused', progress: 0.4 })).toBe(0.5)
+    expect(shelfWeight({ ...base, status: 'dnf', progress: 0.05 })).toBe(-1)
+    // Dropped after halfway: a softer no.
+    expect(shelfWeight({ ...base, status: 'dnf', progress: 0.7 })).toBe(-0.5)
+    // Reading and past halfway: a strong yes.
+    expect(shelfWeight({ ...base, status: 'reading', progress: 0.6 })).toBe(1.5)
+    expect(shelfWeight({ ...base, status: 'reading', progress: 0.2 })).toBe(1)
+    // A rating still wins.
+    expect(shelfWeight({ ...base, status: 'reading', rating: 1, progress: 0.9 })).toBe(-1)
   })
 })
 

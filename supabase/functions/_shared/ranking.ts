@@ -8,6 +8,17 @@ export type ShelfSignal = {
   rating: number | null
   favourite: boolean
   logged: boolean
+  /** How far the bookmark is through the book, 0..1, when known. */
+  progress?: number | null
+}
+
+/** How far a bookmark is through a book, 0..1, or null when the book's length is unknown. */
+export function progressOf(
+  page: number | null | undefined,
+  pageCount: number | null | undefined,
+): number | null {
+  if (page == null || !pageCount || pageCount <= 0) return null
+  return Math.max(0, Math.min(1, page / pageCount))
 }
 
 export function shelfWeight(
@@ -17,11 +28,13 @@ export function shelfWeight(
   if (s.rating !== null && s.rating <= 2) return w.lowRating
   if (s.favourite) return w.favourite
   // Gave up on it: the clearest "not for me" there is.
-  if (s.status === 'dnf') return w.dnf
-  if (s.status === 'paused') return w.paused
+  const p = s.progress ?? null
+  if (s.status === 'dnf') return p !== null && p >= 0.5 ? w.dnfLate : w.dnf
+  if (s.status === 'paused') return p !== null && p < RANKING.earlyProgress ? w.pausedEarly : w.paused
   if (s.rating !== null && s.rating >= 4.5) return w.fiveStar
   if (s.rating !== null && s.rating >= 3.5) return w.fourStar
   if (s.rating !== null && s.rating >= 2.5) return w.threeStar
+  if (s.status === 'reading' && p !== null && p >= 0.5) return w.readingFar
   if (s.status === 'reading' || s.logged) return w.readingOrLogged
   if (s.status === 'read') return w.readUnrated
   return w.want

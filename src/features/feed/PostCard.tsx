@@ -1,4 +1,5 @@
 import { StarRating } from '@/features/books/StarRating'
+import { bookmarkPercent } from '@/features/logs/bookmark'
 import { BookOpen, Flame, Heart, MessageCircle, Pencil, Trash2 } from 'lucide-react'
 import { Link } from 'react-router'
 import { Avatar } from '@/components/ui/avatar'
@@ -195,7 +196,16 @@ export function PostCard({ post, onComments }: { post: FeedPost; onComments: (id
         <div className="mt-3 flex gap-8">
           {post.log.pages ? <Stat label="Pages" value={post.log.pages} /> : null}
           {post.log.pages && post.log.end_page ? (
-            <Stat label="Bookmark" value={`p. ${post.log.end_page}`} />
+            <Stat
+              label={
+                post.book?.page_count ? `Page ${post.log.end_page} of ${post.book.page_count}` : 'Bookmark'
+              }
+              value={
+                bookmarkPercent(post.log.end_page, post.book?.page_count) !== null
+                  ? `${bookmarkPercent(post.log.end_page, post.book?.page_count)}%`
+                  : `p. ${post.log.end_page}`
+              }
+            />
           ) : null}
           {post.log.minutes ? <Stat label="Time" value={`${post.log.minutes} min`} /> : null}
         </div>

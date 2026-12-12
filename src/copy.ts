@@ -357,6 +357,17 @@ export const copy = {
     log: 'Log',
     pastPage: (n: number) => `Past page ${n}`,
     stoppedAt: 'Bookmark left on',
+    eta: (days: number) =>
+      days === 1
+        ? 'About a day to the last page at your pace.'
+        : `About ${days} days to finish at your pace.`,
+    importTitle: 'Where are you in these books?',
+    importHelp: 'Pop in the page you’re on and we’ll keep your bookmark. No pages get logged.',
+    importSave: 'Save bookmarks',
+    importSkip: 'Skip for now',
+    importSaved: 'Bookmarks in. Your nightstand knows where you are.',
+    halfway: 'is halfway through',
+    finishedNote: 'just finished',
     finishRest: (n: number) => `We’ll log the last ${n} ${n === 1 ? 'page' : 'pages'} for today too.`,
   },
   picks: {

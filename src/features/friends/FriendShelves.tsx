@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { bookmarkPercent } from '@/features/logs/bookmark'
 import { StarRating } from '@/features/books/StarRating'
 import { Link } from 'react-router'
 import { BookCover } from '@/features/books/BookCover'
@@ -36,6 +37,11 @@ export function FriendShelves({ userId, name }: { userId: string; name: string }
                     {b.book.title}
                   </span>
                   <span className="truncate text-xs text-stone-500">{b.book.authors[0]}</span>
+                  {bookmarkPercent(b.current_page, b.book.page_count) !== null && (
+                    <span className="text-xs font-semibold text-brand-700" data-testid="friend-progress">
+                      {bookmarkPercent(b.current_page, b.book.page_count)}% in
+                    </span>
+                  )}
                 </Link>
               </li>
             ))}
@@ -89,9 +95,7 @@ function ShelfGrid({ items, showRating }: { items: FriendShelfItem[]; showRating
               <span className="font-book line-clamp-2 text-xs font-semibold leading-tight">
                 {b.book.title}
               </span>
-              {showRating && b.rating ? (
-                <StarRating size="sm" value={b.rating} />
-              ) : null}
+              {showRating && b.rating ? <StarRating size="sm" value={b.rating} /> : null}
             </Link>
           </li>
         ))}

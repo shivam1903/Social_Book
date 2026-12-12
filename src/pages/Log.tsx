@@ -10,6 +10,7 @@ import { dayLabel, localDateString, shiftDate } from '@/features/logs/heatmapDat
 import { useLogReading, useMyStreak, useRecentLogs } from '@/features/logs/api'
 import { bookmarkPercent, editionPages, previewBookmark } from '@/features/logs/bookmark'
 import { EditPages } from '@/features/logs/EditPages'
+import { FinishEta } from '@/features/logs/FinishEta'
 import { cn } from '@/lib/utils'
 import { copy } from '@/copy'
 import { StreakSticker } from '@/components/ui/stickers'
@@ -210,6 +211,7 @@ export function Log() {
                     />
                   </span>
                 )}
+                {selected && <FinishEta bookId={selected} bookmark={bookmark} pageCount={pageCount} />}
                 {selected && (
                   <div className="flex flex-wrap gap-x-4 gap-y-1.5">
                     {bookmark !== null && (

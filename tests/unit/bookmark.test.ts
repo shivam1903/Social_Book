@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bookmarkPercent, previewBookmark } from '@/features/logs/bookmark'
+import { bookmarkPercent, daysToFinish, previewBookmark } from '@/features/logs/bookmark'
 
 describe('previewBookmark', () => {
   it('counts pages from the bookmark', () => {
@@ -49,5 +49,33 @@ describe('bookmarkPercent', () => {
     expect(bookmarkPercent(320, 300)).toBe(100)
     expect(bookmarkPercent(150, null)).toBeNull()
     expect(bookmarkPercent(null, 300)).toBeNull()
+  })
+})
+
+describe('daysToFinish', () => {
+  const today = '2026-12-12'
+  const log = (book_id: string, log_date: string, pages: number | null) => ({ book_id, log_date, pages })
+  it('uses your pace on this book', () => {
+    const logs = [log('a', '2026-12-10', 20), log('a', '2026-12-11', 30), log('b', '2026-12-11', 100)]
+    // 25 pages a reading day, 100 left.
+    expect(daysToFinish({ bookId: 'a', bookmark: 200, pageCount: 300, logs, today })).toBe(4)
+  })
+  it('adds up two sittings on one day', () => {
+    const logs = [log('a', '2026-12-11', 10), log('a', '2026-12-11', 10), log('a', '2026-12-12', 20)]
+    expect(daysToFinish({ bookId: 'a', bookmark: 0, pageCount: 100, logs, today })).toBe(5)
+  })
+  it('falls back to your overall pace with too few logs of this book', () => {
+    const logs = [log('a', '2026-12-12', 5), log('b', '2026-12-10', 40), log('b', '2026-12-11', 40)]
+    // Overall: (40 + 40 + 5) pages over 3 reading days, about 28 a day.
+    expect(daysToFinish({ bookId: 'a', bookmark: 0, pageCount: 85, logs, today })).toBe(3)
+  })
+  it('ignores logs older than two weeks and minutes-only logs', () => {
+    const logs = [log('a', '2026-11-01', 50), log('a', '2026-11-02', 50), log('a', '2026-12-11', null)]
+    expect(daysToFinish({ bookId: 'a', bookmark: 0, pageCount: 100, logs, today })).toBeNull()
+  })
+  it('is null without a page count or when done', () => {
+    const logs = [log('a', '2026-12-10', 20), log('a', '2026-12-11', 30)]
+    expect(daysToFinish({ bookId: 'a', bookmark: 10, pageCount: null, logs, today })).toBeNull()
+    expect(daysToFinish({ bookId: 'a', bookmark: 300, pageCount: 300, logs, today })).toBeNull()
   })
 })
