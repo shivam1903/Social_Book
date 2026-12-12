@@ -63,8 +63,16 @@ test('new user: sign-up -> onboarding -> feed, taste survives reload', async ({ 
     await shot('5')
     await page.getByRole('button', { name: 'Skip for now' }).click()
 
-    // Step 6: follow a reader.
-    const card = page.getByTestId('reader-card').filter({ hasText: '@arjun_pages' })
+    // Step 6: follow a reader. Suggestions come from live data, so take the
+    // first card offering a Follow button instead of a fixed username.
+    const followable = page
+      .getByTestId('reader-card')
+      .filter({ has: page.getByRole('button', { name: 'Follow', exact: true }) })
+      .first()
+    await expect(followable).toBeVisible()
+    // Pin the card by its profile link so it stays found after the button flips to Following.
+    const href = await followable.getByRole('link').first().getAttribute('href')
+    const card = page.getByTestId('reader-card').filter({ has: page.locator(`a[href="${href}"]`) })
     await expect(card).toBeVisible()
     await card.getByRole('button', { name: 'Follow', exact: true }).click()
     await expect(card.getByRole('button', { name: /Following/ })).toBeVisible()
