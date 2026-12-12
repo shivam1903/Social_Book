@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react'
 import { ShelfArt } from '@/components/ShelfArt'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { LegalLinks } from '@/pages/Legal'
 import { isSupabaseConfigured, supabase } from '@/lib/supabase'
 
 export function SignIn() {
@@ -101,6 +102,7 @@ export function SignIn() {
           )}
         </>
       )}
+      <LegalLinks />
     </div>
   )
 }
