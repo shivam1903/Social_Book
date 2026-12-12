@@ -5,6 +5,7 @@ import { Avatar } from '@/components/ui/avatar'
 import { BookCover } from '@/features/books/BookCover'
 import { FollowButton } from '@/features/friends/FollowButton'
 import type { Book } from '@/types/app'
+import { useIsDesk } from '@/lib/useMediaQuery'
 import { useOutsideLists, usePopularHere, useSuggestedReaders } from './discoverApi'
 
 type ShelfBook = Pick<Book, 'id' | 'title' | 'authors' | 'cover_url'> & { note?: string }
@@ -50,6 +51,7 @@ export function Discover({ compact = false }: { compact?: boolean }) {
   const popular = usePopularHere()
   const outside = useOutsideLists()
   const readers = useSuggestedReaders()
+  const desk = useIsDesk()
 
   const here = (popular.data ?? []).map((b) => ({
     ...b,
@@ -58,12 +60,26 @@ export function Discover({ compact = false }: { compact?: boolean }) {
   const trending = outside.data?.trending ?? []
   const fresh = outside.data?.fresh ?? []
 
-  if (compact)
+  // Above the first post: what readers here are shelving. Only when that list is too thin does
+  // the Open Library trending list stand in, so the strip is never empty. Laptops already show
+  // the popular list in the side rail, so there the strip only appears as that fallback.
+  if (compact) {
+    if (here.length >= 3)
+      return desk ? null : (
+        <Section
+          icon={<Flame className="size-5 text-brand-600" aria-hidden />}
+          title="Popular on Social Book"
+        >
+          <BookStrip books={here} loading={false} label="Popular on Social Book" />
+        </Section>
+      )
+    if (popular.isPending) return null
     return trending.length ? (
       <Section icon={<TrendingUp className="size-5 text-brand-600" aria-hidden />} title="Trending this week">
         <BookStrip books={trending} loading={false} label="Trending this week" />
       </Section>
     ) : null
+  }
 
   return (
     <div className="flex flex-col gap-6">
