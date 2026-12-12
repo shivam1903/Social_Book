@@ -16,7 +16,7 @@ test('edit a log from the feed and the profile, then delete it', async ({ page, 
   await admin!.from('user_books').insert({ user_id: userId, book_id: book!.id, status: 'reading' })
   try {
     await page.goto('/log')
-    await page.getByLabel('Read up to page', { exact: true }).fill('25')
+    await page.getByLabel('Page number', { exact: true }).fill('25')
     await page.getByRole('button', { name: 'Bookmark today' }).click()
     await expect(page.getByRole('status')).toContainText('1-day streak')
 

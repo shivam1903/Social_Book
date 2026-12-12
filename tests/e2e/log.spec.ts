@@ -39,7 +39,7 @@ test('log reading in 3 taps, streak shows, quote photo posts', async ({ page, ba
     await page.goto('/')
     // Tap 1: Log tab. Tap 2: type the page you reached (book preselected). Tap 3: Save.
     await page.getByRole('link', { name: 'Log', exact: true }).click()
-    await page.getByLabel('Read up to page', { exact: true }).fill('25')
+    await page.getByLabel('Page number', { exact: true }).fill('25')
     await expect(page.getByTestId('bookmark-preview')).toContainText('25 pages today')
     await page.getByRole('button', { name: 'Bookmark today' }).click()
     await expect(page.getByRole('status')).toContainText('Logged 25 pages, bookmark on page 25')
@@ -47,18 +47,18 @@ test('log reading in 3 taps, streak shows, quote photo posts', async ({ page, ba
 
     // The bookmark counts the pages: reaching page 40 is 15 pages, page 30 only moves it back.
     await expect(page.getByTestId('bookmark')).toContainText('page 25')
-    await page.getByLabel('Read up to page', { exact: true }).fill('40')
+    await page.getByLabel('Page number', { exact: true }).fill('40')
     await expect(page.getByTestId('bookmark-preview')).toContainText('15 pages today')
-    await page.getByLabel('Read up to page', { exact: true }).fill('20')
+    await page.getByLabel('Page number', { exact: true }).fill('20')
     await expect(page.getByTestId('bookmark-preview')).toContainText('behind your bookmark')
     await page.getByRole('button', { name: 'Bookmark today' }).click()
     await expect(page.getByRole('status')).toContainText('Bookmark moved back to page 20')
-    await page.getByLabel('Read up to page', { exact: true }).fill('25')
+    await page.getByLabel('Page number', { exact: true }).fill('25')
     await page.getByRole('button', { name: 'Bookmark today' }).click()
     await expect(page.getByRole('status')).toContainText('Logged 5 pages')
 
     // A session from yesterday, logged today, fits before today's logs: the streak becomes 2 days.
-    await page.getByLabel('Read up to page', { exact: true }).fill('12')
+    await page.getByLabel('Page number', { exact: true }).fill('12')
     await page.getByRole('button', { name: 'Yesterday' }).click()
     await page.getByRole('button', { name: /^Bookmark (?!today)/ }).click()
     await expect(page.getByRole('status')).toContainText('2-day streak')
