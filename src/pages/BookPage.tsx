@@ -16,6 +16,7 @@ import { ReadThroughs } from '@/features/books/ReadThroughs'
 import { BookProgress } from '@/features/logs/BookProgress'
 import { BookmarkFixer } from '@/features/logs/BookmarkFixer'
 import { EditPages } from '@/features/logs/EditPages'
+import { FinishEta } from '@/features/logs/FinishEta'
 import { editionPages } from '@/features/logs/bookmark'
 import { cleanDescription } from '@/features/books/description'
 import { useRecs } from '@/features/recs/api'
@@ -145,6 +146,13 @@ export function BookPage() {
                 <BookOpenCheck className="size-4" aria-hidden /> {copy.bookmark.log}
               </Link>
             </div>
+          ) : null}
+          {entry.status === 'reading' ? (
+            <FinishEta
+              bookId={book.id}
+              bookmark={entry.current_page}
+              pageCount={editionPages({ ...entry, book })}
+            />
           ) : (
             <BookProgress
               bookmark={entry.current_page}

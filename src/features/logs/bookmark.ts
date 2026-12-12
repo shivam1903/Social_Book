@@ -48,3 +48,36 @@ export function editionPages(
 ): number | null {
   return entry?.page_count_override ?? entry?.book?.page_count ?? null
 }
+
+/**
+ * "About N days to finish at your pace": pages left divided by the pages you read on an average
+ * reading day over the last 14 days, on this book when you've logged it on 2+ days, else across
+ * all your books. Null when we can't tell (no page count, nothing left, too few logs).
+ */
+export function daysToFinish(opts: {
+  bookId: string
+  bookmark: number | null | undefined
+  pageCount: number | null | undefined
+  logs: { book_id: string; log_date: string; pages: number | null }[]
+  /** YYYY-MM-DD, the reader's today. */
+  today: string
+  windowDays?: number
+}): number | null {
+  const { bookmark, pageCount } = opts
+  if (!pageCount || pageCount <= 0) return null
+  const left = pageCount - (bookmark ?? 0)
+  if (left <= 0) return null
+  const since = new Date(`${opts.today}T00:00:00Z`)
+  since.setUTCDate(since.getUTCDate() - ((opts.windowDays ?? 14) - 1))
+  const from = since.toISOString().slice(0, 10)
+  const recent = opts.logs.filter((l) => (l.pages ?? 0) > 0 && l.log_date >= from && l.log_date <= opts.today)
+  const pace = (rows: typeof recent) => {
+    const days = new Map<string, number>()
+    for (const l of rows) days.set(l.log_date, (days.get(l.log_date) ?? 0) + (l.pages ?? 0))
+    if (days.size < 2) return null
+    return [...days.values()].reduce((a, b) => a + b, 0) / days.size
+  }
+  const perDay = pace(recent.filter((l) => l.book_id === opts.bookId)) ?? pace(recent)
+  if (!perDay || perDay <= 0) return null
+  return Math.max(1, Math.ceil(left / perDay))
+}

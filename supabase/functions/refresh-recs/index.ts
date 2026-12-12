@@ -12,6 +12,7 @@ import {
   byScore,
   rankWithAuthorCap,
   scoreCandidate,
+  progressOf,
   shelfWeight,
   tasteSentence,
   tasteVector,
@@ -50,7 +51,9 @@ Deno.serve(async (req) => {
         db.from('profiles').select('genres,moods').eq('id', uid).single(),
         db
           .from('user_books')
-          .select('book_id,status,rating,favourite,source,book:books(id,title,authors,subjects,embedding)')
+          .select(
+            'book_id,status,rating,favourite,source,current_page,page_count_override,book:books(id,title,authors,subjects,embedding,page_count)',
+          )
           .eq('user_id', uid),
         db.from('reading_logs').select('book_id').eq('user_id', uid),
         db
@@ -84,6 +87,7 @@ Deno.serve(async (req) => {
           rating: s.rating,
           favourite: s.favourite,
           logged: logged.has(s.book_id),
+          progress: progressOf(s.current_page, s.page_count_override ?? s.book?.page_count),
         }),
       }))
       .filter((i) => i.vec.length)

@@ -17,6 +17,8 @@ export type ImportProgress = {
   updated: number
   already: number
   missing: LibraryRow[]
+  /** Books this import put on Reading, so we can ask where you are in them. */
+  reading: string[]
   finished: boolean
 }
 
@@ -63,6 +65,7 @@ export function useLibraryImport() {
       updated: 0,
       already: 0,
       missing: [],
+      reading: [],
       finished: false,
     }
     setProgress({ ...p })
@@ -141,6 +144,7 @@ async function writeShelf(uid: string, byBook: Map<string, LibraryRow>, p: Impor
     )
     if (error) throw error
     p.added += fresh.length
+    p.reading.push(...fresh.filter((id) => byBook.get(id)!.status === 'reading'))
   }
   for (const id of ids.filter((id) => have.has(id))) {
     const row = byBook.get(id)!
@@ -157,5 +161,6 @@ async function writeShelf(uid: string, byBook: Map<string, LibraryRow>, p: Impor
       .eq('book_id', id)
     if (error) throw error
     p.updated++
+    if (row.status === 'reading') p.reading.push(id)
   }
 }

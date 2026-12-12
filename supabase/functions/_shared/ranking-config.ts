@@ -12,7 +12,13 @@ export const RANKING = {
     lowRating: -1, // 1 or 2 stars push away
     dnf: -1, // did not finish pushes away too
     paused: 0.5,
+    // How far the bookmark got (N4): early give-ups say little, books read far say a lot.
+    pausedEarly: 0, // paused before earlyProgress: barely tasted it
+    dnfLate: -0.5, // gave up after halfway: a softer "not for me"
+    readingFar: 1.5, // reading and past halfway: clearly working for you
   },
+  /** Below this share of the book, a pause counts as barely started. */
+  earlyProgress: 0.15,
   /** Weight of the embedded "I enjoy <genres>, <moods>" sentence. */
   tasteSentenceWeight: 1.5,
   boosts: {

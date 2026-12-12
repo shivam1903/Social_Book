@@ -104,7 +104,11 @@ export function FriendsReading() {
             />
             <span className="min-w-0 text-sm">
               <span className="font-semibold">{p.author.display_name ?? p.author.username}</span>{' '}
-              <span className="text-stone-500">is in</span>{' '}
+              <span className="text-stone-500">
+                {bookmarkPercent(p.log?.end_page, p.book?.page_count) !== null
+                  ? `is ${bookmarkPercent(p.log?.end_page, p.book?.page_count)}% into`
+                  : 'is in'}
+              </span>{' '}
               <Link to={`/book/${p.book!.id}`} className="font-book font-bold hover:underline">
                 {p.book!.title}
               </Link>

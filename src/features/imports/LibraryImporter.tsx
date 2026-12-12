@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { SHELF_LABELS } from '@/features/books/ShelfButtons'
 import { countLibrary, parseLibrary, type LibraryRow, type LibrarySource } from '@/features/imports/library'
 import { useLibraryImport } from '@/features/imports/libraryImport'
+import { WhereAreYou } from '@/features/imports/WhereAreYou'
 import type { ShelfStatus } from '@/types/app'
 import { copy } from '@/copy'
 
@@ -133,6 +134,7 @@ export function LibraryImporter({ inOnboarding = false }: { inOnboarding?: boole
           ) : (
             <p className="font-semibold">{error ? copy.hints.importStopped : copy.hints.importDone}</p>
           )}
+          {!running && progress.reading.length > 0 && <WhereAreYou bookIds={progress.reading} />}
           <p className="text-sm text-stone-700" data-testid="library-result">
             Added {progress.added} to your shelves
             {progress.updated > 0 && `, moved ${progress.updated} off Want to read`}

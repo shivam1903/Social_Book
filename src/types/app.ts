@@ -126,7 +126,7 @@ export type FeedPost = {
   created_at: string
   caption: string | null
   author: Pick<PublicProfile, 'id' | 'username' | 'display_name' | 'avatar_url'>
-  book: Pick<Book, 'id' | 'title' | 'authors' | 'cover_url'> | null
+  book: (Pick<Book, 'id' | 'title' | 'authors' | 'cover_url'> & { page_count?: number | null }) | null
   log: {
     id?: string
     pages: number | null
