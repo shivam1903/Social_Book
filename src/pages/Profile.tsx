@@ -13,6 +13,7 @@ import { Heatmap } from '@/features/logs/Heatmap'
 import { FollowCounts } from '@/features/friends/FollowCounts'
 import { SocialLinks } from '@/features/profile/socials'
 import { copy } from '@/copy'
+import { LegalLinks } from '@/pages/Legal'
 import { ThemeToggle } from '@/features/profile/Appearance'
 
 export function Profile() {
@@ -113,6 +114,7 @@ export function Profile() {
           Sign out
         </Button>
         <p className="text-xs text-stone-400">{session?.user.email}</p>
+        <LegalLinks className="mt-2" />
       </div>
     </section>
   )

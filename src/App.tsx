@@ -25,6 +25,7 @@ import { SentRecs } from '@/pages/SentRecs'
 import { Shelves } from '@/pages/Shelves'
 import { MyLists } from '@/pages/MyLists'
 import { ListPage } from '@/pages/ListPage'
+import { Privacy, Terms } from '@/pages/Legal'
 import { SignIn } from '@/pages/SignIn'
 import { Taste } from '@/pages/Taste'
 import { UserProfile } from '@/pages/UserProfile'
@@ -39,6 +40,9 @@ const fallback = <p className="p-4 text-stone-500">Loading…</p>
 export function AppRoutes() {
   return (
     <Routes>
+      {/* Public pages, readable signed in or out (Google's consent screen links to these). */}
+      <Route path="privacy" element={<Privacy />} />
+      <Route path="terms" element={<Terms />} />
       <Route element={<RedirectIfSignedIn />}>
         <Route path="sign-in" element={<SignIn />} />
       </Route>
