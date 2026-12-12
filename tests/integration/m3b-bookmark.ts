@@ -50,6 +50,20 @@ try {
   check('rereading clears the bookmark', (await shelf(b2))?.current_page === null)
   const again = await a.client.rpc('log_reading', { p_book: b2, p_end_page: 25 })
   check('first reread log counts from page 0', again.data?.[0]?.pages === 25, JSON.stringify(again.data))
+  // G3: your edition's page count wins.
+  await a.client.from('user_books').update({ page_count_override: 150 }).eq('user_id', a.id).eq('book_id', b2)
+  const ov = await a.client.rpc('log_reading', { p_book: b2, p_end_page: 40 })
+  check(
+    'log_reading reports your edition page count',
+    ov.data?.[0]?.page_count === 150,
+    JSON.stringify(ov.data),
+  )
+  const badOv = await a.client
+    .from('user_books')
+    .update({ page_count_override: 0 })
+    .eq('user_id', a.id)
+    .eq('book_id', b2)
+  check('page count override must be 1..20000', Boolean(badOv.error))
 } finally {
   await deleteTestUsers([a])
   done()

@@ -40,3 +40,11 @@ export function bookmarkPercent(bookmark: number | null | undefined, pageCount: 
   if (bookmark == null || !pageCount || pageCount <= 0) return null
   return Math.max(0, Math.min(100, Math.round((bookmark / pageCount) * 100)))
 }
+
+/** The page count of your copy: your own edition's count when you set one, else the catalogue's. */
+export function editionPages(
+  entry:
+    { page_count_override?: number | null; book?: { page_count: number | null } | null } | null | undefined,
+): number | null {
+  return entry?.page_count_override ?? entry?.book?.page_count ?? null
+}

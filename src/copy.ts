@@ -227,6 +227,11 @@ export const copy = {
       (n: number) => `traded ${n} minutes of real life for`,
       (n: number) => `curled up for ${n} minutes with`,
     ],
+    bookmark: [
+      (n: number) => `moved their bookmark to page ${n} in`,
+      (n: number) => `tucked their bookmark in at page ${n} of`,
+      (n: number) => `picked up where they left off, page ${n} of`,
+    ],
     session: [
       'slipped between the covers of',
       'stole a quiet moment with',
@@ -342,6 +347,17 @@ export const copy = {
     fix: 'Fix my bookmark',
     fixHelp: 'Bookmark in the wrong spot? Pop it on the right page. No pages get logged.',
     save: 'Move bookmark',
+    editPages: 'Edit pages',
+    editPagesHelp: (catalogue: number | null) =>
+      catalogue
+        ? `Your copy longer or shorter than ${catalogue} pages? Tell us its last page.`
+        : 'How many pages does your copy have?',
+    savePages: 'Save pages',
+    resetPages: 'Use the usual count',
+    log: 'Log',
+    pastPage: (n: number) => `Past page ${n}`,
+    stoppedAt: 'Bookmark left on',
+    finishRest: (n: number) => `We’ll log the last ${n} ${n === 1 ? 'page' : 'pages'} for today too.`,
   },
   picks: {
     top: 'Librarian’s top pick',

@@ -43,7 +43,9 @@ function headline(p: FeedPost): string {
         ? pick(f.pages, p.id)(p.log.pages)
         : p.log?.minutes
           ? pick(f.minutes, p.id)(p.log.minutes)
-          : pick(f.session, p.id)
+          : p.log?.end_page
+            ? pick(f.bookmark, p.id)(p.log.end_page)
+            : pick(f.session, p.id)
     case 'finished':
       return pick(f.finished, p.id)
     case 'quote':

@@ -8,6 +8,7 @@ import { readWhenLabel } from '@/features/books/readWhen'
 import { StarRating } from '@/features/books/StarRating'
 import { useReceivedRecs } from '@/features/friends/recs'
 import { BookProgress } from '@/features/logs/BookProgress'
+import { editionPages } from '@/features/logs/bookmark'
 import { cn } from '@/lib/utils'
 import type { ShelfItem, ShelfStatus } from '@/types/app'
 import { copy } from '@/copy'
@@ -108,16 +109,32 @@ export function Shelves() {
         <ul className="flex flex-col gap-3">
           {items.map((i) => (
             <li key={i.book_id} className="flex gap-3 rounded-2xl border border-stone-200 bg-surface p-3">
-              <Link to={`/book/${i.book_id}`} className="shrink-0">
-                <BookCover book={i.book} className="w-14" />
-              </Link>
+              <div className="flex shrink-0 flex-col items-center gap-2">
+                <Link to={`/book/${i.book_id}`}>
+                  <BookCover book={i.book} className="w-14" />
+                </Link>
+                {i.status === 'reading' && (
+                  <Link
+                    to={`/log?book=${i.book_id}`}
+                    aria-label={`Log ${i.book.title}`}
+                    className="rounded-full bg-brand-600 px-3 py-1 text-xs font-bold text-on-primary"
+                  >
+                    {copy.bookmark.log}
+                  </Link>
+                )}
+              </div>
               <div className="min-w-0 flex-1">
                 <Link to={`/book/${i.book_id}`} className="font-book line-clamp-2 font-semibold leading-snug">
                   {i.book.title}
                 </Link>
                 <p className="truncate text-sm text-stone-500">{i.book.authors.join(', ')}</p>
-                {i.status === 'reading' && (
-                  <BookProgress bookmark={i.current_page} pageCount={i.book.page_count} className="mt-1.5" />
+                {i.status !== 'want' && (
+                  <BookProgress
+                    bookmark={i.current_page}
+                    pageCount={editionPages(i)}
+                    label={i.status === 'reading' ? undefined : copy.bookmark.stoppedAt}
+                    className="mt-1.5"
+                  />
                 )}
                 {recByBook.get(i.book_id) && (
                   <p className="mt-1 text-xs">

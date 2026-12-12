@@ -73,6 +73,8 @@ export type UserBook = {
   visibility: Visibility
   /** The digital bookmark: the page you've read up to. Null until you log a page. */
   current_page?: number | null
+  /** Your edition's page count, when it differs from the catalogue's. */
+  page_count_override?: number | null
 }
 
 export type Visibility = 'public' | 'followers' | 'private'

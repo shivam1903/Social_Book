@@ -40,10 +40,10 @@ export function LogList({ logs, editId }: { logs: ReadingLog[]; editId?: string 
               log={log}
               onDone={(endPage) => {
                 setEditing(null)
-                const count = log.book?.page_count
                 // Only books still on Reading (or not loaded yet) get asked.
                 const entry = shelf.find((s) => s.book_id === log.book_id)
                 const reading = !entry || entry.status === 'reading'
+                const count = entry?.page_count_override ?? log.book?.page_count
                 if (log.book && endPage != null && count && endPage >= count && reading)
                   setFinishing(log.book)
               }}
@@ -190,6 +190,17 @@ function LogEditor({
             className="rounded-xl border border-stone-300 bg-surface p-3 font-normal outline-none focus:border-brand-500"
           />
         </label>
+        {(() => {
+          // Live "That's N pages" from where the bookmark was before this sitting.
+          const typed = num(endPage)
+          const from = log.start_page ?? null
+          if (typed === null || from === null || typed <= from) return null
+          return (
+            <p role="note" data-testid="edit-preview" className="text-sm text-brand-700">
+              {copy.log.pagesToday(typed - from, false)}
+            </p>
+          )
+        })()}
         {log.start_page != null && log.start_page > 0 && (
           <p className="text-xs text-stone-500">
             The bookmark was on page {log.start_page} before this sitting. We count the pages from there.
