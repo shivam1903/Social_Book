@@ -43,15 +43,17 @@ test('new user: sign-up -> onboarding -> feed, taste survives reload', async ({ 
     await shot('3')
     await page.getByRole('button', { name: 'Turn the page' }).click()
 
-    // Step 4: import is offered; pick 3 favourites from search instead.
+    // Step 4: import is offered; books are optional, so it can be skipped with none.
     await expect(page.getByTestId('onboarding-import')).toContainText(
       'Moving in from Goodreads or StoryGraph?',
     )
+    await expect(page.getByRole('button', { name: 'Skip for now' })).toBeEnabled()
+    // Pick 3 favourites from search instead.
     await page.getByRole('searchbox', { name: 'Search books' }).fill('tolkien')
     const add = page.getByRole('button', { name: /^Add .* to favourites$/ })
     for (let i = 1; i <= 3; i++) {
       await add.first().click()
-      await expect(page.getByText(`${i} of 3–5 picked`)).toBeVisible()
+      await expect(page.getByText(`${i} of up to 5 picked (optional)`)).toBeVisible()
     }
     await shot('4')
     await page.getByRole('button', { name: 'Turn the page' }).click()

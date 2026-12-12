@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useAuth } from '@/features/auth/AuthProvider'
-import { FavouritesPicker, MIN_FAVS, useFavouriteCount } from '@/features/books/FavouritesPicker'
+import { FavouritesPicker, useFavouriteCount } from '@/features/books/FavouritesPicker'
 import { isUsernameAvailable, useUpdateProfile } from '@/features/profile/api'
 import { normaliseUsername, validateTaste } from '@/features/profile/taste'
 import { requestRecsRefresh } from '@/features/recs/api'
@@ -123,7 +123,7 @@ export function Onboarding() {
     { title: `How many books will ${year} hold?`, sub: 'Pick a shelf to fill. No late fines if you miss.' },
     {
       title: 'Bring your bookshelf',
-      sub: 'Haul your library over, or name three books that stole your heart. They shape your first picks.',
+      sub: 'Optional. Haul your library over, or name a few books that stole your heart. They shape your first picks.',
     },
     {
       title: 'Where else do you hang out?',
@@ -301,7 +301,7 @@ export function Onboarding() {
             </div>
           </details>
           <div className="flex flex-col gap-3">
-            <h2 className="font-extrabold">Or name three books that stole your heart</h2>
+            <h2 className="font-extrabold">Or name a few books that stole your heart</h2>
             <FavouritesPicker />
           </div>
         </div>
@@ -364,8 +364,8 @@ export function Onboarding() {
             </>
           )}
           {step === 4 && (
-            <Button onClick={() => setStep(5)} className="flex-1" disabled={booksIn < MIN_FAVS}>
-              {booksIn < MIN_FAVS ? `${MIN_FAVS - booksIn} more to go` : 'Turn the page'}
+            <Button onClick={() => setStep(5)} className="flex-1">
+              {booksIn === 0 ? 'Skip for now' : 'Turn the page'}
             </Button>
           )}
           {step === 5 && (

@@ -3,7 +3,7 @@ import { useRemoveFromShelf, useSetShelf, useShelf } from './api'
 import { BookSearch } from './BookSearch'
 import { BookCover } from './BookCover'
 
-export const MIN_FAVS = 3
+export const MIN_FAVS = 0
 export const MAX_FAVS = 5
 
 /** Onboarding step 3: pick favourites; each is saved as Read, 5 stars, source onboarding. */
@@ -32,7 +32,7 @@ export function FavouritesPicker() {
         </ul>
       )}
       <p className="text-sm text-stone-600">
-        {favs.length} of {MIN_FAVS}–{MAX_FAVS} picked
+        {favs.length} of up to {MAX_FAVS} picked (optional)
       </p>
       <BookSearch
         autoFocus
