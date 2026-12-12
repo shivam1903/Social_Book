@@ -186,7 +186,18 @@ export function useSetShelf() {
         const hit = prev.find((s) => s.book_id === bookId)
         queryClient.setQueryData<ShelfItem[]>(
           key,
-          hit ? prev.map((s) => (s.book_id === bookId ? ({ ...s, ...patch } as ShelfItem) : s)) : prev,
+          hit
+            ? prev.map((s) =>
+                s.book_id === bookId
+                  ? ({
+                      ...s,
+                      ...patch,
+                      // Reading a finished book again starts a fresh bookmark (the database does the same).
+                      ...(s.status === 'read' && patch.status === 'reading' ? { current_page: null } : {}),
+                    } as ShelfItem)
+                  : s,
+              )
+            : prev,
         )
       }
       return { prev }

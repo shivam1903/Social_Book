@@ -5,6 +5,8 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { BookCover } from '@/features/books/BookCover'
+import { useShelf } from '@/features/books/api'
+import { FinishPrompt } from './FinishPrompt'
 import type { ReadingLog } from '@/types/app'
 import { useDeleteLog, useEditLog } from './api'
 import { dayLabel, localDateString, shiftDate } from './heatmapData'
@@ -13,20 +15,45 @@ import { copy } from '@/copy'
 /** Your reading logs. Each one can be edited (day, page reached, minutes, note), deleted, or get a quote. */
 export function LogList({ logs, editId }: { logs: ReadingLog[]; editId?: string | null }) {
   const [editing, setEditing] = useState<string | null>(editId ?? null)
+  // An edit that reached the last page of a book still on Reading asks "Finished it?".
+  const [finishing, setFinishing] = useState<NonNullable<ReadingLog['book']> | null>(null)
+  const { data: shelf = [] } = useShelf()
   useEffect(() => {
     setEditing(editId ?? null)
   }, [editId])
   if (!logs.length) return <p className="text-sm text-stone-500">{copy.empty.diary}</p>
   return (
-    <ul className="flex flex-col divide-y divide-stone-200 rounded-2xl border border-stone-200 bg-surface">
-      {logs.map((log) =>
-        editing === log.id ? (
-          <LogEditor key={log.id} log={log} onDone={() => setEditing(null)} />
-        ) : (
-          <LogRow key={log.id} log={log} onEdit={() => setEditing(log.id)} />
-        ),
+    <>
+      {finishing && (
+        <FinishPrompt
+          key={finishing.id}
+          book={finishing}
+          onDone={() => setFinishing(null)}
+          className="mb-3 flex flex-col items-center gap-3 rounded-2xl border border-stone-200 bg-surface p-4"
+        />
       )}
-    </ul>
+      <ul className="flex flex-col divide-y divide-stone-200 rounded-2xl border border-stone-200 bg-surface">
+        {logs.map((log) =>
+          editing === log.id ? (
+            <LogEditor
+              key={log.id}
+              log={log}
+              onDone={(endPage) => {
+                setEditing(null)
+                const count = log.book?.page_count
+                // Only books still on Reading (or not loaded yet) get asked.
+                const entry = shelf.find((s) => s.book_id === log.book_id)
+                const reading = !entry || entry.status === 'reading'
+                if (log.book && endPage != null && count && endPage >= count && reading)
+                  setFinishing(log.book)
+              }}
+            />
+          ) : (
+            <LogRow key={log.id} log={log} onEdit={() => setEditing(log.id)} />
+          ),
+        )}
+      </ul>
+    </>
   )
 }
 
@@ -70,7 +97,14 @@ function LogRow({ log, onEdit }: { log: ReadingLog; onEdit: () => void }) {
   )
 }
 
-function LogEditor({ log, onDone }: { log: ReadingLog; onDone: () => void }) {
+function LogEditor({
+  log,
+  onDone,
+}: {
+  log: ReadingLog
+  /** endPage: the page the saved edit reached; undefined when nothing was saved. */
+  onDone: (endPage?: number | null) => void
+}) {
   const { profile } = useAuth()
   const edit = useEditLog()
   const remove = useDeleteLog()
@@ -104,7 +138,7 @@ function LogEditor({ log, onDone }: { log: ReadingLog; onDone: () => void }) {
       note,
       logDate: date,
     })
-    onDone()
+    onDone(num(endPage))
   }
 
   const error = edit.error ?? remove.error
@@ -166,7 +200,7 @@ function LogEditor({ log, onDone }: { log: ReadingLog; onDone: () => void }) {
           <Button type="submit" size="sm" disabled={!valid || edit.isPending}>
             {edit.isPending ? copy.saving.logEdit : 'Save'}
           </Button>
-          <Button type="button" size="sm" variant="ghost" onClick={onDone}>
+          <Button type="button" size="sm" variant="ghost" onClick={() => onDone()}>
             Cancel
           </Button>
           <Link

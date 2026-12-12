@@ -5,24 +5,24 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useShelf } from '@/features/books/api'
 import { BookCover } from '@/features/books/BookCover'
-import { StarRating } from '@/features/books/StarRating'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { dayLabel, localDateString, shiftDate } from '@/features/logs/heatmapData'
-import { useFinishBook, useLogReading, useMyStreak, useRecentLogs } from '@/features/logs/api'
+import { useLogReading, useMyStreak, useRecentLogs } from '@/features/logs/api'
 import { bookmarkPercent, previewBookmark } from '@/features/logs/bookmark'
 import { cn } from '@/lib/utils'
 import { copy } from '@/copy'
 import { StreakSticker } from '@/components/ui/stickers'
+import { FinishPrompt } from '@/features/logs/FinishPrompt'
 import { FinishedCelebration } from '@/features/logs/FinishedCelebration'
-import type { Book } from '@/types/app'
+import { BookmarkFixer } from '@/features/logs/BookmarkFixer'
 import type { QuoteNewState } from '@/pages/QuoteNew'
+import type { ShelfItem } from '@/types/app'
 
 export function Log() {
   const { data: shelf = [], isPending } = useShelf()
   const { data: logs = [] } = useRecentLogs()
   const { data: streak } = useMyStreak()
   const logReading = useLogReading()
-  const finish = useFinishBook()
 
   const reading = shelf.filter((s) => s.status === 'reading')
   const lastLogged = logs.find((l) => reading.some((r) => r.book_id === l.book_id))?.book_id
@@ -31,8 +31,9 @@ export function Log() {
   const [amount, setAmount] = useState('')
   const [startPage, setStartPage] = useState('')
   const [note, setNote] = useState('')
-  const [finishing, setFinishing] = useState(false)
-  const [rating, setRating] = useState<number | null>(null)
+  // A snapshot, so the prompt and its confetti stay up after the book leaves the Reading shelf.
+  const [finishing, setFinishing] = useState<ShelfItem['book'] | null>(null)
+  const [wrapped, setWrapped] = useState<ShelfItem['book'] | null>(null)
   const [saved, setSaved] = useState<string | null>(null)
   const { profile } = useAuth()
   const today = localDateString(
@@ -46,9 +47,9 @@ export function Log() {
 
   const selected = bookId ?? lastLogged ?? reading[0]?.book_id ?? null
   const book = reading.find((r) => r.book_id === selected)
-  const [wrapped, setWrapped] = useState<Pick<Book, 'id' | 'title' | 'cover_url'> | null>(null)
 
-  const bookmark = book?.current_page ?? null
+  // A bookmark of 0 is no bookmark: the "already read up to" field still shows.
+  const bookmark = book?.current_page && book.current_page > 0 ? book.current_page : null
   const pageCount = book?.book.page_count ?? null
   const percent = bookmarkPercent(bookmark, pageCount)
   // An earlier day with later logs of this book fits between them: the database works it out.
@@ -93,17 +94,14 @@ export function Log() {
         ? copy.log.movedBack(res.end_page)
         : `${res.pages > 0 ? copy.log.loggedPages(res.pages, res.end_page) : 'Logged'}${when}. ${res.current_streak}-day streak.${reachedEnd ? ` ${copy.log.lastPage}` : ''}`,
     )
-    if (reachedEnd) setFinishing(true)
+    if (reachedEnd && book) setFinishing(book.book)
     setLogDate(null)
     setPicking(false)
   }
 
-  async function markFinished() {
-    if (!selected) return
-    await finish.mutateAsync({ bookId: selected, rating })
-    if (book?.book) setWrapped(book.book)
-    setFinishing(false)
-    setRating(null)
+  function finishDone(finished: boolean) {
+    setFinishing(null)
+    if (!finished) return
     setBookId(null)
     setSaved('Finished! Added to your Read shelf.')
   }
@@ -155,7 +153,7 @@ export function Log() {
                   role="radio"
                   aria-checked={on}
                   aria-label={r.book.title}
-                  onClick={() => setBookId(r.book_id)}
+                  onClick={() => (setBookId(r.book_id), setFinishing(null))}
                   className="flex w-24 shrink-0 flex-col gap-1.5 text-left"
                 >
                   <span className="relative block">
@@ -207,6 +205,9 @@ export function Log() {
                       style={{ width: `${percent}%` }}
                     />
                   </span>
+                )}
+                {bookmark !== null && selected && (
+                  <BookmarkFixer key={selected} bookId={selected} bookmark={bookmark} />
                 )}
               </div>
             )}
@@ -400,18 +401,17 @@ export function Log() {
               <span className="block text-xs text-stone-500">{copy.log.quoteHelper}</span>
             </span>
           </Link>
-          <Button variant="outline" onClick={() => setFinishing((f) => !f)}>
+          <Button variant="outline" onClick={() => setFinishing((f) => (f ? null : (book?.book ?? null)))}>
             Finished it
           </Button>
 
-          {book && finishing && (
-            <div className="flex flex-col items-center gap-3 rounded-2xl border border-stone-200 bg-surface p-4">
-              <p className="font-medium">{copy.hints.finished}</p>
-              <StarRating value={rating} onChange={setRating} />
-              <Button onClick={markFinished} disabled={finish.isPending}>
-                Mark as read
-              </Button>
-            </div>
+          {finishing && (
+            <FinishPrompt
+              key={finishing.id}
+              book={finishing}
+              onDone={finishDone}
+              onFinished={() => (setWrapped(finishing), finishDone(true))}
+            />
           )}
         </>
       )}
