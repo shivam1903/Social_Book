@@ -16,7 +16,7 @@ test('edit a log from the feed and the profile, then delete it', async ({ page, 
   await admin!.from('user_books').insert({ user_id: userId, book_id: book!.id, status: 'reading' })
   try {
     await page.goto('/log')
-    await page.getByLabel('Pages read').fill('25')
+    await page.getByLabel('Read up to page', { exact: true }).fill('25')
     await page.getByRole('button', { name: 'Bookmark today' }).click()
     await expect(page.getByRole('status')).toContainText('1-day streak')
 
@@ -25,7 +25,7 @@ test('edit a log from the feed and the profile, then delete it', async ({ page, 
     await page.getByTestId('post').getByRole('link', { name: 'Edit' }).click()
     const editor = page.getByTestId('log-editor')
     await expect(editor).toBeVisible()
-    await editor.getByLabel('Pages').fill('40')
+    await editor.getByLabel('Up to page').fill('40')
     await editor.getByLabel('Note').fill('Read on the train')
     await editor.getByRole('button', { name: 'Save' }).click()
     await expect(page.getByTestId('my-log')).toContainText('40 pages')

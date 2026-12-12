@@ -4,12 +4,13 @@ import { BookCover } from '@/features/books/BookCover'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { useFeed } from '@/features/feed/api'
 import { usePopularHere } from '@/features/feed/discoverApi'
-import type { ReadingLog, ShelfItem } from '@/types/app'
+import { bookmarkPercent } from '@/features/logs/bookmark'
+import type { ShelfItem } from '@/types/app'
 
 const card = 'rounded-[var(--radius-card)] border border-stone-200 bg-surface p-4'
 
-/** The books on your nightstand, with how far the last 12 weeks of logs got you. */
-export function NowReading({ shelf, logs }: { shelf: ShelfItem[]; logs: ReadingLog[] }) {
+/** The books on your nightstand, with how far through each one your bookmark is. */
+export function NowReading({ shelf }: { shelf: ShelfItem[] }) {
   const reading = shelf.filter((s) => s.status === 'reading').slice(0, 2)
   if (reading.length === 0) return null
   return (
@@ -17,9 +18,7 @@ export function NowReading({ shelf, logs }: { shelf: ShelfItem[]; logs: ReadingL
       <h2 className="font-extrabold">On your nightstand</h2>
       <ul className="mt-3 flex flex-col gap-3">
         {reading.map((s) => {
-          const pages = logs.filter((l) => l.book_id === s.book_id).reduce((n, l) => n + (l.pages ?? 0), 0)
-          const total = s.book.page_count ?? 0
-          const pct = total > 0 ? Math.min(100, Math.round((pages / total) * 100)) : null
+          const pct = bookmarkPercent(s.current_page, s.book.page_count)
           return (
             <li key={s.book_id}>
               <Link to={`/book/${s.book_id}`} className="flex items-center gap-3">

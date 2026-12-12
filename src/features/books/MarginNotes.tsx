@@ -5,7 +5,13 @@ import { useAuth } from '@/features/auth/AuthProvider'
 import { dayLabel } from '@/features/logs/heatmapData'
 import { supabase } from '@/lib/supabase'
 
-type Note = { id: string; log_date: string; pages: number | null; minutes: number | null }
+type Note = {
+  id: string
+  log_date: string
+  pages: number | null
+  minutes: number | null
+  end_page: number | null
+}
 
 /** Your reading sessions for this book, as little dated cards. */
 export function MarginNotes({ bookId }: { bookId: string }) {
@@ -16,7 +22,7 @@ export function MarginNotes({ bookId }: { bookId: string }) {
     queryFn: async () => {
       const { data, error } = await supabase!
         .from('reading_logs')
-        .select('id,log_date,pages,minutes')
+        .select('id,log_date,pages,minutes,end_page')
         .eq('user_id', session!.user.id)
         .eq('book_id', bookId)
         .order('log_date', { ascending: false })
@@ -47,6 +53,7 @@ export function MarginNotes({ bookId }: { bookId: string }) {
               <span className="font-bold">
                 {n.pages ? `${n.pages} pages` : n.minutes ? `${n.minutes} min` : 'Read'}
               </span>
+              {n.end_page ? <span className="text-xs text-stone-500">to page {n.end_page}</span> : null}
             </Link>
           </li>
         ))}

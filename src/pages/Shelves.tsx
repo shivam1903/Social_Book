@@ -7,6 +7,7 @@ import { SHELF_LABELS } from '@/features/books/ShelfButtons'
 import { readWhenLabel } from '@/features/books/readWhen'
 import { StarRating } from '@/features/books/StarRating'
 import { useReceivedRecs } from '@/features/friends/recs'
+import { BookProgress } from '@/features/logs/BookProgress'
 import { cn } from '@/lib/utils'
 import type { ShelfItem, ShelfStatus } from '@/types/app'
 import { copy } from '@/copy'
@@ -115,6 +116,9 @@ export function Shelves() {
                   {i.book.title}
                 </Link>
                 <p className="truncate text-sm text-stone-500">{i.book.authors.join(', ')}</p>
+                {i.status === 'reading' && (
+                  <BookProgress bookmark={i.current_page} pageCount={i.book.page_count} className="mt-1.5" />
+                )}
                 {recByBook.get(i.book_id) && (
                   <p className="mt-1 text-xs">
                     <span className="rounded-full bg-brand-50 px-2 py-0.5 font-medium text-brand-700">

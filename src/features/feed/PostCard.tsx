@@ -192,6 +192,9 @@ export function PostCard({ post, onComments }: { post: FeedPost; onComments: (id
       {post.kind === 'log' && post.log && (post.log.pages || post.log.minutes) && (
         <div className="mt-3 flex gap-8">
           {post.log.pages ? <Stat label="Pages" value={post.log.pages} /> : null}
+          {post.log.pages && post.log.end_page ? (
+            <Stat label="Bookmark" value={`p. ${post.log.end_page}`} />
+          ) : null}
           {post.log.minutes ? <Stat label="Time" value={`${post.log.minutes} min`} /> : null}
         </div>
       )}

@@ -40,11 +40,25 @@ export function useRecentLogs(days = 84) {
 
 export type LogInput = {
   bookId: string
-  pages?: number | null
+  /** The page you read up to. Pages read that day are worked out from your bookmark. */
+  endPage?: number | null
+  /** First log of a book only: where you were before (0 = from the start). */
+  startPage?: number | null
   minutes?: number | null
   note?: string
   /** YYYY-MM-DD; today when left out. Up to 30 days back. */
   logDate?: string | null
+}
+
+export type LogResult = Streak & {
+  /** Null when the page was behind the bookmark and only the bookmark moved back. */
+  log_id: string | null
+  /** Pages read in this sitting (0 when only the bookmark moved). */
+  pages: number
+  start_page: number
+  end_page: number
+  page_count: number | null
+  bookmark_moved: boolean
 }
 
 export function useLogReading() {
@@ -54,13 +68,14 @@ export function useLogReading() {
     mutationFn: async (input: LogInput) => {
       const { data, error } = await supabase!.rpc('log_reading', {
         p_book: input.bookId,
-        p_pages: input.pages ?? null,
+        p_end_page: input.endPage ?? null,
+        p_start_page: input.startPage ?? null,
         p_minutes: input.minutes ?? null,
         p_note: input.note ?? null,
         p_log_date: input.logDate ?? null,
       })
       if (error) throw error
-      return (data as (Streak & { log_id: string })[])[0]
+      return (data as LogResult[])[0]
     },
     onSuccess: (res) => {
       queryClient.setQueryData(['streak', session?.user.id], {
@@ -126,7 +141,8 @@ export function useMyLogs(limit = 20) {
 
 export type LogEdit = {
   logId: string
-  pages: number | null
+  /** The page this sitting reached. */
+  endPage: number | null
   minutes: number | null
   note: string
   logDate: string
@@ -138,6 +154,7 @@ function useAfterLogChange() {
   return (res: Streak | undefined) => {
     if (res) queryClient.setQueryData(['streak', session?.user.id], res)
     queryClient.invalidateQueries({ queryKey: ['logs'] })
+    queryClient.invalidateQueries({ queryKey: ['shelf'] })
     queryClient.invalidateQueries({ queryKey: ['feed'] })
     queryClient.invalidateQueries({ queryKey: ['profile-stats'] })
   }
@@ -149,7 +166,7 @@ export function useEditLog() {
     mutationFn: async (e: LogEdit) => {
       const { data, error } = await supabase!.rpc('edit_log', {
         p_log: e.logId,
-        p_pages: e.pages,
+        p_end_page: e.endPage,
         p_minutes: e.minutes,
         p_note: e.note,
         p_log_date: e.logDate,

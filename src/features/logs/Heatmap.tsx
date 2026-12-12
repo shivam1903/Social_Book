@@ -140,7 +140,11 @@ export function Heatmap({
                   <div className="min-w-0 text-sm">
                     <p className="font-book line-clamp-1 font-semibold">{l.book?.title ?? 'A book'}</p>
                     <p className="text-stone-600">
-                      {[l.pages && `${l.pages} pages`, l.minutes && `${l.minutes} min`]
+                      {[
+                        l.pages && `${l.pages} pages`,
+                        l.minutes && `${l.minutes} min`,
+                        l.end_page && `up to page ${l.end_page}`,
+                      ]
                         .filter(Boolean)
                         .join(', ')}
                     </p>

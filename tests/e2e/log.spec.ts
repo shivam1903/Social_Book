@@ -37,17 +37,36 @@ test('log reading in 3 taps, streak shows, quote photo posts', async ({ page, ba
   await admin!.from('user_books').insert({ user_id: userId, book_id: book!.id, status: 'reading' })
   try {
     await page.goto('/')
-    // Tap 1: Log tab. Tap 2: type pages (book preselected). Tap 3: Save.
+    // Tap 1: Log tab. Tap 2: type the page you reached (book preselected). Tap 3: Save.
     await page.getByRole('link', { name: 'Log', exact: true }).click()
-    await page.getByLabel('Pages read').fill('25')
+    await page.getByLabel('Read up to page', { exact: true }).fill('25')
+    await expect(page.getByTestId('bookmark-preview')).toContainText('25 pages today')
     await page.getByRole('button', { name: 'Bookmark today' }).click()
+    await expect(page.getByRole('status')).toContainText('Logged 25 pages, bookmark on page 25')
     await expect(page.getByRole('status')).toContainText('1-day streak')
 
-    // A session from yesterday, logged today: the streak becomes 2 days.
-    await page.getByLabel('Pages read').fill('12')
+    // The bookmark counts the pages: reaching page 40 is 15 pages, page 30 only moves it back.
+    await expect(page.getByTestId('bookmark')).toContainText('page 25')
+    await page.getByLabel('Read up to page', { exact: true }).fill('40')
+    await expect(page.getByTestId('bookmark-preview')).toContainText('15 pages today')
+    await page.getByLabel('Read up to page', { exact: true }).fill('20')
+    await expect(page.getByTestId('bookmark-preview')).toContainText('behind your bookmark')
+    await page.getByRole('button', { name: 'Bookmark today' }).click()
+    await expect(page.getByRole('status')).toContainText('Bookmark moved back to page 20')
+    await page.getByLabel('Read up to page', { exact: true }).fill('25')
+    await page.getByRole('button', { name: 'Bookmark today' }).click()
+    await expect(page.getByRole('status')).toContainText('Logged 5 pages')
+
+    // A session from yesterday, logged today, fits before today's logs: the streak becomes 2 days.
+    await page.getByLabel('Read up to page', { exact: true }).fill('12')
     await page.getByRole('button', { name: 'Yesterday' }).click()
     await page.getByRole('button', { name: /^Bookmark (?!today)/ }).click()
     await expect(page.getByRole('status')).toContainText('2-day streak')
+
+    // The shelf shows how far through the book the bookmark is.
+    await page.goto('/shelves?tab=reading')
+    await expect(page.getByTestId('book-progress')).toContainText('25')
+    await page.goto('/')
 
     await page.getByRole('link', { name: 'Profile' }).click()
     await expect(page.getByTestId('current-streak')).toHaveText('2')

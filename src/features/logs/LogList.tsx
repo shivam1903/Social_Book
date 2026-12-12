@@ -10,7 +10,7 @@ import { useDeleteLog, useEditLog } from './api'
 import { dayLabel, localDateString, shiftDate } from './heatmapData'
 import { copy } from '@/copy'
 
-/** Your reading logs. Each one can be edited (day, pages or minutes, note), deleted, or get a quote. */
+/** Your reading logs. Each one can be edited (day, page reached, minutes, note), deleted, or get a quote. */
 export function LogList({ logs, editId }: { logs: ReadingLog[]; editId?: string | null }) {
   const [editing, setEditing] = useState<string | null>(editId ?? null)
   useEffect(() => {
@@ -31,7 +31,13 @@ export function LogList({ logs, editId }: { logs: ReadingLog[]; editId?: string 
 }
 
 function amount(log: ReadingLog): string {
-  return [log.pages && `${log.pages} pages`, log.minutes && `${log.minutes} min`].filter(Boolean).join(', ')
+  return [
+    log.pages && `${log.pages} ${log.pages === 1 ? 'page' : 'pages'}`,
+    log.minutes && `${log.minutes} min`,
+    log.end_page != null && log.end_page > 0 && `up to page ${log.end_page}`,
+  ]
+    .filter(Boolean)
+    .join(', ')
 }
 
 function LogRow({ log, onEdit }: { log: ReadingLog; onEdit: () => void }) {
@@ -74,7 +80,7 @@ function LogEditor({ log, onDone }: { log: ReadingLog; onDone: () => void }) {
   )
   const earliest = [log.log_date, shiftDate(today, -30)].sort()[0]
   const [date, setDate] = useState(log.log_date)
-  const [pages, setPages] = useState(log.pages ? String(log.pages) : '')
+  const [endPage, setEndPage] = useState(log.end_page ? String(log.end_page) : '')
   const [minutes, setMinutes] = useState(log.minutes ? String(log.minutes) : '')
   const [note, setNote] = useState(log.note ?? '')
   const [confirming, setConfirming] = useState(false)
@@ -86,12 +92,18 @@ function LogEditor({ log, onDone }: { log: ReadingLog; onDone: () => void }) {
   }, [])
 
   const num = (s: string) => (s.trim() && Number(s) > 0 ? Math.round(Number(s)) : null)
-  const valid = (num(pages) ?? num(minutes)) !== null && date >= earliest && date <= today
+  const valid = (num(endPage) ?? num(minutes)) !== null && date >= earliest && date <= today
 
   async function save(e: FormEvent) {
     e.preventDefault()
     if (!valid) return
-    await edit.mutateAsync({ logId: log.id, pages: num(pages), minutes: num(minutes), note, logDate: date })
+    await edit.mutateAsync({
+      logId: log.id,
+      endPage: num(endPage),
+      minutes: num(minutes),
+      note,
+      logDate: date,
+    })
     onDone()
   }
 
@@ -112,14 +124,14 @@ function LogEditor({ log, onDone }: { log: ReadingLog; onDone: () => void }) {
         </label>
         <div className="grid grid-cols-2 gap-3">
           <label className="flex flex-col gap-1 text-sm font-medium">
-            Pages
+            Up to page
             <Input
               type="number"
               inputMode="numeric"
               min={1}
-              max={2000}
-              value={pages}
-              onChange={(e) => setPages(e.target.value)}
+              max={20000}
+              value={endPage}
+              onChange={(e) => setEndPage(e.target.value)}
             />
           </label>
           <label className="flex flex-col gap-1 text-sm font-medium">
@@ -144,6 +156,11 @@ function LogEditor({ log, onDone }: { log: ReadingLog; onDone: () => void }) {
             className="rounded-xl border border-stone-300 bg-surface p-3 font-normal outline-none focus:border-brand-500"
           />
         </label>
+        {log.start_page != null && log.start_page > 0 && (
+          <p className="text-xs text-stone-500">
+            The bookmark was on page {log.start_page} before this sitting. We count the pages from there.
+          </p>
+        )}
         {error && <p className="text-sm text-red-700">{error.message}</p>}
         <div className="flex flex-wrap items-center gap-2">
           <Button type="submit" size="sm" disabled={!valid || edit.isPending}>

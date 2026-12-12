@@ -9,6 +9,7 @@ import { StarRating } from '@/features/books/StarRating'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { dayLabel, localDateString, shiftDate } from '@/features/logs/heatmapData'
 import { useFinishBook, useLogReading, useMyStreak, useRecentLogs } from '@/features/logs/api'
+import { bookmarkPercent, previewBookmark } from '@/features/logs/bookmark'
 import { cn } from '@/lib/utils'
 import { copy } from '@/copy'
 import { StreakSticker } from '@/components/ui/stickers'
@@ -26,8 +27,9 @@ export function Log() {
   const reading = shelf.filter((s) => s.status === 'reading')
   const lastLogged = logs.find((l) => reading.some((r) => r.book_id === l.book_id))?.book_id
   const [bookId, setBookId] = useState<string | null>(null)
-  const [unit, setUnit] = useState<'pages' | 'minutes'>('pages')
+  const [unit, setUnit] = useState<'page' | 'minutes'>('page')
   const [amount, setAmount] = useState('')
+  const [startPage, setStartPage] = useState('')
   const [note, setNote] = useState('')
   const [finishing, setFinishing] = useState(false)
   const [rating, setRating] = useState<number | null>(null)
@@ -46,6 +48,22 @@ export function Log() {
   const book = reading.find((r) => r.book_id === selected)
   const [wrapped, setWrapped] = useState<Pick<Book, 'id' | 'title' | 'cover_url'> | null>(null)
 
+  const bookmark = book?.current_page ?? null
+  const pageCount = book?.book.page_count ?? null
+  const percent = bookmarkPercent(bookmark, pageCount)
+  // An earlier day with later logs of this book fits between them: the database works it out.
+  const laterLogged = logs.some((l) => l.book_id === selected && l.log_date > day)
+  const typed = amount.trim() === '' ? null : Number(amount)
+  const preview =
+    unit === 'page' && !laterLogged
+      ? previewBookmark({
+          page: typed,
+          bookmark,
+          startPage: startPage.trim() ? Number(startPage) : null,
+          pageCount,
+        })
+      : null
+
   useEffect(() => {
     if (!saved) return
     const t = setTimeout(() => setSaved(null), 4000)
@@ -55,22 +73,27 @@ export function Log() {
   async function submit(e: FormEvent) {
     e.preventDefault()
     if (!selected) return
-    const n = Number(amount)
+    const n = Math.round(Number(amount))
     if (!Number.isFinite(n) || n <= 0) return
     const res = await logReading.mutateAsync({
       bookId: selected,
-      pages: unit === 'pages' ? n : null,
+      endPage: unit === 'page' ? n : null,
+      startPage: unit === 'page' && bookmark === null && startPage.trim() ? Number(startPage) : null,
       minutes: unit === 'minutes' ? n : null,
       note,
       logDate: day === today ? null : day,
     })
     setAmount('')
+    setStartPage('')
     setNote('')
+    const when = day === today ? '' : ` for ${dayLabel(day)}`
+    const reachedEnd = !res.bookmark_moved && Boolean(res.page_count) && res.end_page >= res.page_count!
     setSaved(
-      day === today
-        ? `Logged! ${res.current_streak}-day streak.`
-        : `Logged for ${dayLabel(day)}. ${res.current_streak}-day streak.`,
+      res.bookmark_moved
+        ? copy.log.movedBack(res.end_page)
+        : `${res.pages > 0 ? copy.log.loggedPages(res.pages, res.end_page) : 'Logged'}${when}. ${res.current_streak}-day streak.${reachedEnd ? ` ${copy.log.lastPage}` : ''}`,
     )
+    if (reachedEnd) setFinishing(true)
     setLogDate(null)
     setPicking(false)
   }
@@ -164,49 +187,115 @@ export function Log() {
           </div>
 
           <form onSubmit={submit} className="flex flex-col gap-3">
+            {unit === 'page' && (
+              <div data-testid="bookmark" className="flex flex-col gap-1.5">
+                <p className="text-sm text-stone-600">
+                  {bookmark === null ? (
+                    copy.log.noBookmark
+                  ) : (
+                    <>
+                      Bookmark on <span className="font-semibold text-stone-900">page {bookmark}</span>
+                      {pageCount ? ` of ${pageCount}` : ''}
+                      {percent !== null && ` (${percent}%)`}
+                    </>
+                  )}
+                </p>
+                {percent !== null && (
+                  <span className="h-1.5 overflow-hidden rounded-full bg-stone-100" aria-hidden>
+                    <span
+                      className="block h-full rounded-full bg-brand-600"
+                      style={{ width: `${percent}%` }}
+                    />
+                  </span>
+                )}
+              </div>
+            )}
             <div className="flex gap-2">
               <Input
                 type="number"
                 inputMode="numeric"
                 min={1}
-                aria-label={unit === 'pages' ? 'Pages read' : 'Minutes read'}
-                placeholder={unit === 'pages' ? 'Pages' : 'Minutes'}
+                aria-label={unit === 'page' ? 'Read up to page' : 'Minutes read'}
+                placeholder={unit === 'page' ? copy.log.pagePlaceholder : 'Minutes'}
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
                 className="flex-1 text-lg"
                 autoFocus
               />
               <div className="flex rounded-full bg-stone-100 p-1 text-sm" role="group" aria-label="Unit">
-                {(['pages', 'minutes'] as const).map((u) => (
+                {(['page', 'minutes'] as const).map((u) => (
                   <button
                     key={u}
                     type="button"
                     aria-pressed={unit === u}
-                    onClick={() => setUnit(u)}
+                    onClick={() => (setUnit(u), setAmount(''))}
                     className={cn('rounded-full px-3', unit === u && 'bg-surface font-semibold shadow-sm')}
                   >
-                    {u === 'pages' ? 'Pages' : 'Min'}
+                    {u === 'page' ? 'Page' : 'Min'}
                   </button>
                 ))}
               </div>
             </div>
+            {unit === 'page' && bookmark === null && (
+              <label className="flex items-center gap-2 text-sm text-stone-600">
+                <span className="flex-1">{copy.log.startedFrom}</span>
+                <Input
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  aria-label="Already read up to page"
+                  placeholder="0"
+                  value={startPage}
+                  onChange={(e) => setStartPage(e.target.value)}
+                  className="w-24"
+                />
+              </label>
+            )}
             <div className="flex gap-2" aria-label="Quick amounts">
-              {(unit === 'pages' ? [10, 20, 50] : [15, 30, 60]).map((n) => (
-                <button
-                  key={n}
-                  type="button"
-                  onClick={() => setAmount(String(n))}
-                  className={cn(
-                    'rounded-full border px-3 py-1 text-sm tabular-nums',
-                    amount === String(n)
-                      ? 'border-brand-600 bg-brand-50 font-semibold text-brand-700'
-                      : 'border-stone-300 bg-surface text-stone-600',
-                  )}
-                >
-                  {n} {unit === 'pages' ? 'pages' : 'min'}
-                </button>
-              ))}
+              {(unit === 'page' ? [10, 20, 50] : [15, 30, 60]).map((n) => {
+                const value = unit === 'page' ? String((bookmark ?? (Number(startPage) || 0)) + n) : String(n)
+                return (
+                  <button
+                    key={n}
+                    type="button"
+                    onClick={() => setAmount(value)}
+                    className={cn(
+                      'rounded-full border px-3 py-1 text-sm tabular-nums',
+                      amount === value
+                        ? 'border-brand-600 bg-brand-50 font-semibold text-brand-700'
+                        : 'border-stone-300 bg-surface text-stone-600',
+                    )}
+                  >
+                    {unit === 'page' ? `+${n} pages` : `${n} min`}
+                  </button>
+                )
+              })}
             </div>
+            {preview && preview.kind !== 'empty' && (
+              <p
+                role="note"
+                data-testid="bookmark-preview"
+                className={cn(
+                  'text-sm',
+                  preview.kind === 'forward' && !preview.pastEnd ? 'text-brand-700' : 'text-stone-600',
+                )}
+              >
+                {preview.kind === 'forward'
+                  ? preview.pastEnd
+                    ? copy.log.pastEnd(preview.pages, pageCount ?? 0)
+                    : preview.reachesEnd
+                      ? copy.log.reachesEnd(preview.pages)
+                      : copy.log.pagesToday(preview.pages, day === today)
+                  : preview.kind === 'behind'
+                    ? copy.log.behind(preview.bookmark)
+                    : copy.log.same(preview.bookmark)}
+              </p>
+            )}
+            {unit === 'page' && laterLogged && amount && (
+              <p role="note" className="text-sm text-stone-600">
+                {copy.log.between}
+              </p>
+            )}
             <Input
               aria-label="Note"
               placeholder={copy.hints.logNote}
@@ -271,7 +360,11 @@ export function Log() {
                 </p>
               </div>
             )}
-            <Button type="submit" size="lg" disabled={!amount || logReading.isPending}>
+            <Button
+              type="submit"
+              size="lg"
+              disabled={!amount || preview?.kind === 'same' || logReading.isPending}
+            >
               {logReading.isPending
                 ? copy.saving.log
                 : day === today
@@ -283,12 +376,14 @@ export function Log() {
 
           <Link
             to={`/quote/new?book=${selected}`}
-            // Carry pages/minutes typed here but not yet saved, so the quote screen can save them too.
+            // Carry the page or minutes typed here but not yet saved, so the quote screen can save them too.
             state={
-              Number(amount) > 0
+              Number(amount) > 0 && preview?.kind !== 'same'
                 ? ({
                     pendingLog: {
-                      pages: unit === 'pages' ? Number(amount) : null,
+                      endPage: unit === 'page' ? Math.round(Number(amount)) : null,
+                      startPage:
+                        unit === 'page' && bookmark === null && startPage.trim() ? Number(startPage) : null,
                       minutes: unit === 'minutes' ? Number(amount) : null,
                       note,
                       logDate: day === today ? null : day,
