@@ -71,6 +71,8 @@ export type UserBook = {
   updated_at: string
   /** Who can see it on your shelves. */
   visibility: Visibility
+  /** The digital bookmark: the page you've read up to. Null until you log a page. */
+  current_page?: number | null
 }
 
 export type Visibility = 'public' | 'followers' | 'private'
@@ -84,10 +86,14 @@ export type ReadingLog = {
   user_id: string
   book_id: string
   log_date: string
+  /** Pages read that day: worked out from where the bookmark was before (start_page). */
   pages: number | null
   minutes: number | null
   note: string | null
   created_at: string
+  /** Where the bookmark was before this sitting, and the page it reached. */
+  start_page?: number | null
+  end_page?: number | null
   book?: Pick<Book, 'id' | 'title' | 'authors' | 'cover_url'> | null
 }
 
@@ -125,6 +131,8 @@ export type FeedPost = {
     minutes: number | null
     note: string | null
     log_date: string
+    /** The page the bookmark reached. */
+    end_page?: number | null
   } | null
   quote: { text: string | null; image_path: string | null; page: number | null } | null
   kudos_count: number

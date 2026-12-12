@@ -23,7 +23,10 @@ type Shape = keyof typeof SHAPES
 
 /** Reading typed on the Log screen but not saved yet, passed along as router state. */
 export type PendingLog = {
-  pages: number | null
+  /** The page read up to; pages read are worked out from the bookmark. */
+  endPage: number | null
+  /** First log of a book only: where the reader was before. */
+  startPage?: number | null
   minutes: number | null
   note: string
   logDate: string | null // null = today
@@ -235,7 +238,7 @@ export function QuoteNew() {
           <span>
             Also log{' '}
             <span className="font-semibold">
-              {pendingLog.pages != null ? `${pendingLog.pages} pages` : `${pendingLog.minutes} min`}
+              {pendingLog.endPage != null ? `up to page ${pendingLog.endPage}` : `${pendingLog.minutes} min`}
             </span>{' '}
             for {pendingLog.logDate ? dayLabel(pendingLog.logDate) : 'today'}
           </span>

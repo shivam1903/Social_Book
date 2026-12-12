@@ -23,7 +23,7 @@ export function DeskRail() {
   const onPeople = useLocation().pathname.startsWith('/people')
   return (
     <div className="flex flex-col gap-4">
-      <NowReading shelf={shelf} logs={logs} />
+      <NowReading shelf={shelf} />
       <GoalCard booksThisYear={stats?.books_this_year} />
       <section className="rounded-[var(--radius-card)] border border-stone-200 bg-surface p-4">
         <div className="flex items-baseline justify-between">

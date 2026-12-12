@@ -318,6 +318,22 @@ export const copy = {
     record: (best: number) =>
       best > 0 ? `Your record is ${best}. No pressure.` : 'Every streak starts somewhere.',
     saveFor: (day: string) => `Bookmark ${day}`,
+    noBookmark: 'No bookmark in this one yet. Where did you get to?',
+    pagePlaceholder: 'Read up to page',
+    startedFrom: 'Already read before this? Up to page',
+    pagesToday: (n: number, today: boolean) =>
+      `That’s ${n} ${n === 1 ? 'page' : 'pages'}${today ? ' today' : ''}.`,
+    reachesEnd: (n: number) => `${n} ${n === 1 ? 'page' : 'pages'}, and that’s the last page!`,
+    pastEnd: (n: number, total: number) =>
+      `${n} ${n === 1 ? 'page' : 'pages'}. That’s past the ${total} pages we know of, fine if your edition is longer.`,
+    behind: (page: number) =>
+      `That’s behind your bookmark (page ${page}). Saving moves the bookmark back, no pages logged.`,
+    same: (page: number) => `Your bookmark is already on page ${page}.`,
+    between: 'You logged this book on a later day too, so we’ll fit this one in between.',
+    movedBack: (page: number) => `Bookmark moved back to page ${page}.`,
+    loggedPages: (n: number, page: number) =>
+      `Logged ${n} ${n === 1 ? 'page' : 'pages'}, bookmark on page ${page}`,
+    lastPage: 'That’s the last page. Finished it?',
     save: 'Bookmark today',
     finished: (title: string) => `That’s a wrap on ${title}!`,
     brag: 'Brag a little',
@@ -368,7 +384,7 @@ export const copy = {
       'Books your friends slipped into your hands. They’re waiting on your Want to read shelf too.',
     picks:
       'Hand-picked by our librarian: books that rhyme with the ones you love, plus friends’ and video picks.',
-    log: 'Which pages did you wander through today?',
+    log: 'Which page did you reach today? We’ll count the pages for you.',
     logNote: 'A thought from the margins (optional)',
     finished: 'The final page! How was it?',
     addPast: 'Snap your shelf, add a whole series, or search',
@@ -388,7 +404,8 @@ export const copy = {
     socials: 'Leave a trail of breadcrumbs: readers can tap these on your profile to find you.',
     reviewPrivate: 'A diary entry: only you can see it unless you share it.',
     heatmap: 'Tap a day to flip back to what you read.',
-    diary: 'Your reading diary. Fix a day, the pages or the note, or add a quote from that sitting.',
+    diary:
+      'Your reading diary. Fix a day, the page you reached or the note, or add a quote from that sitting.',
     listsPick: 'Pick a mood, a genre, or describe it',
     nextInSeries: 'The saga continues',
     quoteNoBook: 'Pick a book from the Log tab first, so we know whose words these are.',

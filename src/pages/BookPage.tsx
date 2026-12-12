@@ -13,6 +13,7 @@ import { useReceivedRecs } from '@/features/friends/recs'
 import { copy } from '@/copy'
 import { MarginNotes } from '@/features/books/MarginNotes'
 import { ReadThroughs } from '@/features/books/ReadThroughs'
+import { BookProgress } from '@/features/logs/BookProgress'
 import { cleanDescription } from '@/features/books/description'
 import { useRecs } from '@/features/recs/api'
 import { ListPicker } from '@/features/lists/ListPicker'
@@ -125,6 +126,9 @@ export function BookPage() {
           <Send className="size-5" aria-hidden />
         </button>
       </div>
+      {entry?.status === 'reading' && (
+        <BookProgress bookmark={entry.current_page} pageCount={book.page_count} />
+      )}
       {entry && entry.status !== 'want' && (
         <div className="flex items-center justify-between gap-3">
           <StarRating
