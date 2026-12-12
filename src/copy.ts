@@ -319,7 +319,7 @@ export const copy = {
       best > 0 ? `Your record is ${best}. No pressure.` : 'Every streak starts somewhere.',
     saveFor: (day: string) => `Bookmark ${day}`,
     noBookmark: 'No bookmark in this one yet. Where did you get to?',
-    pagePlaceholder: 'Read up to page',
+    pagePlaceholder: 'Page number',
     startedFrom: 'Already read before this? Up to page',
     pagesToday: (n: number, today: boolean) =>
       `That’s ${n} ${n === 1 ? 'page' : 'pages'}${today ? ' today' : ''}.`,

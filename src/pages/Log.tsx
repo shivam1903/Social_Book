@@ -215,7 +215,7 @@ export function Log() {
                 type="number"
                 inputMode="numeric"
                 min={1}
-                aria-label={unit === 'page' ? 'Read up to page' : 'Minutes read'}
+                aria-label={unit === 'page' ? 'Page number' : 'Minutes read'}
                 placeholder={unit === 'page' ? copy.log.pagePlaceholder : 'Minutes'}
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
@@ -251,26 +251,25 @@ export function Log() {
                 />
               </label>
             )}
-            <div className="flex gap-2" aria-label="Quick amounts">
-              {(unit === 'page' ? [10, 20, 50] : [15, 30, 60]).map((n) => {
-                const value = unit === 'page' ? String((bookmark ?? (Number(startPage) || 0)) + n) : String(n)
-                return (
+            {unit === 'minutes' && (
+              <div className="flex gap-2" aria-label="Quick amounts">
+                {[15, 30, 60].map((n) => (
                   <button
                     key={n}
                     type="button"
-                    onClick={() => setAmount(value)}
+                    onClick={() => setAmount(String(n))}
                     className={cn(
                       'rounded-full border px-3 py-1 text-sm tabular-nums',
-                      amount === value
+                      amount === String(n)
                         ? 'border-brand-600 bg-brand-50 font-semibold text-brand-700'
                         : 'border-stone-300 bg-surface text-stone-600',
                     )}
                   >
-                    {unit === 'page' ? `+${n} pages` : `${n} min`}
+                    {n} min
                   </button>
-                )
-              })}
-            </div>
+                ))}
+              </div>
+            )}
             {preview && preview.kind !== 'empty' && (
               <p
                 role="note"
