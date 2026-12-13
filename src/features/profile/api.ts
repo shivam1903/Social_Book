@@ -22,6 +22,8 @@ export type ProfilePatch = Partial<
     | 'yearly_goal'
     | 'goal_year'
     | 'theme'
+    | 'onboarding_step'
+    | 'onboarding_skipped_from'
   >
 >
 
