@@ -27,11 +27,11 @@ test('Log buttons open the Log screen on that book; the page field hints at the 
     { user_id: userId, book_id: b.id, status: 'reading', current_page: 142 },
   ])
   try {
-    // Mobile home shows the nightstand with % read and a Log button.
+    // Phones keep the home feed clear of the nightstand; % read and Log live on Shelves.
     await page.goto('/')
-    const stand = page.getByRole('region', { name: 'On your nightstand' })
-    await expect(stand).toBeVisible()
-    await stand.getByRole('link', { name: `Log ${b.title}` }).click()
+    await expect(page.getByRole('heading', { name: 'On your nightstand' })).toHaveCount(0)
+    await page.goto('/shelves?tab=reading')
+    await page.getByRole('link', { name: `Log ${b.title}` }).click()
     await expect(page).toHaveURL(new RegExp(`/log\\?book=${b.id}`))
     await expect(page.getByRole('radio', { name: b.title })).toHaveAttribute('aria-checked', 'true')
     await expect(page.getByLabel('Page number', { exact: true })).toHaveAttribute(

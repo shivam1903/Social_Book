@@ -4,23 +4,12 @@ import { Discover } from '@/features/feed/Discover'
 import { FeedList } from '@/features/feed/FeedList'
 import { FeedHeader } from '@/features/feed/FeedHeader'
 import { copy } from '@/copy'
-import { NowReading } from '@/components/DeskExtras'
-import { useShelf } from '@/features/books/api'
-import { useIsDesk } from '@/lib/useMediaQuery'
 
 export function Feed() {
-  const desk = useIsDesk()
-  const { data: shelf = [] } = useShelf()
   return (
     <section className="flex flex-col gap-4">
       <FeedHeader />
-      {/* Laptops show the nightstand in the side rail; phones get it here. */}
-      {!desk && (
-        <NowReading
-          shelf={shelf}
-          className="rounded-[var(--radius-card)] border border-stone-200 bg-surface p-3"
-        />
-      )}
+      {/* Phones skip the nightstand: % read lives on Shelves. Laptops keep it in the side rail. */}
       <Link
         to="/people"
         className="-mt-2 flex items-center gap-1 self-end text-sm font-semibold text-brand-600"
