@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { Discover } from '@/features/feed/Discover'
 import { FeedList } from '@/features/feed/FeedList'
 import { FeedHeader } from '@/features/feed/FeedHeader'
+import { SetupLeftovers } from '@/features/onboarding/SetupLeftovers'
 import { copy } from '@/copy'
 
 export function Feed() {
@@ -10,6 +11,7 @@ export function Feed() {
     <section className="flex flex-col gap-4">
       <FeedHeader />
       {/* Phones skip the nightstand: % read lives on Shelves. Laptops keep it in the side rail. */}
+      <SetupLeftovers />
       <Link
         to="/people"
         className="-mt-2 flex items-center gap-1 self-end text-sm font-semibold text-brand-600"
