@@ -3,12 +3,14 @@ import { Link } from 'react-router'
 import { Discover } from '@/features/feed/Discover'
 import { FeedList } from '@/features/feed/FeedList'
 import { FeedHeader } from '@/features/feed/FeedHeader'
+import { FirstLogCard } from '@/features/onboarding/FirstLogCard'
 import { SetupLeftovers } from '@/features/onboarding/SetupLeftovers'
 import { copy } from '@/copy'
 
 export function Feed() {
   return (
     <section className="flex flex-col gap-4">
+      <FirstLogCard />
       <FeedHeader />
       {/* Phones skip the nightstand: % read lives on Shelves. Laptops keep it in the side rail. */}
       <SetupLeftovers />

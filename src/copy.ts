@@ -416,6 +416,14 @@ export const copy = {
     bookshelf: 'Bring your bookshelf',
     socials: 'Link your socials',
     crew: 'Find your reading crew',
+    firstLogTitle: 'Day one starts with a single page',
+    firstLogSub: (title: string) => `Which page did you reach in ${title}? That’s your streak, begun.`,
+    firstLogCta: 'Log my first page',
+    pickTitle: 'What’s on your nightstand?',
+    pickSub: 'Pick the book you’re reading now, then tell us the page you reached.',
+    pickCta: 'Pick my current book',
+    pickThis: 'Reading this',
+    later: 'Later',
   },
   /** Helper text and hints under headings and in fields. */
   hints: {
