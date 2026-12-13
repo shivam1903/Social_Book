@@ -165,6 +165,19 @@ test('onboarding resumes at the saved chapter; skip the rest lands on the feed w
       .single()
     expect(prof).toEqual({ onboarded: true, onboarding_step: 7, onboarding_skipped_from: 4 })
 
+    // No book on Reading yet: the first-log card asks what they're reading, then opens Log on it.
+    const firstLog = page.getByTestId('first-log-card')
+    await firstLog.getByRole('button', { name: 'Pick my current book' }).click()
+    await firstLog.getByRole('searchbox', { name: 'Search books' }).fill('tolkien')
+    await firstLog.getByRole('button', { name: /^Reading / }).first().click()
+    await expect(page).toHaveURL(/\/log\?book=/)
+    await page.getByLabel('Page number', { exact: true }).fill('12')
+    await page.getByRole('button', { name: 'Bookmark today' }).click()
+    await expect(page.getByRole('status')).toContainText('Logged 12 pages')
+    await page.goto('/')
+    await expect(page.getByTestId('streak-card')).toBeVisible()
+    await expect(firstLog).toHaveCount(0)
+
     await leftovers.getByRole('button', { name: 'Got it' }).click()
     await expect(leftovers).toHaveCount(0)
     await page.reload()

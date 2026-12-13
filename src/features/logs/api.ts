@@ -86,6 +86,8 @@ export function useLogReading() {
       queryClient.invalidateQueries({ queryKey: ['shelf'] })
       queryClient.invalidateQueries({ queryKey: ['feed'] })
       queryClient.invalidateQueries({ queryKey: ['profile-stats'] })
+      // The first log stamps profiles.first_log_at, which retires the first-log card.
+      queryClient.invalidateQueries({ queryKey: ['profile', session?.user.id] })
     },
   })
 }
