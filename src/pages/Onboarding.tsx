@@ -2,6 +2,7 @@ import { BookOpen, Headphones, Tablet } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
 import { Button } from '@/components/ui/button'
+import { copy } from '@/copy'
 import { Input } from '@/components/ui/input'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { FavouritesPicker, useFavouriteCount } from '@/features/books/FavouritesPicker'
@@ -120,8 +121,11 @@ export function Onboarding() {
     setStep(6)
   }
 
-  async function finish() {
-    await update.mutateAsync({ onboarded: true })
+  /** Ends onboarding; `skippedFrom` is the chapter where the reader skipped the rest. */
+  async function finish(skippedFrom?: number) {
+    await update.mutateAsync(
+      skippedFrom ? { onboarded: true, onboarding_skipped_from: skippedFrom } : { onboarded: true },
+    )
     void requestRecsRefresh(true)
     navigate('/', { replace: true })
   }
@@ -352,6 +356,17 @@ export function Onboarding() {
 
       {/* The next step stays in thumb reach on a phone. */}
       <div className="fixed inset-x-0 bottom-0 border-t border-stone-200 bg-paper/95 px-5 py-3 backdrop-blur">
+        {/* Chapters 4 and 5 are optional: one tap skips straight to the feed. */}
+        {(step === 4 || step === 5) && (
+          <button
+            type="button"
+            onClick={() => void finish(step)}
+            disabled={update.isPending}
+            className="mx-auto mb-2 block text-sm font-semibold text-brand-600"
+          >
+            {copy.welcome.skipRest}
+          </button>
+        )}
         <div className="mx-auto flex max-w-lg items-center gap-3">
           {step > 1 && (
             <Button variant="ghost" onClick={() => setStep(step - 1)} disabled={update.isPending}>
@@ -389,7 +404,7 @@ export function Onboarding() {
             </Button>
           )}
           {step === 6 && (
-            <Button onClick={finish} className="flex-1" disabled={update.isPending}>
+            <Button onClick={() => void finish()} className="flex-1" disabled={update.isPending}>
               Open the first page
             </Button>
           )}

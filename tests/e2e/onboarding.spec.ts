@@ -120,3 +120,57 @@ test('new user: sign-up -> onboarding -> feed, taste survives reload', async ({ 
     await admin!.auth.admin.deleteUser(userId)
   }
 })
+
+test('onboarding resumes at the saved chapter; skip the rest lands on the feed with leftovers', async ({
+  page,
+  baseURL,
+}) => {
+  const email = `test-e2e-skip-${Date.now()}@example.com`
+  const { data, error } = await admin!.auth.admin.generateLink({
+    type: 'magiclink',
+    email,
+    options: { redirectTo: baseURL },
+  })
+  if (error) throw error
+  const userId = data.user.id
+  try {
+    await page.goto(data.properties.action_link)
+    await expect(page).toHaveURL(/\/onboarding$/)
+    await page.getByLabel('Your name').fill('E2E Skipper')
+    await page.getByLabel('Username').fill(`e2e_${crypto.randomUUID().replace(/-/g, '').slice(0, 12)}`)
+    await page.getByRole('button', { name: 'Turn the page' }).click()
+    for (const g of ['Fantasy', 'Mystery', 'Poetry']) await page.getByRole('button', { name: g }).click()
+    await page.getByRole('button', { name: 'Turn the page' }).click()
+    await expect(page.getByText('Chapter 3 of 6')).toBeVisible()
+
+    // Leave and come back: we reopen at chapter 3, not chapter 1.
+    await page.reload()
+    await expect(page.getByText('Chapter 3 of 6')).toBeVisible()
+    await page.getByRole('button', { name: 'Skip', exact: true }).click()
+
+    await expect(page.getByText('Chapter 4 of 6')).toBeVisible()
+    await page.getByRole('button', { name: 'Skip the rest, take me to my feed' }).click()
+    await expect(page).toHaveURL(new RegExp(`${baseURL}/?$`))
+
+    const leftovers = page.getByTestId('setup-leftovers')
+    await expect(leftovers.getByRole('link')).toHaveText([
+      'Bring your bookshelf',
+      'Link your socials',
+      'Find your reading crew',
+    ])
+    const { data: prof } = await admin!
+      .from('profiles')
+      .select('onboarded,onboarding_step,onboarding_skipped_from')
+      .eq('id', userId)
+      .single()
+    expect(prof).toEqual({ onboarded: true, onboarding_step: 7, onboarding_skipped_from: 4 })
+
+    await leftovers.getByRole('button', { name: 'Got it' }).click()
+    await expect(leftovers).toHaveCount(0)
+    await page.reload()
+    await expect(page.getByTestId('streak-card')).toBeVisible()
+    await expect(leftovers).toHaveCount(0)
+  } finally {
+    await admin!.auth.admin.deleteUser(userId)
+  }
+})

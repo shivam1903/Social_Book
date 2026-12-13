@@ -407,6 +407,16 @@ export const copy = {
     theirEmpty: 'No lists here yet.',
   },
   errors: rotating('errors', lines.errors),
+  /** New readers: skipping the optional onboarding chapters, and what's left on the feed. */
+  welcome: {
+    skipRest: 'Skip the rest, take me to my feed',
+    leftoversTitle: 'A few pages left in your welcome',
+    leftoversSub: 'No rush. Pick these up whenever you like.',
+    leftoversDone: 'Got it',
+    bookshelf: 'Bring your bookshelf',
+    socials: 'Link your socials',
+    crew: 'Find your reading crew',
+  },
   /** Helper text and hints under headings and in fields. */
   hints: {
     reviewShared: 'Shared on the book page and in the feed.',
