@@ -82,6 +82,15 @@ test('new user: sign-up -> onboarding -> feed, taste survives reload', async ({ 
     await expect(page).toHaveURL(new RegExp(`${baseURL}/?$`))
     await expect(page.getByTestId('streak-card')).toBeVisible()
 
+    // The funnel remembers the finish.
+    const { data: prof } = await admin!
+      .from('profiles')
+      .select('onboarding_step,onboarding_skipped_from,onboarded_at')
+      .eq('id', userId)
+      .single()
+    expect(prof).toMatchObject({ onboarding_step: 7, onboarding_skipped_from: null })
+    expect(prof!.onboarded_at).toBeTruthy()
+
     // Change taste in Profile > Edit taste, then reload.
     await page.goto('/profile/taste')
     await page.getByRole('button', { name: 'Thriller' }).click()

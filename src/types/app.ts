@@ -21,6 +21,13 @@ export type Profile = {
   goal_year: number | null
   /** 'light' or 'dark'; null follows the device. */
   theme: 'light' | 'dark' | null
+  /** Furthest onboarding chapter opened (1 to 6), 7 once finished. Never goes down. */
+  onboarding_step: number
+  /** The chapter where the reader chose to skip the rest of onboarding. */
+  onboarding_skipped_from: number | null
+  onboarded_at: string | null
+  first_log_at: string | null
+  first_post_at: string | null
 } & SocialFields
 
 /** Bio and social accounts, shown on a reader's profile. Handles are stored without the @. */

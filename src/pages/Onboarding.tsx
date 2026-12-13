@@ -41,7 +41,8 @@ export function Onboarding() {
   const { session, profile } = useAuth()
   const update = useUpdateProfile(session?.user.id)
   const navigate = useNavigate()
-  const [step, setStep] = useState(1)
+  // Pick up where the reader left off (the saved step is the furthest chapter opened).
+  const [step, setStep] = useState(() => Math.min(Math.max(profile?.onboarding_step ?? 1, 1), STEPS))
   const [username, setUsername] = useState(profile?.username ?? '')
   const [displayName, setDisplayName] = useState(profile?.display_name ?? '')
   const [genres, setGenres] = useState<string[]>(profile?.genres ?? [])
@@ -74,6 +75,7 @@ export function Onboarding() {
         username: value,
         display_name: displayName.trim() || value,
         time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        onboarding_step: 2,
       })
       setStep(2)
     } catch (err) {
@@ -85,7 +87,13 @@ export function Onboarding() {
     const tasteError = validateTaste(genres)
     if (tasteError) return setError(tasteError)
     setError(null)
-    await update.mutateAsync({ genres, moods, reading_formats: formats, reading_frequency: frequency })
+    await update.mutateAsync({
+      genres,
+      moods,
+      reading_formats: formats,
+      reading_frequency: frequency,
+      onboarding_step: 3,
+    })
     setStep(3)
   }
 
@@ -94,14 +102,21 @@ export function Onboarding() {
     if (!skip && !(n >= 1 && n <= 1000)) return setError('Pick a number from 1 to 1000.')
     setError(null)
     await update.mutateAsync(
-      skip ? { yearly_goal: null, goal_year: null } : { yearly_goal: n, goal_year: year },
+      skip
+        ? { yearly_goal: null, goal_year: null, onboarding_step: 4 }
+        : { yearly_goal: n, goal_year: year, onboarding_step: 4 },
     )
     setStep(4)
   }
 
+  async function toBookshelfDone() {
+    await update.mutateAsync({ onboarding_step: 5 })
+    setStep(5)
+  }
+
   async function saveSocials() {
     const parsed = Object.fromEntries(NETWORKS.map((n) => [n.key, parseHandle(n, socials[n.key]) || null]))
-    await update.mutateAsync(parsed)
+    await update.mutateAsync({ ...parsed, onboarding_step: 6 })
     setStep(6)
   }
 
@@ -364,7 +379,7 @@ export function Onboarding() {
             </>
           )}
           {step === 4 && (
-            <Button onClick={() => setStep(5)} className="flex-1">
+            <Button onClick={() => void toBookshelfDone()} className="flex-1" disabled={update.isPending}>
               {booksIn === 0 ? 'Skip for now' : 'Turn the page'}
             </Button>
           )}
