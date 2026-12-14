@@ -12,6 +12,8 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
+      // src/lib/pwa.ts registers the worker and checks for updates when the app resumes.
+      injectRegister: false,
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       manifest: {
         name: 'Social Book',
@@ -35,6 +37,10 @@ export default defineConfig({
         },
       },
       workbox: {
+        // Take over as soon as a new build installs, even while an older copy is open.
+        // Without this, a home-screen app that never fully closes keeps the old build.
+        skipWaiting: true,
+        clientsClaim: true,
         navigateFallback: '/index.html',
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
